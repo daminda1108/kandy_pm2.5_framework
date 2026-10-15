@@ -116,6 +116,24 @@ prospective-time arm.
 - Remaining before lodging: fresh predictors + PM ingest code (PM fetched only after lodging), Bud0 refit, code freeze,
   author review and lodging.
 
+## Pre-lodging build (same evening)
+
+- **Ingest** `scripts/paper1_curve_ingest.py`: `--plan` (OpenAQ units 2024–26 → `openaq_archive/plan_c.csv`),
+  `--fetch` (unchanged `openaq_archive.fetch`, resumable, night-guarded), `--build` (unchanged
+  `ladder_v2_fullnet.hourly`), `curve_frame()` (confirmation frame builder, 7-station minimum). **All refuse without
+  `paper1_curve/REGISTERED.json`.** Dry-run: three discovery cities rebuilt row-for-row identical to their stored
+  full-network files (232,679 / 179,222 / 33,605 rows).
+- **Members re-frozen** with the curve's own full-network rule (≤ 40 OpenAQ locations per city by record span); city
+  counts unchanged, mixed members 1,464 → 1,314.
+- **Scoring** `ladder_v2_curve_confirm.py --score ref|mixed`: Bud0 refit leave-one-city-out over discovery +
+  confirmation + fresh (5 seeds), curve on fresh cities, `endpoints()` (H1–H4 Holm, M1, M2, strata). `--dry-run-score`
+  on the 86 discovery cities reproduces H1 42.1, H2 4.48, H3 −14.9, H4 20.5, M1 0.90, M2 0.00.
+- **Predictors** `scripts/paper1_curve_predictors.py` → `paper1_curve/predictors/`: same functions as the
+  confirmation, except drivers are requested in monthly chunks because Earth Engine now refuses the quarterly ERA5
+  request ("User memory limit exceeded", also inland). Monthly re-pulls of two confirmation cities match their stored
+  quarterly files to 1.1e-13. Runs under `night_window.sh` from 2026-10-16 00:05 (OSM roads are slow: ~2–3 nights for
+  111 cities); a waiter freezes the predictor files (`docs/paper1_curve_data_freeze_manifest.json`) when it logs DONE.
+
 ## What this changes for the paper
 
 1. The headline can be confirmed on ~99 fresh reference-grade cities for k ≤ 2 and ~35 for k ≤ 5.

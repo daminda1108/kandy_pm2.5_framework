@@ -37,10 +37,11 @@ directional predictions (M1, M2), so that it too is confirmed or refuted on fres
   **n ≥ 10** (k = 5). k = 8 is not tested: only 7 fresh reference-grade cities reach it.
 - **Members (frozen 2026-10-15, `scripts/paper1_curve_panel.py`, metadata only):** OpenAQ locations within 25 km of
   the candidate centre active ≥ 365 days in 2024-09-01 → 2026-08-31 (monitors only for the primary panel; all
-  locations for the mixed panel); CNEMC stations of the city. A station within 25 km of two candidates goes to the
-  nearer. Files and SHA-256 in `data/processed/modular/paper1_curve/panel_freeze.json`:
-  `fresh_panel_ref.csv` `0321e9e7…5067c3`, `fresh_members_ref.csv` `a4c169d0…44e0c4`,
-  `fresh_panel_mixed.csv` `d55adbf5…2c70a2`, `fresh_members_mixed.csv` `b023bd34…12fff82`.
+  locations for the mixed panel), **at most 40 per city ranked by record span** (the full-network rule the 86-city
+  curve was computed on, `openaq_archive.A_MAX`); CNEMC stations of the city. A station within 25 km of two
+  candidates goes to the nearer. Files and SHA-256 in `data/processed/modular/paper1_curve/panel_freeze.json`:
+  `fresh_panel_ref.csv` `b45800e0…6748e`, `fresh_members_ref.csv` `0e123d11…63129`,
+  `fresh_panel_mixed.csv` `e3f51b6c…9b1ac`, `fresh_members_mixed.csv` `af3b36b2…11028b`.
 - **Frozen size before attrition, reference grade: 93 cities for k ≤ 2** (63 CNEMC, 30 OpenAQ; 12 clusters;
   90 extra-tropical, 2 tropical, 1 deep tropical) **and 30 for k = 5**; 5 reach k = 8. All 30 OpenAQ cities are A1
   (no PM2.5 ever retrieved). Mixed grade: 111 cities (17 clusters), 50 at k = 5, 24 at k = 8.
@@ -58,9 +59,13 @@ metadata columns. Primary analysis on all fresh cities; **sensitivity on A1 only
 
 ## 3. Data (identical definitions to the lodged confirmation, OSF `ueyfr`, section 3)
 
-PM2.5 from the OpenAQ S3 archive and from CNEMC over **full networks** (every reference station, no 12-location
+PM2.5 from the OpenAQ S3 archive and from CNEMC over **full networks** (up to 40 frozen members, no 12-location
 cap), as in the full-network ingest the curve itself was computed on (`ladder_v2_fullnet.py --build full`, OSF
-`mhgna`); the 12-location cap of the lodged confirmation would stop OpenAQ cities at k = 6. Hourly values in
+`mhgna`); the 12-location cap of the lodged confirmation would stop OpenAQ cities at k = 6. Code:
+`scripts/paper1_curve_ingest.py` (`--plan` → `--fetch` through `openaq_archive.fetch`, unchanged and resumable,
+run in the free-data night window → `--build` through `ladder_v2_fullnet.hourly`, unchanged). All three refuse
+until `paper1_curve/REGISTERED.json` exists. The build reproduces stored full-network station files exactly
+(dry-run on three discovery cities, 2026-10-15). Hourly values in
 (0, 1000) µg m⁻³; a station-day is valid with ≥ 18 of 24 hours; daily rung values are equal-weight means over
 valid stations. Drivers, MAIAC AOD and urban-centre static geography by the same functions as the
 confirmation. Predictor files frozen by a data manifest before scoring.
@@ -156,14 +161,21 @@ and reported beside the registered result.
    **Small-network dry-run done** (`scripts/paper1_curve_dryrun_small.py`, discovery cities thinned to n stations):
    n = 8 returns exactly arms k = 1–3, n = 10 exactly k = 1–5; first-station median 45.0 / 43.7 vs 42.1 on full
    networks (city ranking ρ 0.85 / 0.88); second-station increment 4.5 / 4.3 vs 4.5; day2 − cal2 21.3 / 18.4 vs 20.5.
-   Still to do: the fresh-panel ingest (members frozen; reference-only, full networks), fresh predictors
-   (drivers, MAIAC, urban-centre geography), the Bud0 leave-one-city-out refit over the union, and the code
-   freeze by `freeze_manifest.py`.
+   **Ingest, scoring and endpoints done (2026-10-15):** `paper1_curve_ingest.py` (plan / fetch / build / frame;
+   build reproduces stored full-network files exactly) and `ladder_v2_curve_confirm.py --score ref|mixed` (Bud0
+   refit leave-one-city-out over discovery + confirmation + fresh, 5 learner seeds; `endpoints()` = section 5).
+   `--dry-run-score` on the 86 discovery cities reproduces H1 42.1, H2 4.48, H3 −14.9, H4 20.5, M1 0.90, M2 0.00.
+   Every path that touches fresh PM2.5 refuses without `REGISTERED.json`. Code frozen in
+   `docs/paper1_curve_code_freeze_manifest.json`.
+   **Predictors:** `paper1_curve_predictors.py` (same functions as the confirmation; drivers in monthly chunks,
+   which reproduce the stored quarterly driver files to 1.1e-13) runs in the free-data night window from
+   2026-10-16; the predictor files are frozen in `docs/paper1_curve_data_freeze_manifest.json` when complete.
 2. **Power.** Done (section 10).
 3. **Station grade.** Done: OpenAQ candidates are counted by reference monitors only (`n_ref_grade`,
    `max_k_ref` in `fresh_city_candidates.csv`). Before lodging, confirm the monitor flags of the selected
    OpenAQ members from the archive metadata (not the PM values).
-4. **Panel list frozen** (section 2; `panel_freeze.json`). Predictor manifest still to freeze after the pull.
+4. **Panel list frozen** (section 2; `panel_freeze.json`, re-frozen 2026-10-15 with the 40-location rule).
+   Predictor manifest frozen after the night pulls finish (item 1).
 5. **Author:** review; lodge on OSF with the secondary-data template; verify that exactly one registration
    exists on the node (gotchas #89/#100). Decided 2026-10-15: the prospective-time arm is included (section 6);
    the panel is reference grade with a mixed-grade secondary (section 5).

@@ -426,6 +426,12 @@ All paths are relative to `d:\ProjectCD\kandy_pm25\` unless stated otherwise.
   (per-k eligibility; `--parity` = 7.1e-15 vs `review_k_full_percity.csv`; `--score` refuses without `paper1_curve/REGISTERED.json`).
   Outputs `modular/paper1_{wp1,wp2,wp5,wp8a,curve}/`. Plan `papers/paper1_information_budget/reports/Paper 1 path to A grade.md`;
   record `docs/paper1_a_grade_progress_2026-10-15.md`; draft registration `docs/prereg_station_count_curve_confirmation_DRAFT.md`.
+  Pre-lodging build: `paper1_curve_panel.py` (frozen panel + members, ≤ 40 OpenAQ by span) · `paper1_curve_predictors.py`
+  (→ `paper1_curve/predictors/`, monthly-chunked drivers, night window; log `predictors_night.log`) · `paper1_curve_ingest.py`
+  (plan c / fetch / build / `curve_frame`, all refuse without `REGISTERED.json`) · `ladder_v2_curve_confirm.py --score ref|mixed`,
+  `--dry-run-score` · `paper1_curve_dryrun_small.py`. Code freeze `docs/paper1_curve_code_freeze_manifest.json`; data freeze
+  `docs/paper1_curve_data_freeze_manifest.json` (auto, after the night pulls). **After lodging:** write `REGISTERED.json`,
+  then `--plan` → `night_window.sh … --fetch` → `--build` → `--score ref` and `--score mixed`.
 - **🆕 Tests A and B (2026-10-04/05, `kandy_pm25/scripts/`):** `openaq_archive.py` (shared (location, year) unit cache
   `modular/openaq_archive/units/`, plans `plan_{a,b}.csv`, `--fetch ab` under `night_window.sh`) · `ladder_v2_fullnet.py` (A:
   `--build full|capped`, `--mirror original|capped|full` (SHA-verified copies), `--score`, `--endpoints`; outputs
@@ -827,6 +833,13 @@ python src/comparison/publication_figures.py --all
    output (`sharpened` column) and refuses a second run without `--force`; YEARS = the years predict regenerates.
    **Rule: after changing any step of a chain, rebuild from the chain's head, and treat the release parity diff as the
    check that the delivered product is what the code makes.** Family of #70, #80.
+
+110. **Earth Engine's per-request memory cap moved: the QUARTERLY ERA5 hourly request in `pull_openaq_drivers.pull_city`
+   that worked for the confirmation (2026-09) fails from 2026-10-15 with "User memory limit exceeded", inland as well as
+   coastal (gotcha #44 again).** Monthly chunks work and are value-identical: re-pulls of confirmation cities match their
+   stored quarterly files to 1.1e-13 (`paper1_curve_predictors.pull_city_monthly`). The frozen module was left untouched.
+   **Rule: when a pull that used to work fails on memory, shorten the chunk, then prove equivalence against a stored
+   file before using it.**
 
 ## Pending Tasks (updated 2026-10-06)
 

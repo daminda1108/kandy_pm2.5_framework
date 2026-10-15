@@ -28,6 +28,7 @@ MOD = ROOT / "data" / "processed" / "modular"
 OUT = MOD / "paper1_curve"
 W0, W1 = pd.Timestamp("2024-09-01", tz="UTC"), pd.Timestamp("2026-08-31", tz="UTC")
 RADIUS_KM, MIN_DAYS, MIN_N = 25.0, 365, 7
+A_MAX = 40                     # openaq_archive.A_MAX: the full-network arm the 86-city curve was computed on
 
 
 def hav(lat1, lon1, lat2, lon2):
@@ -91,6 +92,15 @@ def main():
         # a station may sit within 25 km of two candidates: keep it with the nearer one
         M["d"] = [hav(r.lat, r.lon, *cand.set_index("id").loc[r.city, ["lat", "lon"]]) for r in M.itertuples()]
         M = M.sort_values("d").drop_duplicates("member").drop(columns="d")
+        # full-network rule of the 86-city curve (openaq_archive.A_MAX): at most 40 OpenAQ locations per city,
+        # ranked by record span, longest first (openaq_archive._rank); CNEMC keeps every station
+        span = gl.set_index(gl.id.astype(str))
+        sp = (pd.to_datetime(span["last"], errors="coerce", utc=True)
+              - pd.to_datetime(span["first"], errors="coerce", utc=True)).dt.days
+        M["span_days"] = M.member.map(sp).where(M.src == "OpenAQ")
+        oa_m = (M[M.src == "OpenAQ"].sort_values(["city", "span_days"], ascending=[True, False])
+                .groupby("city").head(A_MAX))
+        M = pd.concat([oa_m, M[M.src == "CNEMC"]]).drop(columns="span_days")
         n = M.groupby("city").size().rename("n_members")
         P = cand.merge(n, left_on="id", right_index=True, how="inner")
         P["max_k"] = max_k(P.n_members)

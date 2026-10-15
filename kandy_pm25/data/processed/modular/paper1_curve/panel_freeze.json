@@ -12,8 +12,8 @@
   "files": {
     "fresh_panel_ref.csv": "b45800e0f7c9d0fb74da4f28e3825ecc6d0d6a6353f4719d0c80f6fabfb6748e",
     "fresh_members_ref.csv": "0e123d11cc7248872010925573c9fb407c134fed87e6333c0d7f733e69363129",
-    "fresh_panel_mixed.csv": "de3073d4d66e0eb06309ddf39192df8c71bc0356958835c4c541d5fce142521c",
-    "fresh_members_mixed.csv": "e7b626154a7fd1233dd9b5dcf137f554870c16fb3d17067caf104b872da4bf61"
+    "fresh_panel_mixed.csv": "e3f51b6c3efb15001c25c20e43fdfbeb6c13f493d4c35972e2416b7e0ff9b1ac",
+    "fresh_members_mixed.csv": "af3b36b2fdbe295d9d2160f7572c708812f85e2cc8be1b87724f2a5de511028b"
   },
   "counts": {
     "ref": {
@@ -37,7 +37,7 @@
       "cities_k2": 111,
       "cities_k5": 50,
       "cities_k8": 24,
-      "members": 1464,
+      "members": 1314,
       "by_src": {
         "CNEMC": 63,
         "OpenAQ": 48
