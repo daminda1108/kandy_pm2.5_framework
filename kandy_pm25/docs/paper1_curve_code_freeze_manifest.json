@@ -1,0 +1,30 @@
+{
+ "name": "paper1_curve_code",
+ "commit_at_freeze": "4271db519b6095fec8647020cdc07297267c47b7",
+ "code": {
+  "scripts/ladder_v2_curve_confirm.py": "81bf5871a9455fcf12919737e4d191db72c6e740606d10e634f643618cabaa04",
+  "scripts/paper1_curve_ingest.py": "8f044179ed4e6c8a5d9e972b45fc9bf91a65d3c0e1f0e5857d77bf80eabeacdf",
+  "scripts/paper1_curve_predictors.py": "69d7fda6e3f2ea1adb4fa806c282d9da5829b87e7ad558cd04d9b35ce67fe2e0",
+  "scripts/paper1_curve_panel.py": "2ecae2340fa1493de9eef4bcc0019f48f94e939a6949386f5bfbaf0b9d8270de",
+  "scripts/paper1_curve_dryrun_small.py": "3c2bcd19f1e83b62a507c8ca6529f01f59c6fc8366d3ffc098a07fb78d8c8793",
+  "scripts/paper1_wp8a_mechanism.py": "92761fc6b5e136899c93a95eae02066ca92dc61f4d063c4b53508800ce30663b",
+  "scripts/ladder_v2.py": "c5dbdc467c57099e57f5c386beab8c1b5764d1bce5fe8776aecbe331261e65e8",
+  "scripts/ladder_v2_confirm.py": "fa50e87049b4de3447fb85ada28c24077f5c820bced0c02b79cca2d700fbf3ba",
+  "scripts/ladder_v2_fullnet.py": "781cd6eb0f2eb809d20983511b90f1f37d5bcab37c721c19c51ad1ff1b9bf370",
+  "scripts/openaq_archive.py": "bd03db7f13921170d2cd5990a3522db571d979f0e6dad33d4cf2ac70f6b6f868",
+  "scripts/ingest_openaq_sample.py": "773aeae2d4bae4d655eabbb60e47e715d5dd4c1efb132c970ee0daa5bb97ec21",
+  "scripts/modular_validation_all.py": "e7022e5f665f16a1ff710075de745d6da9bfa972dbffa43d59890c449c197af0",
+  "scripts/pull_openaq_drivers.py": "19935e7662e249ad1b1ca86c29b0f7dd0a5b6df8a740313719b58cab6117fdc3",
+  "scripts/build_bud0_maiac.py": "9c99d69cf06f4ad64a1877fa6c455d2eaf476cf77e3462da72b55e52e7ab6fbd",
+  "scripts/build_static_geo_grid.py": "1729a3496b7e5c0ce09444d85d0810b36fad1a214e3367a95026bd5caf424b88",
+  "scripts/build_lur_predictors.py": "0cc08f06acfdf0edfaf69f4cc0af7396e7f4db2adef2f81ee101dbe4826d6752",
+  "scripts/spatial_curve_predictors.py": "cfc9db36d919ead90e35d011b730be52959966c58563553ab61b67f90df127ff",
+  "scripts/ladder_frames.py": "fd1240621a7b61fb8bc2f83bc11ce8c17642d1e7e503c82d215931a4bb2b5fb2",
+  "scripts/night_guard.py": "22e6ef809612f2e68ce9a205f1a500751026477b687f0fe966f605cb54441cb9",
+  "src/modular/shrinkage.py": "eed682b221b5e8c74a10042b99fbffb57bdec18f036bd86347b72b2911920efd",
+  "src/modular/schemas.py": "52b6b7f5f7570ad4ac132bcaa9827580da33f4a65214c3f5e17963a7500ff90e"
+ },
+ "data": {},
+ "data_files": 0,
+ "data_combined_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}
