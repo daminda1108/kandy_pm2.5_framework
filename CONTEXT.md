@@ -51,6 +51,14 @@ Plan + log: `kandy_pm25/docs/review_remediation_plan_2026-10-06.md`.
 Registry (`#writing/registrations.json`): **17 lodged, 14 run, 105 predictions: 66 held, 23 refuted, 6 not tested, 10
 two-sided/descriptive**; `mhgna`, `fu59b` awaiting OSF approval.
 
+## 🔬 Paper 1 toward confirmation (2026-10-15, F.138, exploratory + design)
+Title now *What each additional air-quality station adds to daily PM2.5 estimates from free data*. Curve is post hoc →
+registration drafted (`kandy_pm25/docs/prereg_station_count_curve_confirmation_DRAFT.md`, not lodged). Fresh
+reference-grade cities: **99 at k ≤ 2, 35 at k = 5, 7 at k = 8, 5 tropical** (no powered fresh tropical arm). Mechanism:
+residual coherence ranks the first-station gain at **0.90**; gain unrelated to station distance (**0.00**) = city-wide.
+Cost per point: station 2 = **9×** station 1, stations 3–8 **33×**; recalibration-only **4.9×** same-day. Paired
+same-day − recalibration (k = 2) **+20.5 [15.3, 37.5]**, never "53 vs 11".
+
 ## 🟢 Local fraction measured (2026-10-11, F.134)
 City-centre local share by measurement: **0.36** (urban excess over cleanest regional IQAir town; lower bound) to **0.53**
 (CO-tracer intercept, 2019–23); model at the station cell **0.51**, basin **0.479** — "within the measured range, at the

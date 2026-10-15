@@ -6750,3 +6750,33 @@ ratios of the current climatology), so the anchor moved by up to 3 % beyond r(h)
 release parity 0.0 (after embedding r at full precision). Sharpen now marks its output and refuses a second run
 (gotcha #109). The numbers above are from the final rebuild; the scenario script reads the backup and reproduces its
 record exactly.
+
+## F.138 — 🔬 Paper 1 toward confirmation: fresh-city census, why a same-day station helps, cost per point (2026-10-15, exploratory)
+
+Plan `papers/paper1_information_budget/reports/Paper 1 path to A grade.md`; record `docs/paper1_a_grade_progress_2026-10-15.md`.
+
+**Census (WP1, `paper1_wp1_ledger.py`).** 285 cities analysed, 176 retrieved-only (every CNEMC city: the census computed
+its mean). Fresh = not analysed and > 50 km from every analysed city, eligibility by the curve estimator's own rule. Counting
+REFERENCE monitors only (OpenAQ location counts are mostly low-cost sensors): **99 fresh cities can test k ≤ 2, 35 can test
+k = 5, 7 reach k = 8; 5 are tropical.** Mexico City, Bogotá, Kaohsiung and Jakarta are already used. A powered fresh tropical
+arm is not possible.
+
+**Mechanism (WP8a, `paper1_wp8a_mechanism.py`, 86 curve cities).** Oracle prediction from residual coherence ρ₁ ranks the
+first-station gain at Spearman **0.90 [0.84, 0.93]**; one station reaches 91 % of the city's common-signal ceiling (ρ 0.86 →
+0.91 from k = 1 to 8), which is why returns diminish. Gain unrelated to input-station distance (**0.00 [−0.24, +0.22]**,
+median 16 km): the effect is city-wide, not nearby-station leakage. Reference fraction: 0.25 [−0.04, +0.48], undetectable.
+
+**Cost (WP5, `paper1_wp5_cost_per_gain.py`).** Paired marginal gains: +42.1 / +4.5 / +2.6 / +1.6 / +1.0 / +0.9 / +0.5 / +0.5.
+Per point removed, station 2 costs 9× station 1, stations 3–8 33×; recalibration-only use 4.9× same-day use. Priced rows are
+illustrative (secondary cost sources). Same-day vs recalibration, paired: day2 − cal2 **+20.5 [15.3, 37.5]** (not the 42 of a
+difference of medians).
+
+**Registration drafted** (`docs/prereg_station_count_curve_confirmation_DRAFT.md`, not lodged): reference grade, full
+networks, H1–H4 with Holm, H3 at k = 5 with r = 0.5 (each of stations 3–5 ≥ 6× the first's cost per point), M1/M2.
+Estimator `ladder_v2_curve_confirm.py` passes parity with `review_k_full_percity.csv` (max |diff| 7.1e-15).
+
+**Power (WP2, `paper1_wp2_power.py`; reference grade, ~69 cities / 12 clusters at k ≤ 2, ~24 at k = 5).** H1, H2, H4 ≥ 0.99
+in every scenario, incl. 50 % shrinkage and A1-only. H3 is the fragile test: r = 0.2/0.25/0.3 (15×/12×/10×) power 0.44/0.59/
+0.63; k = 4, r = 0.3: 0.74; **k = 5, r = 0.5 (6×): 0.89 (s = 1), 0.83 (s = 0.75)** → registered margin, chosen as the
+strongest cost claim with ≥ 80 % power, declared as such. Its noise comes from r × first-station gain, which varies 8–71 %
+across cities. New-city range (86 cities): first same-day station p10/50/90 = 7.6/42.1/71.0 %.

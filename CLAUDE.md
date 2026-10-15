@@ -420,6 +420,12 @@ All paths are relative to `d:\ProjectCD\kandy_pm25\` unless stated otherwise.
   reanalysis,satellite_benchmark}.json`. Plan + log `docs/review_remediation_plan_2026-10-06.md`; thesis change list
   `docs/thesis_change_list_2026-10-06.md`; claims section `registered_v2` (`v2.*`) in `build_claims.py`; Paper 1
   `figures/build_figures.py --figs 3b,7b,S1,S2,S3,S4,GA`; thesis tables `#writing/src/t_tables.py` `T7_1v2/T7_2v2/T9_1v2`.
+- **🆕 Paper 1 toward confirmation (2026-10-15, F.138, `kandy_pm25/scripts/`):** `paper1_wp1_ledger.py` (used-city
+  ledger A3/A2 over every ID scheme + fresh census, metadata only, reference-grade `max_k_ref`) · `paper1_wp8a_mechanism.py`
+  (residual coherence, distance) · `paper1_wp5_cost_per_gain.py` · `paper1_wp2_power.py` · `ladder_v2_curve_confirm.py`
+  (per-k eligibility; `--parity` = 7.1e-15 vs `review_k_full_percity.csv`; `--score` refuses without `paper1_curve/REGISTERED.json`).
+  Outputs `modular/paper1_{wp1,wp2,wp5,wp8a,curve}/`. Plan `papers/paper1_information_budget/reports/Paper 1 path to A grade.md`;
+  record `docs/paper1_a_grade_progress_2026-10-15.md`; draft registration `docs/prereg_station_count_curve_confirmation_DRAFT.md`.
 - **🆕 Tests A and B (2026-10-04/05, `kandy_pm25/scripts/`):** `openaq_archive.py` (shared (location, year) unit cache
   `modular/openaq_archive/units/`, plans `plan_{a,b}.csv`, `--fetch ab` under `night_window.sh`) · `ladder_v2_fullnet.py` (A:
   `--build full|capped`, `--mirror original|capped|full` (SHA-verified copies), `--score`, `--endpoints`; outputs
