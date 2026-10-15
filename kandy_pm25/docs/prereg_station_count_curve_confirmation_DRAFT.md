@@ -35,9 +35,15 @@ directional predictions (M1, M2), so that it too is confirmed or refuted on fres
   max(3, ⌊n/3⌋) and keeps two pool stations as the fitting target, so k input stations need
   n − max(3, ⌊n/3⌋) ≥ k + 2. H1, H2, H4 and M1–M2 use cities with **n ≥ 7** (k ≤ 2); H3 uses cities with
   **n ≥ 10** (k = 5). k = 8 is not tested: only 7 fresh reference-grade cities reach it.
-- Expected size before attrition (2026-10-15 census, reference grade): **99 cities for k ≤ 2** (63 CNEMC,
-  36 OpenAQ in 13 countries; 94 extra-tropical, 4 tropical, 1 deep tropical) and **35 for k = 5** (14 CNEMC,
-  21 OpenAQ in 10 countries). All 36 / 21 OpenAQ cities are A1 (no PM2.5 ever retrieved).
+- **Members (frozen 2026-10-15, `scripts/paper1_curve_panel.py`, metadata only):** OpenAQ locations within 25 km of
+  the candidate centre active ≥ 365 days in 2024-09-01 → 2026-08-31 (monitors only for the primary panel; all
+  locations for the mixed panel); CNEMC stations of the city. A station within 25 km of two candidates goes to the
+  nearer. Files and SHA-256 in `data/processed/modular/paper1_curve/panel_freeze.json`:
+  `fresh_panel_ref.csv` `0321e9e7…5067c3`, `fresh_members_ref.csv` `a4c169d0…44e0c4`,
+  `fresh_panel_mixed.csv` `d55adbf5…2c70a2`, `fresh_members_mixed.csv` `b023bd34…12fff82`.
+- **Frozen size before attrition, reference grade: 93 cities for k ≤ 2** (63 CNEMC, 30 OpenAQ; 12 clusters;
+  90 extra-tropical, 2 tropical, 1 deep tropical) **and 30 for k = 5**; 5 reach k = 8. All 30 OpenAQ cities are A1
+  (no PM2.5 ever retrieved). Mixed grade: 111 cities (17 clusters), 50 at k = 5, 24 at k = 8.
 - No per-country cap: the cluster bootstrap already counts each country, and the CNEMC network, as one
   cluster, so a large network cannot dominate the interval.
 - Exclusions, applied by the discovery rules and reported, never replaced: fewer stations with data after QC
@@ -102,16 +108,29 @@ as the first. The margin was chosen before any fresh data as the strongest cost 
 
 **Reported, not tested:** the full k = 1…8 curve with intervals; a saturating fit as a description only; a
 random-effects meta-analysis (REML, Hartung–Knapp) of day1 and day2 − day1 with τ², I² and the **95 %
-prediction interval for a new city**; the tropical stratum (expected 6 cities at k ≤ 2) as an estimate with
+prediction interval for a new city**; the tropical stratum (3 frozen cities at k ≤ 2) as an estimate with
 its detection limit; the A1-only sensitivity; the exceedance and tail losses.
 
-## 6. Optional prospective-time arm (author's decision before lodging)
+**Secondary test (registered, outside the Holm family): mixed-grade networks.** The same estimator on the
+same fresh cities with every OpenAQ location counted (low-cost sensors included): **H3-mixed**,
+(day5 − day2) − 0.3·day1 < 0 per city (stations 3–5 each ≥ 10× the first's cost per point), supported if the
+cluster upper bound < 0. Power 0.96 at no shrinkage, 0.86 at 25 % (`paper1_wp2_power.py`, mixed pool, ~102
+cities in 28 clusters). H1–H4 and the k = 1…8 curve are also reported on this panel. A primary/secondary
+disagreement is reported as a property of station grade.
 
-Score the 86 discovery cities and the fresh panel on PM2.5 from **after the lodging date**
-(2026-11-01 → 2027-04-30), with all coefficients and weights fitted on data before lodging. Those data do
-not exist at lodging, so blinding is guaranteed rather than argued. It tests the curve's stability in time,
-not its transfer to new cities, and it delays that result by about six months. Same endpoints, reported
-separately.
+## 6. Prospective-time arm (included; secondary, reported separately)
+
+Included by the author's decision (2026-10-15). Score the 86 discovery cities and the fresh panel on PM2.5 from
+**after the lodging date** (2026-11-01 → 2027-04-30). Every coefficient and weight (Bud0, the per-city cal_k /
+day_k fits, the cross-fitted shrinkage weights) is fitted on data up to the lodging date and frozen; only the
+scoring days lie after it. Those data do not exist at lodging, so blinding is guaranteed rather than argued.
+It tests the curve's stability in time, not its transfer to new cities.
+
+- Endpoints: H1–H4 with the same rules, Holm within the arm. Cities need ≥ 60 scored days in the window
+  (half the main rule, because the window is six months).
+- Timing: first scoring after 2027-05-31 (archive latency). The fresh-city confirmation (section 5) does not
+  wait for it; the paper may be submitted on section 5 and report this arm in revision.
+- A failure here with section 5 supported is reported as instability in time; it does not withdraw section 5.
 
 ## 7. What would change the conclusions (written before the data)
 
@@ -134,15 +153,20 @@ and reported beside the registered result.
 1. **Code.** Done: `scripts/ladder_v2_curve_confirm.py` generalises `preds` to per-k eligibility and adds the
    M1/M2 diagnostics; its parity gate reproduces all 86 discovery cities of `review_k_full_percity.csv` to
    max |diff| 7.1e-15 with no NaN mismatch (2026-10-15). `--score` already refuses without `REGISTERED.json`.
-   Still to do: wire the fresh-panel ingest (reference-only members, full networks) and the Bud0 leave-one-
-   city-out refit over the union; dry-run on discovery cities relabelled as fresh; freeze by `freeze_manifest.py`.
+   **Small-network dry-run done** (`scripts/paper1_curve_dryrun_small.py`, discovery cities thinned to n stations):
+   n = 8 returns exactly arms k = 1–3, n = 10 exactly k = 1–5; first-station median 45.0 / 43.7 vs 42.1 on full
+   networks (city ranking ρ 0.85 / 0.88); second-station increment 4.5 / 4.3 vs 4.5; day2 − cal2 21.3 / 18.4 vs 20.5.
+   Still to do: the fresh-panel ingest (members frozen; reference-only, full networks), fresh predictors
+   (drivers, MAIAC, urban-centre geography), the Bud0 leave-one-city-out refit over the union, and the code
+   freeze by `freeze_manifest.py`.
 2. **Power.** Done (section 10).
 3. **Station grade.** Done: OpenAQ candidates are counted by reference monitors only (`n_ref_grade`,
    `max_k_ref` in `fresh_city_candidates.csv`). Before lodging, confirm the monitor flags of the selected
    OpenAQ members from the archive metadata (not the PM values).
-4. **Freeze the panel list** (SHA-256) and the predictor manifest.
-5. **Author:** decide on section 6; review; lodge on OSF with the secondary-data template; verify that exactly
-   one registration exists on the node (gotchas #89/#100).
+4. **Panel list frozen** (section 2; `panel_freeze.json`). Predictor manifest still to freeze after the pull.
+5. **Author:** review; lodge on OSF with the secondary-data template; verify that exactly one registration
+   exists on the node (gotchas #89/#100). Decided 2026-10-15: the prospective-time arm is included (section 6);
+   the panel is reference grade with a mixed-grade secondary (section 5).
 
 ## 10. Power (simulated before any fresh data; `scripts/paper1_wp2_power.py`)
 
@@ -160,4 +184,9 @@ k ≤ 2, 24 for k = 5); winner's-curse shrinkage s on the gains; one-sided, Holm
 
 H1, H2 and H4 are robust to every scenario. H3 is the only test at risk: if fresh-city effects are half the
 discovery size it is likely to fail, and a failure is then reported as not confirmed, not as evidence against
-diminishing returns. Tropical cities (5 eligible) cannot be powered; they are reported as an estimate.
+diminishing returns. Tropical cities (3 in the frozen panel) cannot be powered; they are reported as an estimate.
+
+**Re-run on the frozen panel** (`--pool-file fresh_panel_ref.csv`; 93 / 30 cities before attrition, about 65 / 21
+after, 10 clusters): H1, H2, H4 **1.00**; H3 **0.86** at s = 1 and **0.76** at s = 0.75. H3 therefore sits just
+below the 80 % target under shrinkage. This is stated rather than re-tuned: the margin is not loosened and the
+panel rule is not relaxed after seeing the power.

@@ -1,0 +1,54 @@
+{
+  "rule": {
+    "window": [
+      "2024-09-01",
+      "2026-08-31"
+    ],
+    "radius_km": 25.0,
+    "min_days_in_window": 365,
+    "min_members": 7
+  },
+  "metadata_only": true,
+  "files": {
+    "fresh_panel_ref.csv": "b45800e0f7c9d0fb74da4f28e3825ecc6d0d6a6353f4719d0c80f6fabfb6748e",
+    "fresh_members_ref.csv": "0e123d11cc7248872010925573c9fb407c134fed87e6333c0d7f733e69363129",
+    "fresh_panel_mixed.csv": "de3073d4d66e0eb06309ddf39192df8c71bc0356958835c4c541d5fce142521c",
+    "fresh_members_mixed.csv": "e7b626154a7fd1233dd9b5dcf137f554870c16fb3d17067caf104b872da4bf61"
+  },
+  "counts": {
+    "ref": {
+      "cities_k2": 93,
+      "cities_k5": 30,
+      "cities_k8": 5,
+      "members": 832,
+      "by_src": {
+        "CNEMC": 63,
+        "OpenAQ": 30
+      },
+      "by_band": {
+        "extra_tropical": 90,
+        "tropical": 2,
+        "deep_tropical": 1
+      },
+      "clusters": 12,
+      "A1_cities": 30
+    },
+    "mixed": {
+      "cities_k2": 111,
+      "cities_k5": 50,
+      "cities_k8": 24,
+      "members": 1464,
+      "by_src": {
+        "CNEMC": 63,
+        "OpenAQ": 48
+      },
+      "by_band": {
+        "extra_tropical": 108,
+        "tropical": 2,
+        "deep_tropical": 1
+      },
+      "clusters": 17,
+      "A1_cities": 48
+    }
+  }
+}

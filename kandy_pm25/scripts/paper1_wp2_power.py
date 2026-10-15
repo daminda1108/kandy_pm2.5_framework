@@ -70,12 +70,17 @@ def main():
     ap.add_argument("--pools", nargs="+", default=["ref_all", "ref_A1_only", "mixed_all", "ref_tropical"])
     ap.add_argument("--shrinks", type=float, nargs="+", default=[1.0, 0.75, 0.5])
     ap.add_argument("--tag", default="")
+    ap.add_argument("--pool-file", default=None,
+                    help="frozen panel csv (paper1_curve/fresh_panel_*.csv); its max_k is used for every pool")
     a = ap.parse_args()
     k3, rs = a.k3, tuple(a.rs)
     d = pd.read_csv(MOD / "paper1_wp5" / "cost_per_gain_percity.csv", dtype={"city": str})
     d["block"] = sum(d[f"m{k}"] for k in range(3, k3 + 1))
     disc = d[["day1", "m2", "block", "cal2"]].dropna().to_numpy()
     fresh = pd.read_csv(MOD / "paper1_wp1" / "fresh_city_candidates.csv", dtype={"id": str})
+    if a.pool_file:
+        fresh = pd.read_csv(a.pool_file, dtype={"id": str})
+        fresh["max_k_ref"] = fresh["max_k"]
     fresh["cty"] = np.where(fresh.src == "CNEMC", "CNEMC", fresh.country.map(lambda c: COUNTRY.get(c, c)))
     pools = {"ref_all": (fresh, "max_k_ref"), "ref_A1_only": (fresh[fresh.access == "A1"], "max_k_ref"),
              "mixed_all": (fresh, "max_k"), "ref_tropical": (fresh[fresh.band != "extra_tropical"], "max_k_ref")}

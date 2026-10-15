@@ -56,7 +56,7 @@ Title now *What each additional air-quality station adds to daily PM2.5 estimate
 registration drafted (`kandy_pm25/docs/prereg_station_count_curve_confirmation_DRAFT.md`, not lodged). Fresh
 reference-grade cities: **99 at k ≤ 2, 35 at k = 5, 7 at k = 8, 5 tropical** (no powered fresh tropical arm). Mechanism:
 residual coherence ranks the first-station gain at **0.90**; gain unrelated to station distance (**0.00**) = city-wide.
-Cost per point: station 2 = **9×** station 1, stations 3–8 **33×**; recalibration-only **4.9×** same-day. Paired
+Cost per point: station 2 = **9×** station 1, stations 3–8 **33×**; recalibration-only **4.9×** same-day. Frozen panel: **93** reference-grade cities (k ≤ 2), H3 power 0.86/0.76; prospective arm included. Paired
 same-day − recalibration (k = 2) **+20.5 [15.3, 37.5]**, never "53 vs 11".
 
 ## 🟢 Local fraction measured (2026-10-11, F.134)

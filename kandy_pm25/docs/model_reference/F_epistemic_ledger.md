@@ -6780,3 +6780,11 @@ in every scenario, incl. 50 % shrinkage and A1-only. H3 is the fragile test: r =
 0.63; k = 4, r = 0.3: 0.74; **k = 5, r = 0.5 (6×): 0.89 (s = 1), 0.83 (s = 0.75)** → registered margin, chosen as the
 strongest cost claim with ≥ 80 % power, declared as such. Its noise comes from r × first-station gain, which varies 8–71 %
 across cities. New-city range (86 cities): first same-day station p10/50/90 = 7.6/42.1/71.0 %.
+
+**F.138 addendum (same day): decisions, panel frozen, dry-run.** Author delegated the design choices: prospective-time
+arm included as a secondary (2026-11 → 2027-04, all fits frozen at lodging); reference-grade primary (H3 at 6×) plus a
+registered mixed-grade secondary (H3 at 10×). Panel frozen from metadata (`paper1_curve_panel.py`, `panel_freeze.json`):
+**93 reference-grade cities at k ≤ 2** (63 CNEMC, 30 OpenAQ, 12 clusters), 30 at k = 5, 3 tropical. Power on the frozen
+panel: H1/H2/H4 1.00, **H3 0.86 / 0.76** (s = 1 / 0.75), stated, not re-tuned. Small-network dry-run
+(`paper1_curve_dryrun_small.py`): thinned to 8 / 10 stations the estimator returns exactly k ≤ 3 / k ≤ 5 and tracks the
+full networks (first station 45.0 / 43.7 vs 42.1; ranking ρ 0.85 / 0.88).

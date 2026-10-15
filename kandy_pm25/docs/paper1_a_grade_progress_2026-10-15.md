@@ -104,6 +104,18 @@ prospective-time arm.
 **Estimator ready and parity-gated:** `scripts/ladder_v2_curve_confirm.py --parity` reproduces all 86 cities of
 `review_k_full_percity.csv`, max |diff| **7.1e-15**, 0 NaN mismatches.
 
+## Decisions and freeze (same day, author delegated the decisions)
+
+- **Prospective-time arm included** as a secondary (score 2026-11 → 2027-04 with everything fitted before lodging);
+  the paper does not wait for it. **Panel = reference grade (primary, H3 at 6×)** with a registered **mixed-grade
+  secondary** (H3 at 10×, power 0.96 / 0.86).
+- **Panel frozen from metadata** (`scripts/paper1_curve_panel.py` → `paper1_curve/panel_freeze.json`): reference grade
+  **93 cities at k ≤ 2** (63 CNEMC, 30 OpenAQ, 12 clusters), 30 at k = 5, 3 tropical; mixed 111 / 50.
+- **Power on the frozen panel:** H1, H2, H4 1.00; H3 0.86 (s = 1), 0.76 (s = 0.75), stated, not re-tuned.
+- **Small-network dry-run passes** (n = 8 → arms k ≤ 3; n = 10 → k ≤ 5; first-station 45.0 / 43.7 vs 42.1 full).
+- Remaining before lodging: fresh predictors + PM ingest code (PM fetched only after lodging), Bud0 refit, code freeze,
+  author review and lodging.
+
 ## What this changes for the paper
 
 1. The headline can be confirmed on ~99 fresh reference-grade cities for k ≤ 2 and ~35 for k ≤ 5.

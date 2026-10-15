@@ -1,0 +1,94 @@
+id,name,src,country,lat,lon,band,access,n_members,max_k,nearest_used_km
+city012,临沂市,CNEMC,CN,35.0532,118.3564,extra_tropical,A2,7,2,171.5
+city019,乌鲁木齐市,CNEMC,CN,43.831,87.6046,extra_tropical,A2,11,6,865.5
+city021,九江市,CNEMC,CN,29.6815,115.9877,extra_tropical,A2,9,4,116.5
+city025,伊春市,CNEMC,CN,47.73905,128.83780000000002,extra_tropical,A2,8,3,280.6
+city029,佳木斯市,CNEMC,CN,46.8032,130.3648,extra_tropical,A2,7,2,310.5
+city030,保定市,CNEMC,CN,38.8656,115.47694,extra_tropical,A2,11,6,125.3
+city038,兰州市,CNEMC,CN,36.0784,103.78745,extra_tropical,A2,10,5,363.3
+city043,包头市,CNEMC,CN,40.62745,109.8955,extra_tropical,A2,8,3,383.4
+city047,南京市,CNEMC,CN,32.043000000000006,118.80975,extra_tropical,A2,16,8,155.9
+city048,南充市,CNEMC,CN,30.8023,106.1031,extra_tropical,A2,9,4,133.0
+city052,南通市,CNEMC,CN,31.9945,120.8899,extra_tropical,A2,8,3,72.3
+city058,合肥市,CNEMC,CN,31.85785,117.2624,extra_tropical,A2,12,6,294.1
+city060,吉林市,CNEMC,CN,43.8358,126.555,extra_tropical,A2,7,2,101.7
+city065,周口市,CNEMC,CN,33.6257,114.65795,extra_tropical,A2,8,3,151.5
+city067,呼和浩特市,CNEMC,CN,40.8062,111.6518,extra_tropical,A2,11,6,337.0
+city084,大同市,CNEMC,CN,40.0995,113.2802,extra_tropical,A2,11,6,253.5
+city093,娄底市,CNEMC,CN,27.7457,111.9892,extra_tropical,A2,7,2,335.5
+city096,宁波市,CNEMC,CN,29.8674,121.6147,extra_tropical,A2,9,4,151.6
+city099,安阳市,CNEMC,CN,36.0769,114.361,extra_tropical,A2,7,2,151.1
+city103,宜宾市,CNEMC,CN,28.7728,104.6146,extra_tropical,A2,7,2,204.2
+city111,岳阳市,CNEMC,CN,29.3578,113.1493,extra_tropical,A2,7,2,170.3
+city132,徐州市,CNEMC,CN,34.2761,117.1942,extra_tropical,A2,11,6,214.2
+city135,德州市,CNEMC,CN,37.4379,116.3525,extra_tropical,A2,7,2,105.0
+city145,承德市,CNEMC,CN,40.9605,117.9392,extra_tropical,A2,7,2,149.3
+city153,新乡市,CNEMC,CN,35.30775,113.9069,extra_tropical,A2,8,3,67.4
+city172,杭州市,CNEMC,CN,30.2574,120.14125,extra_tropical,A2,12,6,126.4
+city176,枣庄市,CNEMC,CN,34.7837,117.558,extra_tropical,A2,7,2,163.2
+city177,柳州市,CNEMC,CN,24.341,109.4311,extra_tropical,A2,7,2,205.0
+city179,桂林市,CNEMC,CN,25.25705,110.2844,extra_tropical,A2,8,3,338.0
+city190,汕头市,CNEMC,CN,23.2775,116.6794,tropical,A2,7,2,271.0
+city194,沈阳市,CNEMC,CN,41.7972,123.4264,extra_tropical,A2,11,6,276.1
+city202,洛阳市,CNEMC,CN,34.662,112.46,extra_tropical,A2,11,6,98.6
+city204,济宁市,CNEMC,CN,35.4054,116.5907,extra_tropical,A2,7,2,99.2
+city210,海口市,CNEMC,CN,20.0053,110.33,tropical,A2,7,2,376.3
+city212,淄博市,CNEMC,CN,36.81485,118.0068,extra_tropical,A2,8,3,87.3
+city214,淮南市,CNEMC,CN,32.63875,116.93,extra_tropical,A2,8,3,343.0
+city215,淮安市,CNEMC,CN,33.58655,119.0237,extra_tropical,A2,8,3,259.6
+city219,渭南市,CNEMC,CN,34.5023,109.5051,extra_tropical,A2,7,2,66.1
+city226,滨州市,CNEMC,CN,37.3803,117.9956,extra_tropical,A2,7,2,115.5
+city227,漯河市,CNEMC,CN,33.5699,114.0261,extra_tropical,A2,7,2,132.4
+city232,烟台市,CNEMC,CN,37.51315,121.36805,extra_tropical,A2,8,3,164.7
+city246,益阳市,CNEMC,CN,28.58135,112.35145,extra_tropical,A2,8,3,256.4
+city247,盐城市,CNEMC,CN,33.38,120.1544,extra_tropical,A2,7,2,205.8
+city253,福州市,CNEMC,CN,26.0697,119.3138,extra_tropical,A2,8,3,242.7
+city254,秦皇岛市,CNEMC,CN,39.9239945,119.5574,extra_tropical,A2,8,3,113.6
+city257,绍兴市,CNEMC,CN,30.0193,120.5868,extra_tropical,A2,8,3,142.6
+city259,绵阳市,CNEMC,CN,31.48565,104.71895,extra_tropical,A2,8,3,110.4
+city260,聊城市,CNEMC,CN,36.4495,116.0091,extra_tropical,A2,7,2,95.7
+city264,芜湖市,CNEMC,CN,31.3225,118.3714,extra_tropical,A2,7,2,189.0
+city270,菏泽市,CNEMC,CN,35.25285,115.4731,extra_tropical,A2,8,3,172.5
+city272,营口市,CNEMC,CN,40.6655,122.2469,extra_tropical,A2,7,2,194.2
+city276,衡阳市,CNEMC,CN,26.8956,112.6194,extra_tropical,A2,7,2,375.9
+city278,襄阳市,CNEMC,CN,32.0581,112.1433,extra_tropical,A2,7,2,141.3
+city284,许昌市,CNEMC,CN,34.03905,113.8224,extra_tropical,A2,8,3,77.6
+city297,连云港市,CNEMC,CN,34.6972,119.2413,extra_tropical,A2,7,2,256.8
+city307,邯郸市,CNEMC,CN,36.61245,114.51362,extra_tropical,A2,8,3,157.6
+city308,邵阳市,CNEMC,CN,27.2442,111.4684,extra_tropical,A2,7,2,385.2
+city323,银川市,CNEMC,CN,38.4945,106.2265,extra_tropical,A2,8,3,468.2
+city328,长沙市,CNEMC,CN,28.19985,112.9818,extra_tropical,A2,10,5,288.3
+city329,长治市,CNEMC,CN,36.19919,113.1081,extra_tropical,A2,10,5,82.3
+city334,阳泉市,CNEMC,CN,37.8572,113.5758,extra_tropical,A2,7,2,84.3
+city344,青岛市,CNEMC,CN,36.0797,120.3806,extra_tropical,A2,14,8,295.9
+city345,鞍山市,CNEMC,CN,41.0882,123.0165,extra_tropical,A2,8,3,261.2
+1062,,OpenAQ,India,13.029604677142858,80.21580154928571,deep_tropical,A1,9,4,282.6
+1318,,OpenAQ,Italy,41.89040970587719,12.486141352972622,extra_tropical,A1,12,6,195.6
+1384,,OpenAQ,Japan,36.55246564705882,136.7664449117647,extra_tropical,A1,12,6,162.2
+1439,,OpenAQ,Japan,37.88678241666667,139.09256941666666,extra_tropical,A1,12,6,163.8
+1938,,OpenAQ,US,38.56652096153847,-121.52263646153844,extra_tropical,A1,7,2,82.1
+2327,,OpenAQ,United States,29.738169363939907,-95.3673531229976,extra_tropical,A1,8,3,660.9
+2329,,OpenAQ,United States,40.65569123849136,-111.93025853077005,extra_tropical,A1,10,5,692.2
+2334,,OpenAQ,United States,41.84462058715708,-87.71596468934989,extra_tropical,A1,8,3,440.5
+2351,,OpenAQ,United States,38.605836120796965,-90.29835710651648,extra_tropical,A1,10,5,403.1
+2355,,OpenAQ,United States,33.42109846309963,-112.04725232189386,extra_tropical,A1,10,5,782.4
+2369,,OpenAQ,United States,44.93890659115219,-93.21212342168218,extra_tropical,A1,9,4,975.1
+2381,,OpenAQ,United States,42.28158993697593,-71.23047226888143,extra_tropical,A1,7,2,283.9
+2440,,OpenAQ,United States,42.3941254512353,-83.28093591928895,extra_tropical,A1,12,6,335.8
+2458,,OpenAQ,United States,35.09190561111112,-106.60941533333332,extra_tropical,A1,7,2,1141.3
+2459,,OpenAQ,United States,40.43843891492703,-79.98995185063295,extra_tropical,A1,7,2,305.4
+2483,,OpenAQ,United States,47.585474111746606,-122.29155346395416,extra_tropical,A1,9,4,229.3
+2495,,OpenAQ,United States,39.23946312624356,-84.45847832459302,extra_tropical,A1,7,2,158.5
+2551,,OpenAQ,United States,39.82305972877112,-104.98739964985548,extra_tropical,A1,7,2,1235.0
+2568,,OpenAQ,JP,34.411305600000006,132.4564167,extra_tropical,A1,12,6,121.9
+2586,,OpenAQ,United States,31.77585161818181,-106.47114322424244,extra_tropical,A1,8,3,904.9
+272,,OpenAQ,Canada,49.22756844908141,-122.82833783185256,extra_tropical,A1,12,6,409.9
+291,,OpenAQ,NL,51.93580133337649,4.363940200053477,extra_tropical,A1,12,6,55.9
+486,,OpenAQ,Germany,48.70142719285359,9.17136186651766,extra_tropical,A1,12,6,158.2
+528,,OpenAQ,Germany,50.873215871459934,11.30199769286833,extra_tropical,A1,7,2,80.7
+623,,OpenAQ,Spain,43.2640956020824,-2.9196947256739554,extra_tropical,A1,13,7,68.0
+625,,OpenAQ,Spain,43.46488552942014,-5.789394235267822,extra_tropical,A1,14,8,211.4
+632,,OpenAQ,Spain,39.53330053270312,-0.4363028677844772,extra_tropical,A1,14,8,290.4
+694,,OpenAQ,Spain,27.960036375467755,-15.458959368318029,extra_tropical,A1,14,8,97.2
+737,,OpenAQ,US,47.69112552000001,-117.31229463999998,extra_tropical,A1,13,7,474.0
+935,,OpenAQ,Greece,38.0196396077177,23.702123304123287,extra_tropical,A1,8,3,462.7
