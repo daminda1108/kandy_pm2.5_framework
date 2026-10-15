@@ -89,7 +89,10 @@ discovery cities with winner's-curse shrinkage; fresh pool and clusters from WP1
   Registered at r = 0.5, declared as the strongest cost claim with ≥ 80 % power. The realised ratio on discovery is
   ~24×, so the test is conservative. If fresh effects are half the discovery size, H3 will probably fail.
 - Expected precision of the first-station gain on the fresh panel: ±13 points (95 %).
-- Mixed-grade and tropical scenarios of the main grid finish later; they are sensitivities only.
+- Sensitivities (main grid, r = 0.3 shown): **mixed grade** (~102 cities, 28 clusters, low-cost sensors included)
+  H1/H2/H4 1.00, H3 0.96 / 0.86 / 0.44 at s = 1 / 0.75 / 0.5, first-station ±10 points; the reference-grade design's
+  binding constraint is cluster count. **Fresh tropical** (~4 cities): H1 0.94 but ±23 points, H3 untestable; an
+  estimate only, as registered.
 
 ## WP3 — registration (drafted, not lodged)
 
