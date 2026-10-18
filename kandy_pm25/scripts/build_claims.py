@@ -41,6 +41,25 @@ MOD = REPO / "data" / "processed" / "modular"
 DEC = REPO / "data" / "processed" / "decomp"
 OUT = MOD / "claims.json"
 
+import builtins as _bi
+
+
+class _Rounded(float):
+    """A float that remembers the decimals it was rounded to (2026-10-18). Arithmetic on it returns a plain float,
+    so only a value passed to Claims.add straight from round(x, n) carries `dp`; the renderers then print trailing
+    zeros the call site asked for ("0.60", not "0.6") without inventing precision it did not ask for ("8.4" stays)."""
+    dp: int | None = None
+
+
+def round(x, ndigits=None):          # noqa: A001 -- deliberate shadow, module-local
+    r = _bi.round(x, ndigits)
+    if ndigits is None or isinstance(r, bool) or not isinstance(r, (float, np.floating)):
+        return r
+    out = _Rounded(float(r))
+    out.dp = int(ndigits)
+    return out
+
+
 # Tolerance for --check. Tight: these are deterministic recomputations from static files, so
 # any real drift means an input changed, which is exactly what we want to catch.
 RTOL = 1e-9
@@ -85,13 +104,16 @@ class Claims:
     def add(self, tag: str, value, *, stat: str, n, source: str, ledger: str, note: str = "") -> None:
         if tag in self.rows:
             raise KeyError(f"duplicate claim tag {tag!r}")
+        dp = getattr(value, "dp", None)
         if isinstance(value, (np.floating, np.integer)):
             value = value.item()
-        value = house_round(value)
+        value = house_round(float(value) if isinstance(value, _Rounded) else value)
         self.rows[tag] = dict(
             value=value, stat=stat, n=int(n) if n is not None else None,
             source=source, script="scripts/build_claims.py", ledger=ledger, note=note,
         )
+        if dp is not None and isinstance(value, float):
+            self.rows[tag]["dp"] = dp           # display decimals requested at the call site
 
 
 # ── loaders ───────────────────────────────────────────────────────────────────────────────

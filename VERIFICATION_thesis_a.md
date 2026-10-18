@@ -1,9 +1,9 @@
 # Verification report, thesis A
 
-- Built: 2026-10-12T10:00:48  ·  repository commit at report time: `7c56c33` (the working tree is built and checked first and then committed, so the release commit is the one that adds this report; match a release to this report by the checksums below, not by the commit)
-- sha256 of the claim registry (`claims.json`): `964d9e58cc9ede51af3a639dc84db1c94322938774199a405a336c65066253bd`
-- sha256 of the assembled thesis (`build/a/thesis.md`): `daf865646cc50165e1ed3887c0f3b34d8ab770568ed46205a31cd6b0d2a3da1d`
-- Claims generated: 2026-10-12  ·  claims in the registry: 2748  ·  cited by this thesis: 790
+- Built: 2026-10-18T22:16:57  ·  repository commit at report time: `6a1f74c` (the working tree is built and checked first and then committed, so the release commit is the one that adds this report; match a release to this report by the checksums below, not by the commit)
+- sha256 of the claim registry (`claims.json`): `92c4c4a7a19a9793c136731a049ec8d072b916d1529e728a87663a7bc68ac276`
+- sha256 of the assembled thesis (`build/a/thesis.md`): `6d826dfd32f918ee93ac85f7e26a601ca570afd6bcdb073994aa7b58dfb23632`
+- Claims generated: 2026-10-18  ·  claims in the registry: 2748  ·  cited by this thesis: 790
 - Claims cited but missing from the registry: 0
 - Every cited claim was recomputed and compared at build time; the build refuses on any drift.
 

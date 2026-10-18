@@ -14,6 +14,9 @@ Out:   summary/summary.pdf, summary/summary.docx
 """
 from __future__ import annotations
 
+import sys as _sys
+_sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1] / 'build'))
+import numfmt  # noqa: E402
 import io
 import json
 import re
@@ -140,9 +143,7 @@ def main() -> int:
         # Counts in the tens of thousands are unreadable without a separator, and the summary
         # is prose. The threshold sits above any four-digit value so that a year is never
         # punctuated into something that looks like a count.
-        if isinstance(v, int) and not isinstance(v, bool) and abs(v) >= 10000:
-            return f"{v:,}"
-        return str(v)
+        return numfmt.fmt(v, claims[tag].get("dp"), thousands=True)
 
     text = TOKEN.sub(sub, text)
     if missing:

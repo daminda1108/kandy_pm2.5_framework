@@ -38,6 +38,9 @@ the lists of figures and tables, the label map, the abstract word count, the sou
 """
 from __future__ import annotations
 
+import sys as _sys
+_sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parent))
+import numfmt  # noqa: E402
 import argparse
 import datetime as _dt
 import io
@@ -307,7 +310,7 @@ def resolve_claims(text: str, claims: dict) -> tuple[str, list[str]]:
         if tag not in claims:
             missing.append(f"claim:{tag}")
             return m.group(0)
-        return str(claims[tag]["value"])
+        return numfmt.fmt(claims[tag]["value"], claims[tag].get("dp"))
 
     return _outside_code(text, lambda t: CLAIM_TOKEN.sub(sub, t)), missing
 

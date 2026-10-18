@@ -574,8 +574,9 @@ def t4_ledger():
             f"urban-increment lower bound {tok('lfs.e1min.f')}, tracer estimate {tok('lfs.e2.co_p5.f')} (not an upper bound); "
             "model consistent with the latter, may be high"],
            ["Value of daily observations",
-            f"supported across the panel: one station read daily {tok('v2.review.k.day1.median')} per cent, "
-            f"two used only to calibrate {tok('v2.review.k.cal2.median')} per cent (post hoc re-analysis)",
+            f"supported across the panel: two stations read daily {tok('v2.review.k.day2.median')} per cent, the "
+            f"same two used only to calibrate {tok('v2.review.k.cal2.median')} per cent (one read daily "
+            f"{tok('v2.review.k.day1.median')}; post hoc re-analysis)",
             "evidence for continuous use of readings, not an ordering of station types"]],
           note="Each row summarises evidence reported in the results; none of it is new.")
 

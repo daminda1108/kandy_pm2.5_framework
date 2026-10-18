@@ -22,10 +22,10 @@ two pages.
 
 ### A. Correctness and consistency (do first)
 
-1. **Table 4.1, "Value of daily observations"** compares *one* station read daily (42.1 per cent) with *two* used only to
+1. ✅ *Done 2026-10-18 (now two read daily, 53.3, against the same two used to calibrate, 11.0).* **Table 4.1, "Value of daily observations"** compared *one* station read daily (42.1 per cent) with *two* used only to
    calibrate (11.0 per cent). The abstract compares two with two (53.3 against 11.0). Use like with like
    (`src/t_tables.py:576`).
-2. **How numbers print.** Trailing zeros are dropped and the minus sign is a hyphen: "daily correlation 0.6, 0.73"
+2. ✅ *Done 2026-10-18 (`#writing/build/numfmt.py`: decimals the call site asked for, capped at three significant figures; typographic minus).* **How numbers print.** Trailing zeros are dropped and the minus sign is a hyphen: "daily correlation 0.6, 0.73"
    (abstract), "1.95 observed, 1.8 modelled" (Table 4.1), "within -1 per cent", "-2.79 to 25.8". Precision is
    also mixed in the abstract (4.83 beside 53.3 and 11.0). This is one rule in the claim renderer (a fixed number of
    decimals per claim, a typographic minus), not a hand edit. It is mechanical and can be done for you.
