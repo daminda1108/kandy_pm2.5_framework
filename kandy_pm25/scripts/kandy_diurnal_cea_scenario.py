@@ -42,26 +42,30 @@ def split_floor(Tq, B, P, eps0=EPS0):
     return B + np.maximum(a, eps0) * P + u - e
 
 
-def load_year(y):
+def load_year(y, src=None, eps0=None):
     """per-hour frame: T anchor quantiles, stored B, stored cell q05/q50/q95, recovered cell P."""
-    f = pd.read_parquet(SRC / f"kandy_decomp_predictions_{y}_additive_v3.parquet",
+    # src/eps0: the scenario reads the pre-F.137 backup (defaults); kandy_interval_widen_fit.py passes the current
+    # products, so the widening is fitted on the delivered field
+    src = SRC if src is None else src
+    eps0 = EPS0 if eps0 is None else eps0
+    f = pd.read_parquet(src / f"kandy_decomp_predictions_{y}_additive_v3.parquet",
                         columns=["time", "lat", "lon", "pm25_q05", "pm25_q50", "pm25_q95"])
     f["time"] = pd.to_datetime(f.time, utc=True)
     lats, lons = np.sort(f.lat.unique()), np.sort(f.lon.unique())
     plat, plon = lats[np.abs(lats - SLAT).argmin()], lons[np.abs(lons - SLON).argmin()]
     basin = f.groupby("time")[["pm25_q05", "pm25_q50", "pm25_q95"]].mean().add_prefix("bm_")
     c = f[(f.lat == plat) & (f.lon == plon)].set_index("time")[["pm25_q05", "pm25_q50", "pm25_q95"]]
-    T = pd.read_parquet(SRC / "T_anchor" / f"T_kandy_hourly_{y}.parquet", columns=["datetime_utc", "T_q05", "T_q50", "T_q95"])
+    T = pd.read_parquet((src / "T_anchor" if src != DEC else bv.TANCHOR) / f"T_kandy_hourly_{y}.parquet", columns=["datetime_utc", "T_q05", "T_q50", "T_q95"])
     T["time"] = pd.to_datetime(T.datetime_utc, utc=True)
     T = T.set_index("time")
-    b = pd.read_parquet(SRC / f"B_background_hourly_{y}_v2.parquet")
+    b = pd.read_parquet(src / f"B_background_hourly_{y}_v2.parquet")
     b["time"] = pd.to_datetime(b.datetime_utc, utc=True)
     d = T.join(b.set_index("time")[["B"]]).join(c).join(basin)
     a = np.clip(d.bm_pm25_q50 - d.B, 0, None)
-    u = np.minimum(d.bm_pm25_q50 - d.B, 0.0); e = np.clip(EPS0 - a, 0, None)
-    d["P"] = (d.pm25_q50 - d.B - u + e) / np.maximum(a, EPS0)
+    u = np.minimum(d.bm_pm25_q50 - d.B, 0.0); e = np.clip(eps0 - a, 0, None)
+    d["P"] = (d.pm25_q50 - d.B - u + e) / np.maximum(a, eps0)
     # parity: the stored cell rebuilt from its own basin quantiles and the recovered P
-    par = max(float(np.abs(split_floor(d[f"bm_pm25_{q}"], d.B, d.P) - d[f"pm25_{q}"]).max()) for q in ("q05", "q50", "q95"))
+    par = max(float(np.abs(split_floor(d[f"bm_pm25_{q}"], d.B, d.P, eps0) - d[f"pm25_{q}"]).max()) for q in ("q05", "q50", "q95"))
     d["tloc"] = d.index.tz_convert(TZ).tz_localize(None).floor("h")
     d["year"] = y
     return d, par

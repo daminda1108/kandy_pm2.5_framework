@@ -25,14 +25,16 @@ import kandy_diurnal_cea_scenario as sc     # noqa: E402
 
 DEC = REPO / "data" / "processed" / "decomp"
 CAL_END = sc.CAL_END
+# the DELIVERED products and their epsilon floor (the scenario module defaults to the pre-F.137 backup)
+EPS_NOW = json.loads((DEC / "additive_v3_eps.json").read_text(encoding="utf-8"))["eps0"]
 
 
 def widened_cell(D, k):
     t05 = D.T_q50 - k * (D.T_q50 - D.T_q05)
     t95 = D.T_q50 + k * (D.T_q95 - D.T_q50)
-    return pd.DataFrame({"q05": np.asarray(sc.split_floor(t05, D.B, D.P)),
-                         "q50": np.asarray(sc.split_floor(D.T_q50, D.B, D.P)),
-                         "q95": np.asarray(sc.split_floor(t95, D.B, D.P))}, index=pd.DatetimeIndex(D.tloc.to_numpy()))
+    return pd.DataFrame({"q05": np.asarray(sc.split_floor(t05, D.B, D.P, EPS_NOW)),
+                         "q50": np.asarray(sc.split_floor(D.T_q50, D.B, D.P, EPS_NOW)),
+                         "q95": np.asarray(sc.split_floor(t95, D.B, D.P, EPS_NOW))}, index=pd.DatetimeIndex(D.tloc.to_numpy()))
 
 
 def cov(j):
@@ -55,7 +57,7 @@ def main():
     h = pd.read_csv(sc.CEA / "kandy_aqms_hourly.csv", parse_dates=["t_local"]).dropna(subset=["pm2_5"])
     h = h[(h.pm2_5 > 0) & (h.pm2_5 < 500)]
     obs = h.groupby(h.t_local.dt.floor("h")).pm2_5.mean().rename("obs")
-    D = pd.concat([sc.load_year(y)[0] for y in sc.YEARS])
+    D = pd.concat([sc.load_year(y, src=DEC, eps0=EPS_NOW)[0] for y in sc.YEARS])
     grid = np.round(np.arange(1.0, 4.001, 0.01), 2)
     k_fit, curve = None, []
     for k in grid:
