@@ -27,7 +27,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 REF = HERE / "reference.docx"
 CSL = HERE / "csl" / "american-physics-society.csl"
-BIB = Path("D:/ProjectCD/kandy_pm25/docs/paper/references.bib")
+# CSL JSON auto-exported by Zotero (Better BibTeX, collection "Kandy PM2.5 / All Kandy references").
+# Edit references in Zotero, not here. The pre-Zotero BibTeX is kept as references_pre_zotero_2026-10-19.bib.
+BIB = Path("D:/ProjectCD/kandy_pm25/docs/paper/references.json")
 PY = sys.executable
 sys.path.insert(0, str(HERE))
 
