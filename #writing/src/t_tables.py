@@ -699,6 +699,50 @@ def t3_cea():
                "the calibration window only; the year rows for 2019 to 2021 are therefore not a test.")
 
 
+def t3_baselines():
+    """The field against no-model estimates on held-out CEA days (exploratory, F.139)."""
+    rows = []
+    for tag, lab in (("field", "delivered field"), ("clim", "station calendar-month climatology"),
+                     ("geoscf", "GEOS-CF, scaled to the station"), ("cams", "CAMS, scaled to the station")):
+        adv = "—" if tag == "field" else (f"{tok(f'ceabase.vs_{tag}.mean')} ({tok(f'ceabase.vs_{tag}.lo')} to "
+                                         f"{tok(f'ceabase.vs_{tag}.hi')})")
+        rows.append([lab, tok(f"ceabase.{tag}.r"), tok(f"ceabase.{tag}.anom_r"), tok(f"ceabase.{tag}.rmse"), adv])
+    write("T3_baselines", "The field against estimates that need no model, on the regulatory station's held-out days",
+          ["estimate", "daily correlation", "within-month correlation", "daily RMSE (micrograms per cubic metre)",
+           "field's squared-error advantage (95 per cent interval)"], rows,
+          note="Held-out days October 2022 to August 2023. Every estimate takes its level from the station's record "
+               "of January 2019 to June 2021 only. A positive advantage means the field's squared daily error is "
+               "smaller; intervals from a moving-block bootstrap over weeks. The comparison and its decision rule "
+               "were written down before it was run.")
+
+
+def t2_independence():
+    """Which Kandy-relevant checks are independent of the model, and which were used to build it (plan item H1)."""
+    rows = [
+        ["two low-cost sensors (Akurana, Hantana)", "2018 to 2026", "—",
+         "train the temporal anchor; set its seasonal swing", "in-sample: not a check"],
+        ["regulatory station, January 2019 to June 2021", "calibration window", tok("cea.del.calibration_2019_2021H1.n") + " days",
+         "set the level factor, the daily cycle and the interval width", "fitted: not a check"],
+        ["regulatory station, October 2022 to August 2023", "held out", tok("ceasplit.days") + " days",
+         "none", "independent, one site"],
+        ["regulatory station, 2024 to 2026", "extension years", tok("ceaext.days") + " days",
+         "none", "independent; the extension fails it"],
+        ["research organisation's monitor", "2021 and 2022", "digitised from a published figure",
+         "none", "independent; instrument undocumented"],
+        ["published low-cost records at Kandy", "various", "annual means", "none",
+         "independent; each carries its own calibration"],
+        ["ten analogue cities", "withheld stations", tok("scorecard.cities") + " cities",
+         "none at Kandy", "tests the construction elsewhere, not Kandy"],
+        ["ladder cities", "withheld stations", tok("v2.km.cities_scored") + " cities",
+         "none at Kandy", "tests relative skill elsewhere, not Kandy"],
+    ]
+    write("T2_independence", "Which records check the Kandy field, and which were used to build it",
+          ["record", "period", "size", "role in building the field", "status as a check"], rows,
+          note="Only the held-out regulatory record is both at Kandy and independent of the field's construction; "
+               "every other Kandy record is either fitted or comes from a different instrument with its own "
+               "calibration. The cross-city panels are independent of Kandy but do not test it.")
+
+
 def t3_local_fraction():
     """The local fraction measured two ways at the Kandy station (exploratory, F.134)."""
     def ci(k): return f"{tok(k + '.f')} [{tok(k + '.lo')}, {tok(k + '.hi')}]"
@@ -805,7 +849,7 @@ def t9_1_next_v2():
 
 
 BUILDERS = {
-    "T7_1v2": t7_1_ladder_v2, "T7_2v2": t7_2_like_for_like_v2, "T9_1v2": t9_1_next_v2, "T3_km": t3_km_rung, "T3_nbro": t3_nbro_daily, "T3_cea": t3_cea, "T3_lf": t3_local_fraction, "T5_cont": t5_continuation, "T2_pan": t2_panels, "T3_rh": t3_rh_scenario, "T4_ledger": t4_ledger, "T3_val": t3_validation_summary, "TA_status": ta_ladder_status,
+    "T7_1v2": t7_1_ladder_v2, "T7_2v2": t7_2_like_for_like_v2, "T9_1v2": t9_1_next_v2, "T3_km": t3_km_rung, "T3_nbro": t3_nbro_daily, "T3_cea": t3_cea, "T3_base": t3_baselines, "T2_indep": t2_independence, "T3_lf": t3_local_fraction, "T5_cont": t5_continuation, "T2_pan": t2_panels, "T3_rh": t3_rh_scenario, "T4_ledger": t4_ledger, "T3_val": t3_validation_summary, "TA_status": ta_ladder_status,
     "T3_1": t3_1_literature, "T3_2": t3_2_point_records, "T4_1": t4_1_data, "T4_3": t4_3_panel, "T5_1": t5_1_attempts,
     "T7_1": t7_1_ladder, "T7_2": t7_2_bands, "T7_5": t7_5_registrations,
     "T9_1": t9_1_next,

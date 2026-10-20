@@ -86,7 +86,11 @@ reconstruction, what the evidence supports and what it may be used for.
      established. It is a provisional correction anchored to one station and conditional on the
      modelled relation between that station's cell and the basin mean.
      The field follows the station's day-to-day sequence (daily correlation {{claim:cea.del.all.r}},
-     {{claim:cea.del.anomaly_daily_r}} within the month). Beyond 2023 the re-anchored extension reads
+     {{claim:cea.del.anomaly_daily_r}} within the month), but on the held-out days it follows it about as
+     well as a scaled reanalysis and by squared daily error is no better than the station's own
+     calendar-month climatology, so no day-to-day skill beyond the season is established there. The
+     interval is near nominal on ordinary hours and too narrow on pollution episodes and in the
+     south-west monsoon. Beyond 2023 the re-anchored extension reads
      {{claim:ceasplit.ext_bias}} per cent against the station, so the correction is not supported
      there. Across the ladder's cities the satellite level likewise sits above the withheld city mean,
      by {{claim:v2.km.reco.unio.K2_bias.median}} per cent in reconstruction and

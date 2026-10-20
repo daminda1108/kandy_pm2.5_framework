@@ -50,7 +50,14 @@ to the station's ({{ref:s-cea-reference}}), which on its own raised held-out cov
 the delivered interval contains {{claim:ceaiv.held.coverage}} per cent, missing
 {{claim:ceaiv.held.below}} per cent below and {{claim:ceaiv.held.above}} per cent above, and it
 contains {{claim:ceaiv.held.daily.coverage}} per cent of daily means, a figure that averages hourly
-quantiles and so overstates what a properly constructed daily interval would earn. The price is
+quantiles and so overstates what a properly constructed daily interval would earn. The pooled
+coverage hides where the interval fails. On ordinary hours it is close to nominal, but in the
+south-west monsoon it contains only {{claim:ceaiv.held.JJA.coverage}} per cent of hours, and on the
+{{claim:ceaiv.held.above35.n}} held-out hours when the station read above 35 micrograms per cubic
+metre only {{claim:ceaiv.held.above35.coverage}} per cent, every miss lying above the interval. These
+splits condition on the observed value, so they locate the failure rather than measure coverage,
+but they show that the interval is too narrow on pollution episodes, the hours that matter most for
+exposure. The price is
 width: the mean width of the hourly interval at the station grows from {{claim:ceaiv0.held.width}}
 to {{claim:ceaiv.held.width}} micrograms per cubic metre. Part of what the factor absorbs is the
 difference between a point and a kilometre cell, which

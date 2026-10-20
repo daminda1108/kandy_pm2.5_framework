@@ -2376,6 +2376,59 @@ def cea_reference(c: Claims) -> None:
               source=f.name, ledger="F.130")
 
 
+def improvement_2026_10_20(c: Claims) -> None:
+    """F.139-F.141 (2026-10-20): the field against no-model baselines on held-out CEA days; interval coverage by
+    pollution level; the assumed spatial pattern against a uniform field; per-year level factors."""
+    f = DEC / "kandy_cea_baseline_tournament.json"
+    if f.exists():
+        S = json.load(open(f, encoding="utf-8"))
+        n = S["n_held_out_days"]
+        for arm, tag in (("field", "field"), ("clim_month", "clim"), ("geoscf_lin", "geoscf"), ("cams_ratio", "cams")):
+            h = S["arms"][arm]["held_out"]
+            c.add(f"ceabase.{tag}.r", round(h["r"], 2), stat=f"held-out daily r, {arm}", n=n, source=f.name, ledger="F.139")
+            c.add(f"ceabase.{tag}.anom_r", round(h["anomaly_r"], 2), stat=f"held-out within-month r, {arm}", n=n,
+                  source=f.name, ledger="F.139")
+            c.add(f"ceabase.{tag}.rmse", round(h["rmse"], 2), stat=f"held-out daily RMSE, {arm}", n=n, source=f.name,
+                  ledger="F.139")
+        for arm, tag in (("clim_month", "clim"), ("geoscf_lin", "geoscf"), ("cams_ratio", "cams")):
+            v = S["paired"][arm]
+            for k, x in (("mean", v["mean_sq_err_advantage_of_field"]), ("lo", v["ci95"][0]), ("hi", v["ci95"][1])):
+                c.add(f"ceabase.vs_{tag}.{k}", round(x, 1), stat=f"paired daily squared-error advantage of the field over "
+                      f"{arm} (7-day block bootstrap)", n=n, source=f.name, ledger="F.139")
+        c.add("ceabase.days", n, stat="held-out CEA days", n=n, source=f.name, ledger="F.139")
+    f = DEC / "kandy_cea_interval_by_level.json"
+    if f.exists():
+        S = json.load(open(f, encoding="utf-8"))
+        v = S["obs_above_35"]
+        c.add("ceaiv.held.above35.coverage", round(v["coverage"] * 100, 1), stat="held-out hourly coverage, station "
+              "above 35", n=v["n"], source=f.name, ledger="F.140")
+        c.add("ceaiv.held.above35.n", v["n"], stat="held-out hours above 35", n=v["n"], source=f.name, ledger="F.140")
+        v = S["by_obs_quintile"]["Q5"]
+        c.add("ceaiv.held.q5.coverage", round(v["coverage"] * 100, 1), stat="held-out hourly coverage, top quintile",
+              n=v["n"], source=f.name, ledger="F.140")
+    f = DEC / "kandy_cea_uniform_field.json"
+    if f.exists():
+        S = json.load(open(f, encoding="utf-8"))
+        h = S["held_out"]
+        c.add("ceauni.lift_pct", round(100 * (S["lift_station_over_basin"] - 1), 1), stat="station cell over basin mean (%)",
+              n=None, source=f.name, ledger="F.140")
+        c.add("ceauni.held.cell_r", round(h["station_cell"]["r"], 2), stat="held-out daily r, station cell",
+              n=h["station_cell"]["n"], source=f.name, ledger="F.140")
+        c.add("ceauni.held.uniform_r", round(h["uniform"]["r"], 2), stat="held-out daily r, uniform field",
+              n=h["uniform"]["n"], source=f.name, ledger="F.140")
+        for k, x in (("mean", h["sq_err_advantage_of_pattern"]), ("lo", h["ci95"][0]), ("hi", h["ci95"][1])):
+            c.add(f"ceauni.held.adv.{k}", round(x, 1), stat="paired squared-error advantage of the pattern, held out",
+                  n=h["station_cell"]["n"], source=f.name, ledger="F.140")
+    f = DEC / "kandy_cea_reference_check.json"
+    if f.exists():
+        by = json.load(open(f, encoding="utf-8"))["satellite_level"]["by_year"]
+        fac = {int(y): v["obs_mean"] / v["model_mean"] for y, v in by.items()}
+        c.add("ceayear.factor_min", round(min(fac.values()), 2), stat="lowest single-year obs/model factor, satellite level",
+              n=None, source=f.name, ledger="F.141")
+        c.add("ceayear.factor_max", round(max(fac.values()), 2), stat="highest single-year obs/model factor, satellite level",
+              n=None, source=f.name, ledger="F.141")
+
+
 def interval_background_checks(c: Claims) -> None:
     """F.136: the shipped 90 % interval at the CEA station; the background's daily signal against the regional network."""
     for fname, P in (("kandy_cea_interval_check.json", "ceaiv"), ("kandy_cea_interval_check_pre_f137.json", "ceaiv0")):
@@ -3059,6 +3112,7 @@ def build() -> dict:
     cea_reference(c)
     seasonal_baseline(c)
     interval_background_checks(c)
+    improvement_2026_10_20(c)
     diurnal_and_widening(c)
     spatial_tournament(c)
     srep_external(c)

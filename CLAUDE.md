@@ -94,6 +94,14 @@ Skip if first message is a quick question (<10 words) or `/session-start`.
 
 ## Current State (updated 2026-10-11, 🔴 **CEA REFERENCE STATION OBTAINED (public platform): LEVEL ~24 % HIGH, NIGHTS TOO HIGH; DRIFT FIXED (F.129/F.130)**)
 
+- 🟡 **2026-10-20 (F.139–F.141), improvement plan `kandy_pm25/docs/improvement_plan_2026-10-20.md` Tier 0/1 executed.**
+  Baseline tournament on 250 held-out CEA days (spec `f12f018` first): field r 0.54 / within-month 0.75 vs scaled CAMS
+  0.57 / 0.53, climatology 0.11; by squared error it beats **neither** (vs CAMS −16.3 [−34.4, +1.9]) → **"no day-to-day
+  skill beyond season"; say "about as well as scaled reanalysis"**. Interval held out: **0.77 above 35 µg/m³, 0.71 in
+  JJA**. Assumed pattern lifts the station cell 3.8 %, adds nothing (−2.3 [−6.4, +1.1]). Single-year level factors
+  0.74–1.03. Thesis: Tables `T3_baselines`, `T2_independence`; abstract (348 words), conclusion 3, interval section,
+  summary (2 pp) revised. `CONTEXT.md` rewritten (209 lines). Test register `docs/programme_test_register.md`
+  (`build_test_register.py`). **User:** AI-use statement + CEA letter drafts in `docs/governance_drafts_2026-10-20.md`.
 - 🔴 **2026-10-11 (F.130): CEA Kandy AAQMS via `aq.cea.lk` public endpoint** (`pull_cea_kandy_aqms.py`; 858 days,
   21,525 h, 2019–2023). Delivered field at the station: daily r **0.60**, within-month **0.72**, level **+24 %**;
   diurnal timing + morning peak match, **night/midday 0.71 obs vs 1.17 model**. Attanayake site recomputed **+11 %** (was

@@ -7,7 +7,11 @@ agreement with them measures the calibration, not the model. The regulatory stat
 centre is used in two ways: its record to June 2021 sets the field's level, the shape of its
 daily cycle and the width of its interval, and its later record checks all three
 ({{ref:s-cea-reference}}). No local dataset can score the spatial pattern, because no
-network samples the basin at more than one point.
+network samples the basin at more than one point. The table below sets out, for every record, what
+it was used for and whether it can still check the field; only the regulatory station's held-out
+record is both at Kandy and independent of the construction.
+
+{{tbl:T2_independence}}
 
 The validation therefore rests on three lines of evidence. Each answers a different question, and none of them
 alone would be sufficient. They are scored on different panels of cities, because each test needs a different kind

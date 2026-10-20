@@ -71,7 +71,10 @@ against {{claim:ceasplit.bias_sat}} per cent ({{claim:ceasplit.bias_sat.lo}} to
 {{claim:ceasplit.rmse_change.hi}}). The pooled figure hides errors of opposite
 sign: the re-anchored field reads {{claim:cea.del.2022.bias_pct}} per cent in the short 2022 window
 and {{claim:cea.del.2023.bias_pct}} per cent in 2023, so it is not shown to be accurate year by year,
-and the interval on the change in daily error includes no improvement. The held-out record covers
+and the interval on the change in daily error includes no improvement. The factor that would match
+the satellite level to the station in a single year ranges from {{claim:ceayear.factor_min}} to
+{{claim:ceayear.factor_max}} across the five years, so one factor corrects the multi-year mean while
+any single year's level remains uncertain by roughly fifteen per cent either way. The held-out record covers
 only {{claim:ceasplit.months}} months, so the check points in the right direction without excluding
 the satellite level. The factor is also fitted at one point, the station's cell, and applied to the
 whole basin, so it carries the assumption that the modelled relation between that cell and the basin
@@ -80,6 +83,37 @@ mean is right; the spatial pattern that sets that relation is not validated
 anchored to one regulatory station, conditional on the modelled site-to-cell relation, and a
 held-out temporal check; it is not an independent measurement of the basin mean. The delivered field is the
 re-anchored one ({{tbl:T3_cea}} shows both).
+
+**Against simpler estimates.** A correlation with the station says how closely the field follows it,
+not whether the model was needed to get there. On the {{claim:ceabase.days}} held-out days the field
+was therefore compared with three estimates that need no model, each given the same calibration
+data: the station's own calendar-month means over January 2019 to June 2021, and the GEOS-CF and CAMS
+composition forecasts at Kandy, each scaled to the station over the same window. The comparison and
+its decision rule were written down before it was run. The field's daily correlation,
+{{claim:ceabase.field.r}}, is far above the climatology's {{claim:ceabase.clim.r}} and level with
+scaled CAMS ({{claim:ceabase.cams.r}}); within the month it is the best of the four
+({{claim:ceabase.field.anom_r}}, against {{claim:ceabase.cams.anom_r}} for CAMS). By squared daily
+error, the measure the rule named, it beats none of them: its advantage over the climatology is
+{{claim:ceabase.vs_clim.mean}} ({{claim:ceabase.vs_clim.lo}} to {{claim:ceabase.vs_clim.hi}}) and over
+scaled CAMS {{claim:ceabase.vs_cams.mean}} ({{claim:ceabase.vs_cams.lo}} to
+{{claim:ceabase.vs_cams.hi}}) squared micrograms per cubic metre, intervals from a bootstrap over
+weeks. The two readings differ because the field keeps the station's full day-to-day amplitude
+while the simpler estimates are damped, and at similar correlation a damped series always has the
+smaller squared error. Under the rule written in advance the field shows no day-to-day skill beyond
+the season on these days, and it is described here as following the station about as well as a
+scaled reanalysis, better within the month. CAMS is also one of the anchor's predictors, so the
+two are not independent ({{tbl:T3_baselines}}).
+
+{{tbl:T3_baselines}}
+
+**The spatial pattern at the station.** With the local pattern set to one everywhere the field
+reduces exactly to the temporal anchor, so the station also measures what the pattern contributes
+at the one place it can be checked. The pattern raises the station's cell
+{{claim:ceauni.lift_pct}} per cent above the basin mean; on the held-out days the daily correlation
+is {{claim:ceauni.held.cell_r}} with the pattern and {{claim:ceauni.held.uniform_r}} without it, and
+the pattern's squared-error advantage is {{claim:ceauni.held.adv.mean}}
+({{claim:ceauni.held.adv.lo}} to {{claim:ceauni.held.adv.hi}}). At this station the assumed pattern
+adds nothing detectable. That is one site, and it is not a test of the pattern across the city.
 
 **After 2023.** The software extends the field to 2024 to 2026 without a satellite surface for
 those years ({{ref:a-scope}}); the station allows that extension its only check. On the {{claim:ceaext.days}} days the station reported, mostly in
