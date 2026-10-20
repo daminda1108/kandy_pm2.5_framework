@@ -3,7 +3,7 @@
 **Read this first.** One page of what is true, what is refuted, and what is open.
 Distilled from `CLAUDE.md`, `PROJECT.md`, the epistemic ledger
 (`kandy_pm25/docs/model_reference/F_epistemic_ledger.md`) and `memory/SESLOG.md` — those stay
-authoritative. **Keep this file under 250 lines.** Last updated **2026-10-20** (F.139–F.141; previous version in git).
+authoritative. **Keep this file under 250 lines.** Last updated **2026-10-20** (F.139–F.143; previous version in git).
 
 ---
 
@@ -53,6 +53,8 @@ notify processing, send outputs) still need the signed R&D agreement: **results 
 | diurnal | timing + morning peak match; night/midday held out **0.77** vs station 0.69 (was 1.17) | F.130, F.137 |
 | 90 % interval, held out hourly | **87.1 %** (×1.55 widening); **0.77 above 35 µg/m³**, **0.71 in JJA**, 0.79 midday; daily ≈ 0.95 | F.136, F.137, F.140 |
 | assumed spatial pattern at the station | lifts the cell **3.8 %** over the basin mean; paired advantage **−2.3 [−6.4, +1.1]** → adds nothing detectable | F.140 |
+| confinement κ ∈ [0, 0.45], controlled | CEA metrics flat, no paired effect; **night contrast 1.05–1.25, annual 1.06–1.15 (prior-dependent)**; exposure uplift 5.2–6.5 % | F.142 |
+| hourly-RH label, controlled rebuild | **worse** at CEA: daily r 0.51 vs 0.54, paired error **+10.8 [+6.8, +15.1]** → production label kept; f would be 0.540 | F.143 |
 
 **Say:** *on held-out days the field tracks the station about as well as scaled CAMS reanalysis and better within months;
 by squared error it beats neither CAMS nor climatology, because it keeps the full day-to-day amplitude.* **Never** say
@@ -65,7 +67,7 @@ the field adds day-to-day skill over reanalysis at Kandy.
 
 ## 3. Local fraction f
 
-Decomposition value **0.505** (0.447–0.518 cap choices; 0.565 at 48 h; F.137). **Measured at the station 0.36–0.53**
+Decomposition value **0.505** (0.447–0.518 cap choices; 0.565 at 48 h; F.137; **0.540 under the hourly-RH label**, F.143). **Measured at the station 0.36–0.53**
 (0.36 urban excess over the cleanest regional IQAir town, a lower bound; 0.53 CO-tracer intercept; F.134). **Quote f as
 "consistent with the measured 0.36–0.53, at the upper end".** A decomposition property, never a CI, never source
 apportionment; local increment ≠ locally emitted primary material. Background day-to-day vs regional towns: anomaly r
@@ -165,7 +167,7 @@ entries cite no registration (exploratory).** Never type these counts; regenerat
 | 🟠 **W11** | Kandy level — now set by one regulatory station via β; NBRO −26/−30 %, FECT −5 %; siting of CEA undocumented | **narrowed, one station** |
 | 🟡 **W6** | source mix by geography: core `vehic ≈ 0.5–0.6`, `burn ≈ 0.3–0.4` (F.71) | narrowed |
 | 🟡 generality | Colombo: level and season right, no day-to-day skill (F.86/F.87) | located deficiency |
-| 🟡 B1 | hourly-RH Barkjohn rebuild of the FECT label — deferral condition (CEA data) now met | not run |
+| ✅ B1 | hourly-RH Barkjohn rebuild of the FECT label | **closed (F.143): worse at CEA, label kept** |
 | ⚪ | `A_transport` unscored; ten-city panel all valley/basin, none coastal, does not bracket Kandy | by design |
 
 ---
@@ -201,7 +203,7 @@ entries cite no registration (exploratory).** Never type these counts; regenerat
 | session instructions, gotchas, current state | `CLAUDE.md` |
 | how it is built | `PROJECT_ARCHITECTURE.md` · `kandy_pm25/docs/MODEL_SPECIFICATION.md` |
 | what came out | `PROJECT.md` |
-| every finding | ledger **F.1–F.141** |
+| every finding | ledger **F.1–F.143** |
 | improvement plan + hindsight | `kandy_pm25/docs/improvement_plan_2026-10-20.md` |
 | test register | `kandy_pm25/docs/programme_test_register.md` |
 | the thesis | `#writing/pool/` (edit there, never `build/`); build `#writing/build/build_docx.py --thesis a` |

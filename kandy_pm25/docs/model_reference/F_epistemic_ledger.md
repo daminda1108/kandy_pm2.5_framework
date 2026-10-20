@@ -6845,3 +6845,54 @@ but the delivered field's per-year error at the station is +2 / +4 / −11 / **�
 fixes the multi-year mean; any single year's level is uncertain by roughly ±15 % at the station* (one station; the 2021
 and 2022 years are partial). Together with the extension tier's −40 % (F.132), this supports reporting 2019–2023 only and
 quoting annual means with that range.
+
+## F.142 — 🟡 controlled κ experiment: the station cannot see the confinement strength; the map's night contrast is set by it (2026-10-20, exploratory)
+
+Spec committed before scoring (`docs/spec_controlled_rh_kappa_2026-10-20.md`, `246a89a`); `scripts/exp_kappa_controlled.py`
+→ `experiments/rh_kappa_2026-10-20/kappa_results.json`. One factor varied, κ ∈ {0, 0.075, **0.15**, 0.30, 0.45}; every
+arm built with the production pattern, v2 split, interval widening and `build_v3_from_v2` (ε0 3.065) in a sandbox.
+**Parity:** κ = 0.15 reproduces delivered `additive_v3` q50 to ≤ 6.7e-6 µg/m³ in every year; basin mean 15.267 in every
+arm (T-lock).
+
+| κ | annual p90/p10 | night p90/p10 | dynamic exposure uplift | Attanayake vs 19.49 | CEA held-out r / RMSE | paired vs 0.15 |
+|---|---|---|---|---|---|---|
+| 0 | 1.059 | 1.046 | +5.2 % | −9.7 % | 0.538 / 8.67 | +0.91 [−0.24, +2.16] |
+| 0.075 | 1.064 | 1.059 | +5.4 % | −10.2 % | 0.537 / 8.64 | +0.44 [−0.16, +1.08] |
+| **0.15** | 1.074 | 1.094 | +5.7 % | −10.7 % | 0.537 / 8.62 | — |
+| 0.30 | 1.109 | 1.168 | +6.1 % | −11.8 % | 0.536 / 8.57 | −0.76 [−2.02, +0.40] |
+| 0.45 | 1.153 | 1.253 | +6.5 % | −12.8 % | 0.535 / 8.53 | −1.39 [−3.94, +1.02] |
+
+**Reading (pre-written rule).** Every CEA metric is flat across κ and no paired interval excludes zero, so the one
+reference station does not constrain κ (confirms the Lever-2 non-identifiability). The CEA cell's lift over the basin
+mean *falls* with κ (4.9 → 1.7 %): the station is not in the most confined cells. **Prior-dependent:** the night
+contrast (1.05–1.25) and annual contrast (1.06–1.15) — the shape of the map is set by the prior. **Insensitive within
+its own size:** the exposure uplift (5.2–6.5 %) and the Attanayake difference (−10 to −13 %). **Say:** *the map's
+contrast, especially at night, is a property of the assumed confinement strength, which no available record
+constrains; the exposure uplift of about 5–7 % holds across the tested range.*
+
+## F.143 — 🔴 controlled humidity-label experiment: the hourly-RH label makes the anchor WORSE at the CEA station; the production label stays (2026-10-20, exploratory)
+
+Same spec; `scripts/exp_rh_label_controlled.py` → `experiments/rh_kappa_2026-10-20/rh_results.json`. One factor varied:
+the Barkjohn humidity term of the FECT label, constant RH 80 % (control) vs hourly ERA5 RH, from the same raw signal
+`cf1` (160 of 19,686 labelled hours lack meteorology and keep the constant-RH value in both arms; none is a training row).
+Each arm rebuilt from the head of the T(t) chain: three lag-free LightGBM heads (production params, same features —
+asserted equal to the stored booster's), satellite re-anchor × β, sharpening to the arm's own label climatologies plus
+the fixed CEA hour factors, the coherence-capped background. **Parity: the control reproduces production T_q50 and B
+exactly (max |Δ| 0.0, every year).** Scored as the basin anchor, level-matched to CEA on the calibration window by the
+same rule for both arms. (A first run crashed because the new label columns were being picked up as features; the
+feature list is now taken from the untouched dataset and asserted.)
+
+| arm | f (mean of years) | CEA held-out daily r / within-month r / RMSE | month-climatology r (CEA) | held-out night/midday · 07/midday (station 0.72 · 1.95) |
+|---|---|---|---|---|
+| constant RH (production) | **0.505** | **0.540** / 0.752 / **8.58** | 0.664 | 0.78 · 1.80 |
+| hourly RH | 0.540 | 0.507 / 0.740 / 9.19 | 0.678 | 0.65 · 1.58 |
+
+Paired squared daily error, hourly RH − control, 250 held-out days: **+10.8 [+6.8, +15.1]** — the hourly-RH label is
+significantly **worse**. Its label seasonal swing is larger (3.96× vs 3.43×) and its nights lower (0.95 vs 1.16 of
+midday). **Decision under the pre-written rule: keep the production label.** The f and diurnal changes are a
+sensitivity: f 0.505 → 0.540 (each year +0.03–0.04). Caveat fixed in the spec: the CEA hour factors were held at the
+control's values, so the treatment's diurnal ratios are double-corrected and biased against it; the **daily** verdict
+does not depend on hour factors. This supersedes the F.126 rescaling scenario (which did not retrain and reported daily
+skill unchanged and f +0.007). **Say:** *rebuilt with an hourly humidity correction, the anchor tracks the regulatory
+station less well (paired daily error worse, interval excluding zero), so the constant-humidity correction is kept;
+the local fraction would rise to about 0.54.*
