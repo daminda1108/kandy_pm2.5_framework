@@ -6788,3 +6788,60 @@ registered mixed-grade secondary (H3 at 10×). Panel frozen from metadata (`pape
 panel: H1/H2/H4 1.00, **H3 0.86 / 0.76** (s = 1 / 0.75), stated, not re-tuned. Small-network dry-run
 (`paper1_curve_dryrun_small.py`): thinned to 8 / 10 stations the estimator returns exactly k ≤ 3 / k ≤ 5 and tracks the
 full networks (first station 45.0 / 43.7 vs 42.1; ranking ρ 0.85 / 0.88).
+
+## F.139 — 🟡 on held-out days at the CEA station the field tracks daily PM2.5 about as well as scaled CAMS, and by squared error beats neither CAMS nor climatology (2026-10-20, exploratory)
+
+**Spec committed before scoring** (`docs/spec_cea_baseline_tournament_2026-10-20.md`, `f12f018`); script
+`scripts/kandy_cea_baseline_tournament.py` → `decomp/kandy_cea_baseline_tournament.json`. Every arm takes its level from
+CEA 2019-01 → 2021-06 only (608 days); held out 2022-10-08 → 2023-08-03 (**250 days**).
+
+| arm (held out) | r | within-month r | RMSE | bias | SD / obs SD |
+|---|---|---|---|---|---|
+| delivered field | 0.54 | **0.75** | 8.62 | −0.5 % | **1.01** |
+| CEA calendar-month climatology | 0.11 | 0.00 | 9.98 | −14 % | 0.52 |
+| GEOS-CF, OLS-scaled | 0.44 | 0.35 | 8.87 | −20 % | 0.42 |
+| CAMS EAC4, ratio-scaled | **0.57** | 0.53 | **7.61** | −11 % | 0.64 |
+
+Paired squared-error advantage of the field (7-day block bootstrap): vs climatology **+25.4 [−6.1, +73.6]**, vs GEOS-CF
++4.4 [−18.9, +35.9], vs CAMS **−16.3 [−34.4, +1.9]**. **Verdict under the pre-written rule: "no day-to-day skill beyond
+season on held-out days"** (no interval excludes zero).
+
+**Why the two readings differ.** The field keeps the station's full day-to-day amplitude (SD ratio 1.01, bias ≈ 0); the
+baselines are damped (0.42–0.64). At similar r a damped series always wins on squared error (MSE ≈ 2σ²(1−r) for the field).
+On correlation the field is far ahead of climatology (0.54 vs 0.11), level with CAMS on raw daily r (0.54 vs 0.57), and
+ahead of every baseline within months (0.75 vs ≤ 0.53). Top-decile days carry 26 % of the field's squared error (mean miss
+−9.8) and 38 % of CAMS's (−12.6).
+
+**What may be said.** *"On 250 held-out days at the CEA station the field's daily agreement (r 0.54) is comparable to scaled
+CAMS reanalysis (0.57) and better within months (0.75 vs 0.53); by squared error it beats neither CAMS nor a calendar-month
+climatology, because it keeps the observed day-to-day amplitude while they are damped."* **Never** say the field "adds
+day-to-day skill" over reanalysis at Kandy. Caveats: one station, one 10-month period after a 16-month gap; T(t)'s booster takes
+`cams_pm25_raw` as a driver (not among its top eight by gain; GEOS-CF anomaly leads), so CAMS is not independent of the field.
+
+## F.140 — 🟡 the held-out interval fails on episodes and in the south-west monsoon; the assumed spatial pattern adds nothing detectable at the station (2026-10-20, exploratory, post hoc)
+
+**Coverage by pollution level** (`scripts/kandy_cea_interval_by_level.py` → `decomp/kandy_cea_interval_by_level.json`;
+held-out CEA hours 2021-07 →, n 6,142, all 0.871). Quintiles of the observed value (edges 9 / 15 / 20 / 28.8 µg/m³):
+0.85 / 0.92 / 0.90 / 0.89 / **0.80**; hours above 35 µg/m³ (n 628) **0.77, every miss above the interval**; clean hours miss
+below (Q1: 14.6 % below). With the existing splits (`kandy_cea_interval_check.json`): **JJA 0.71** (26.7 % above), midday
+0.79, evening 0.95, night 0.85; daily ≈ 0.95. Bins condition on the outcome: a diagnostic of where it fails, not a
+coverage claim. **Say:** *the interval is close to nominal on ordinary hours and too narrow on episodes and in the south-west
+monsoon, when the station reads above it.*
+
+**Uniform field** (`scripts/kandy_cea_uniform_field.py` → `decomp/kandy_cea_uniform_field.json`). With P ≡ 1 the field is
+T(t), the basin mean. The pattern lifts the station cell **3.8 %** above the basin mean. Daily at CEA, station cell vs
+uniform: calibration window r 0.605 vs 0.609, held out **r 0.537 vs 0.540, RMSE 8.62 vs 8.48**; paired squared-error
+advantage of the pattern **−2.3 [−6.4, +1.1]** held out, −1.7 [−3.5, +0.1] on the window. (β was fitted to the station
+cell, so the uniform arm's −3/−4 % bias is not a like-for-like level comparison.) **Say:** *at the one reference station
+the assumed spatial pattern changes the estimate by about 4 % and adds no detectable skill.* This is a one-site check of
+the pattern's value, not a test of the pattern across the city.
+
+## F.141 — 🟡 the level factor is a multi-year mean; single-year factors at CEA span 0.74–1.03 (2026-10-20, exploratory)
+
+From `decomp/kandy_cea_reference_check.json` (satellite-level arm, per year): the factor that would match each year at
+the station, obs/model, is 2019 **0.79** (248 d) · 2020 **0.78** (263) · 2021 **0.91** (97) · 2022 **1.03** (66) · 2023
+**0.74** (184); SD 0.12. The fitted β = 0.80 [0.70, 0.92] reproduces the calibration years and the held-out mean (−1 %),
+but the delivered field's per-year error at the station is +2 / +4 / −11 / **−22** / +9 %. **Say:** *the level correction
+fixes the multi-year mean; any single year's level is uncertain by roughly ±15 % at the station* (one station; the 2021
+and 2022 years are partial). Together with the extension tier's −40 % (F.132), this supports reporting 2019–2023 only and
+quoting annual means with that range.
