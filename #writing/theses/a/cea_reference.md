@@ -87,16 +87,17 @@ re-anchored one ({{tbl:T3_cea}} shows both).
 **Against simpler estimates.** A correlation with the station says how closely the field follows it,
 not whether the model was needed to get there. On the {{claim:ceabase.days}} held-out days the field
 was therefore compared with three estimates that need no model, each given the same calibration
-data: the station's own calendar-month means over January 2019 to June 2021, and the GEOS-CF and CAMS
-composition forecasts at Kandy, each scaled to the station over the same window. The comparison and
+data. The first is the station's own calendar-month means over January 2019 to June 2021; the other
+two are the GEOS-CF and CAMS composition forecasts at Kandy, each scaled to the station over the
+same window. The comparison and
 its decision rule were written down before it was run. The field's daily correlation,
 {{claim:ceabase.field.r}}, is far above the climatology's {{claim:ceabase.clim.r}} and level with
 scaled CAMS ({{claim:ceabase.cams.r}}); within the month it is the best of the four
 ({{claim:ceabase.field.anom_r}}, against {{claim:ceabase.cams.anom_r}} for CAMS). By squared daily
-error, the measure the rule named, it beats none of them: its advantage over the climatology is
-{{claim:ceabase.vs_clim.mean}} ({{claim:ceabase.vs_clim.lo}} to {{claim:ceabase.vs_clim.hi}}) and over
-scaled CAMS {{claim:ceabase.vs_cams.mean}} ({{claim:ceabase.vs_cams.lo}} to
-{{claim:ceabase.vs_cams.hi}}) squared micrograms per cubic metre, intervals from a bootstrap over
+error, the measure the rule named, it beats none of them. Its advantage over the climatology is
+{{claim:ceabase.vs_clim.mean}} ({{claim:ceabase.vs_clim.lo}} to {{claim:ceabase.vs_clim.hi}})
+squared micrograms per cubic metre, and over scaled CAMS {{claim:ceabase.vs_cams.mean}}
+({{claim:ceabase.vs_cams.lo}} to {{claim:ceabase.vs_cams.hi}}), with intervals from a bootstrap over
 weeks. The two readings differ because the field keeps the station's full day-to-day amplitude
 while the simpler estimates are damped, and at similar correlation a damped series always has the
 smaller squared error. Under the rule written in advance the field shows no day-to-day skill beyond
@@ -109,11 +110,31 @@ two are not independent ({{tbl:T3_baselines}}).
 **The spatial pattern at the station.** With the local pattern set to one everywhere the field
 reduces exactly to the temporal anchor, so the station also measures what the pattern contributes
 at the one place it can be checked. The pattern raises the station's cell
-{{claim:ceauni.lift_pct}} per cent above the basin mean; on the held-out days the daily correlation
+{{claim:ceauni.lift_pct}} per cent above the basin mean. On the held-out days the daily correlation
 is {{claim:ceauni.held.cell_r}} with the pattern and {{claim:ceauni.held.uniform_r}} without it, and
 the pattern's squared-error advantage is {{claim:ceauni.held.adv.mean}}
 ({{claim:ceauni.held.adv.lo}} to {{claim:ceauni.held.adv.hi}}). At this station the assumed pattern
 adds nothing detectable. That is one site, and it is not a test of the pattern across the city.
+
+The same holds for the strength of the terrain confinement, the one parameter of the pattern that
+sets how strongly the valley floor accumulates at night ({{ref:s-spatial-pattern}}). In a controlled
+experiment written down before it was scored, the field was rebuilt with the confinement strength
+set to zero and to {{claim:kap.kmax_over_prior}} times its prior value, everything else held fixed,
+and the rebuild at the prior reproduces the delivered field exactly. At the station nothing moves.
+The held-out daily correlation is {{claim:kap.k0.cea_r}} with no confinement,
+{{claim:kap.k15.cea_r}} at the prior and {{claim:kap.k45.cea_r}} at the strongest setting, and neither
+paired difference in daily error excludes zero: against the prior, the squared daily error changes
+by {{claim:kap.k0.paired.mean}} ({{claim:kap.k0.paired.lo}} to {{claim:kap.k0.paired.hi}}) with no
+confinement and by {{claim:kap.k45.paired.mean}} ({{claim:kap.k45.paired.lo}} to
+{{claim:kap.k45.paired.hi}}) at the strongest setting, in squared micrograms per cubic metre. The map changes. At night the ratio between the
+ninetieth- and tenth-percentile cells rises from {{claim:kap.k0.night_contrast}} to
+{{claim:kap.k15.night_contrast}} and {{claim:kap.k45.night_contrast}}. Over the year it rises from
+{{claim:kap.k0.annual_contrast}} to {{claim:kap.k15.annual_contrast}} and
+{{claim:kap.k45.annual_contrast}}. The population-weighted exposure stays between
+{{claim:kap.k0.expo_uplift}} and {{claim:kap.k45.expo_uplift}} per cent above the area mean, and the
+model at the published low-cost site reads {{claim:kap.attan_lo}} to {{claim:kap.attan_hi}} per cent
+against it throughout. The station therefore cannot constrain the confinement strength, and the
+map's contrast, above all at night, is a property of that prior rather than of the data.
 
 **After 2023.** The software extends the field to 2024 to 2026 without a satellite surface for
 those years ({{ref:a-scope}}); the station allows that extension its only check. On the {{claim:ceaext.days}} days the station reported, mostly in

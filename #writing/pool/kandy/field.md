@@ -73,10 +73,11 @@ The depth of the daily cycle carries a further qualification. The sensor record 
 temporal anchor is sharpened was converted from the sensors' raw readings with a constant
 relative humidity. Repeating the conversion with the hourly humidity reduces the ratio of the morning peak to the midday level in that record from {{claim:v2.rh.constant_rh80.peak_to_trough}} to
 {{claim:v2.rh.barkjohn_hourly_rh.peak_to_trough}} while leaving the timing of the morning and
-evening peaks and of the midday dip unchanged. Carried through the sensor-shaped anchor
-({{ref:s-rh-scenario}}), it also reverses the ordering of night and midday: the night falls to
-{{claim:rh2.hourly_rh.night_midday}} of the midday level. The shipped field uses the
-constant-humidity conversion for its seasonal cycle, but its daily cycle was refitted to the
+evening peaks and of the midday dip unchanged. It also reverses the ordering of night and
+midday in that record, whose night falls from {{claim:rhx.const.label_night_midday}} to
+{{claim:rhx.hourly.label_night_midday}} of the midday level. Rebuilt with the hourly conversion, the
+anchor tracks the regulatory station less well, so the shipped field keeps the constant-humidity
+conversion ({{ref:s-rh-scenario}}), which sets its seasonal cycle, but its daily cycle was refitted to the
 regulatory station's ({{ref:s-cea-reference}}), whose deep night is the daily minimum at
 {{claim:cea.hourly.station.night_over_midday}} of the midday level; on the station's held-out hours
 the delivered anchor's night runs {{claim:cea.hourlyho.production.night_over_midday}} of midday,

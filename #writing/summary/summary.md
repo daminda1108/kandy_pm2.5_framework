@@ -102,10 +102,9 @@ interval. The seasonal cycle is the best-supported property, with the maximum in
 north-east monsoon ({{claim:kandy.season_djf}} in December to February of {{claim:exposure.year}}) and
 the minimum in the south-west monsoon ({{claim:kandy.season_jja}}). Day to day it tracks the
 regulatory station about as well as reanalysis. Morning and evening peaks either side of a midday dip are
-robust in timing. In the low-cost sensors' record their depth depends on its humidity correction: with
-hourly rather than constant humidity the morning-peak-to-midday ratio falls from
-{{claim:rh2.production.peak_trough}} to {{claim:rh2.hourly_rh.peak_trough}} and the night falls below
-midday, while the level, the daily sequence and the local fraction barely move. The regulatory
+robust in timing. Rebuilt with an hourly rather than constant humidity correction of the sensor record, the anchor
+tracks the regulatory station less well and the local fraction rises to {{claim:rhx.hourly.f}}, so the
+constant correction is kept. The regulatory
 station's hourly record has the same timing, but its deep night is the daily minimum
 ({{claim:cea.hourly.station.night_over_midday}} of midday), so the delivered cycle was refitted to
 the station on 2019 to mid-2021; on later hours its night runs

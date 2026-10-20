@@ -102,6 +102,10 @@ Skip if first message is a quick question (<10 words) or `/session-start`.
   0.74–1.03. Thesis: Tables `T3_baselines`, `T2_independence`; abstract (348 words), conclusion 3, interval section,
   summary (2 pp) revised. `CONTEXT.md` rewritten (209 lines). Test register `docs/programme_test_register.md`
   (`build_test_register.py`). **User:** AI-use statement + CEA letter drafts in `docs/governance_drafts_2026-10-20.md`.
+  **Controlled experiments (spec `246a89a`) in the thesis:** F.142 κ 0–0.45 moves no CEA metric, night contrast
+  1.05–1.25 (prior-dependent); F.143 hourly-RH label rebuilt from the chain head is WORSE at CEA (paired +10.8
+  [+6.8, +15.1]) → constant RH kept, f would be 0.540. §3.2.8 rewritten (old F.126 scenario retired), Table 3.8,
+  claims `kap.*`/`rhx.*` (2,828). Thesis B's pool `05-s-improvements-temporal-model.md` still says 'deferred' (B frozen).
 - 🔴 **2026-10-11 (F.130): CEA Kandy AAQMS via `aq.cea.lk` public endpoint** (`pull_cea_kandy_aqms.py`; 858 days,
   21,525 h, 2019–2023). Delivered field at the station: daily r **0.60**, within-month **0.72**, level **+24 %**;
   diurnal timing + morning peak match, **night/midday 0.71 obs vs 1.17 model**. Attanayake site recomputed **+11 %** (was

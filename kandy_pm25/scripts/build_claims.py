@@ -2429,6 +2429,68 @@ def improvement_2026_10_20(c: Claims) -> None:
               n=None, source=f.name, ledger="F.141")
 
 
+def controlled_rh_kappa(c: Claims) -> None:
+    """F.142 / F.143 (2026-10-20): controlled experiments on the confinement strength and the humidity label
+    (spec docs/spec_controlled_rh_kappa_2026-10-20.md, 246a89a)."""
+    E = REPO / "data" / "processed" / "experiments" / "rh_kappa_2026-10-20"
+    f = E / "kappa_results.json"
+    if f.exists():
+        S = json.load(open(f, encoding="utf-8"))
+        assert max(S["parity"].values()) < 1e-3, "kappa control arm failed parity"
+        for k, tag in (("0.0", "k0"), ("0.15", "k15"), ("0.45", "k45")):
+            a = S["arms"][k]
+            n = a["cea_held_out"]["n"]
+            c.add(f"kap.{tag}.night_contrast", round(a["night_p90_p10"], 2), stat=f"night (00-05) p90/p10, kappa {k}",
+                  n=None, source=f.name, ledger="F.142")
+            c.add(f"kap.{tag}.annual_contrast", round(a["annual_p90_p10"], 2), stat=f"annual p90/p10, kappa {k}",
+                  n=None, source=f.name, ledger="F.142")
+            c.add(f"kap.{tag}.expo_uplift", round(a["exposure_dynamic_uplift_pct"], 1),
+                  stat=f"dynamic exposure over area mean (%), kappa {k}", n=None, source=f.name, ledger="F.142")
+            c.add(f"kap.{tag}.cea_r", round(a["cea_held_out"]["r"], 2), stat=f"CEA held-out daily r, kappa {k}", n=n,
+                  source=f.name, ledger="F.142")
+            if "paired_vs_control" in a:
+                v = a["paired_vs_control"]
+                for kk, x in (("mean", v["mean"]), ("lo", v["ci95"][0]), ("hi", v["ci95"][1])):
+                    c.add(f"kap.{tag}.paired.{kk}", round(x, 1), stat=f"paired daily squared error, kappa {k} minus 0.15",
+                          n=n, source=f.name, ledger="F.142")
+        att = [a["attanayake_diff_pct"] for a in S["arms"].values()]
+        c.add("kap.attan_lo", int(round(max(att))), stat="Attanayake site, model vs published (%), least negative arm",
+              n=None, source=f.name, ledger="F.142")
+        c.add("kap.attan_hi", int(round(min(att))), stat="Attanayake site, model vs published (%), most negative arm",
+              n=None, source=f.name, ledger="F.142")
+        c.add("kap.kmax_over_prior", round(0.45 / 0.15), stat="largest tested kappa over the prior", n=None,
+              source=f.name, ledger="F.142")
+    f = E / "rh_results.json"
+    if f.exists():
+        S = json.load(open(f, encoding="utf-8"))
+        assert all(v["T_rel_max"] < 1e-4 and v["B_max"] < 1e-3 for v in S["parity"].values()), "rh control failed parity"
+        c.add("rhx.train_rows", S["n_train_rows"], stat="training hours", n=S["n_train_rows"], source=f.name, ledger="F.143")
+        c.add("rhx.nomet_rows", S["n_clim_rows_without_met"], stat="labelled hours without meteorology", n=None,
+              source=f.name, ledger="F.143")
+        for arm, tag in (("control_const_rh", "const"), ("hourly_rh", "hourly")):
+            a = S["arms"][arm]; h = a["cea_held_out"]; hh = a["held_out_hourly"]
+            for k, v, nd, st in (("f", a["f_mean"], 3, "local fraction, mean of 2019-2023"),
+                                  ("daily_r", h["r"], 2, "CEA held-out daily r"),
+                                  ("anom_r", h["anomaly_r"], 2, "CEA held-out within-month r"),
+                                  ("rmse", h["rmse"], 2, "CEA held-out daily RMSE"),
+                                  ("monthclim_r", a["cea_month_climatology_r"], 2, "month-climatology r against CEA"),
+                                  ("night_midday", hh["model"]["night_over_midday"], 2, "held-out hourly night/midday"),
+                                  ("peak_midday", hh["model"]["peak07_over_midday"], 2, "held-out hourly 07/midday"),
+                                  ("label_night_midday", a["label_night_over_midday"], 2, "label's own night/midday"),
+                                  ("label_swing", a["label_season_swing"], 2, "label's highest over lowest month")):
+                c.add(f"rhx.{tag}.{k}", round(v, nd), stat=f"{st}, {arm}", n=h["n"], source=f.name, ledger="F.143")
+        st = S["arms"]["control_const_rh"]["held_out_hourly"]["station"]
+        c.add("rhx.station.night_midday", round(st["night_over_midday"], 2), stat="station held-out night/midday",
+              n=None, source=f.name, ledger="F.143")
+        c.add("rhx.station.peak_midday", round(st["peak07_over_midday"], 2), stat="station held-out 07/midday",
+              n=None, source=f.name, ledger="F.143")
+        v = S["paired_treatment_minus_control"]
+        for k, x in (("mean", v["mean"]), ("lo", v["ci95"][0]), ("hi", v["ci95"][1])):
+            c.add(f"rhx.paired.{k}", round(x, 1), stat="paired daily squared error, hourly RH minus constant RH",
+                  n=v["n_days"], source=f.name, ledger="F.143")
+        c.add("rhx.days", v["n_days"], stat="held-out CEA days", n=v["n_days"], source=f.name, ledger="F.143")
+
+
 def interval_background_checks(c: Claims) -> None:
     """F.136: the shipped 90 % interval at the CEA station; the background's daily signal against the regional network."""
     for fname, P in (("kandy_cea_interval_check.json", "ceaiv"), ("kandy_cea_interval_check_pre_f137.json", "ceaiv0")):
@@ -3113,6 +3175,7 @@ def build() -> dict:
     seasonal_baseline(c)
     interval_background_checks(c)
     improvement_2026_10_20(c)
+    controlled_rh_kappa(c)
     diurnal_and_widening(c)
     spatial_tournament(c)
     srep_external(c)

@@ -45,11 +45,11 @@ correction scenarios, and neither is validated against a co-located reference in
 one of them implausible does not make the other two a bound on the true shape. The shipped field
 keeps the constant-humidity correction for the seasonal cycle, but its daily cycle is no longer the
 sensor record's: it was refitted to the regulatory station ({{ref:s-temporal-anchor}}), which removes
-the high nights that both corrections leave. {{ref:s-rh-scenario}} carries the hourly correction
-through the anchor as it was before that refit, to show which conclusions depended on the choice.
+the high nights that both corrections leave. {{ref:s-rh-scenario}} rebuilds the anchor with the hourly
+correction as a controlled experiment; the rebuilt anchor tracks the regulatory station less well.
 Because the local fraction is a function of the diurnal amplitude of *T*
-({{ref:s-partition-constraint-rather-than}}), the choice reaches the partition as well, though only
-slightly.
+({{ref:s-partition-constraint-rather-than}}), the choice also reaches the partition: the hourly
+correction would raise the local fraction from {{claim:rhx.const.f}} to {{claim:rhx.hourly.f}}.
 
 **The sensor record is used three times, and the regulatory station three more.** The same two
 sensors train the anchor, set its conformal interval and supply the seasonal profile and the

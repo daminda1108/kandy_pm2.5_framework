@@ -60,10 +60,12 @@ reconstruction, what the evidence supports and what it may be used for.
      analogue cities and not to others (diurnal correlation {{claim:scorecard.diurnal_r_lo}} to
      {{claim:scorecard.diurnal_r_hi}}), as well as the anchor stations' own cycle does (median
      {{claim:sbd.anchors.median}} against {{claim:sbd.model.median}}) and far better than the prior alone, and hourly skill at Kandy is modest (a coefficient of
-     determination of {{claim:v2.tanchor.lagfree.r2}} out of sample). Under the alternative humidity
-     correction the timing of the peaks and of the midday dip is unchanged, but the morning-peak-to-midday ratio falls
-     from {{claim:rh2.production.peak_trough}} to {{claim:rh2.hourly_rh.peak_trough}} and the night
-     falls below midday. The regulatory station's hourly record settles part of this: it has the same
+     determination of {{claim:v2.tanchor.lagfree.r2}} out of sample). Rebuilt with the hourly
+     humidity correction of its training record, the anchor follows the regulatory station less well on
+     held-out days (daily correlation {{claim:rhx.hourly.daily_r}} against {{claim:rhx.const.daily_r}};
+     paired daily error larger by {{claim:rhx.paired.mean}}, {{claim:rhx.paired.lo}} to
+     {{claim:rhx.paired.hi}}), so the constant correction is kept; the choice would raise the local
+     fraction to {{claim:rhx.hourly.f}}. The regulatory station's hourly record has the delivered cycle's
      timing and a morning peak {{claim:cea.hourly.station.peak07_over_midday}} times midday, but its
      deep night is the daily minimum ({{claim:cea.hourly.station.night_over_midday}} of midday), lower
      than either correction gives. The delivered cycle was therefore refitted to the station on its

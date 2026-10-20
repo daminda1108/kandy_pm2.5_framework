@@ -509,19 +509,28 @@ def t3_km_rung():
 
 
 def t3_rh_scenario():
-    """Humidity-correction scenario (exploratory, F.126)."""
-    rows = []
-    for tag, lab in (("f", "local fraction"), ("peak_trough", "morning peak over midday level"),
-                     ("night_midday", "night over midday"), ("season_swing", "highest over lowest month"),
-                     ("daily_r", "daily correlation with the sensors"),
-                     ("daily_rmse", "daily RMSE against the sensors (micrograms per cubic metre)"),
-                     ("cov90", "nominal 90 per cent interval coverage"), ("cov90_rec", "coverage, sensor offsets removed")):
-        rows.append([lab, tok(f"rh2.production.{tag}"), tok(f"rh2.hourly_rh.{tag}")])
-    write("T3_rh_scenario", "The sensor-shaped temporal anchor under the two humidity corrections (exploratory)",
-          ["quantity", "constant humidity (delivered until the daily cycle was refitted)", "hourly humidity"], rows,
-          note="Means over 2019 to 2023. The annual level is identical by construction. Skill and "
-               "coverage are against the sensor record corrected the same way; the sensors calibrated "
-               "the anchor, so these are consistency measures, not validation.")
+    """Humidity correction of the training label: controlled rebuild from the head of the anchor chain (F.143)."""
+    rows = [["label: night over midday", tok("rhx.const.label_night_midday"), tok("rhx.hourly.label_night_midday"), "—"],
+            ["label: highest over lowest month", tok("rhx.const.label_swing"), tok("rhx.hourly.label_swing"), "—"],
+            ["local fraction (mean of 2019 to 2023)", tok("rhx.const.f"), tok("rhx.hourly.f"), "—"],
+            ["daily correlation", tok("rhx.const.daily_r"), tok("rhx.hourly.daily_r"), "—"],
+            ["within-month daily correlation", tok("rhx.const.anom_r"), tok("rhx.hourly.anom_r"), "—"],
+            ["daily RMSE (micrograms per cubic metre)", tok("rhx.const.rmse"), tok("rhx.hourly.rmse"), "—"],
+            ["correlation of calendar-month means", tok("rhx.const.monthclim_r"), tok("rhx.hourly.monthclim_r"), "—"],
+            ["hourly: night over midday", tok("rhx.const.night_midday"), tok("rhx.hourly.night_midday"),
+             tok("rhx.station.night_midday")],
+            ["hourly: morning peak over midday", tok("rhx.const.peak_midday"), tok("rhx.hourly.peak_midday"),
+             tok("rhx.station.peak_midday")]]
+    write("T3_rh_scenario", "The temporal anchor rebuilt with each humidity correction of its training record (exploratory)",
+          ["quantity", "constant humidity (delivered)", "hourly humidity", "regulatory station"], rows,
+          note="Each column is the anchor rebuilt from its training step with only the humidity correction changed; the "
+               "constant-humidity column reproduces the delivered anchor exactly. The two label rows describe the "
+               "corrected sensor record itself. All other rows are against the regulatory station on its held-out days "
+               "and hours (October 2022 to August 2023), each anchor level-matched to the station on January 2019 to "
+               "June 2021 by the same rule. The hour-of-day factors fitted to the station were held at the delivered "
+               "values, which favours the constant-humidity column on the two hourly rows only. Station values are on the "
+               "hours the anchors are compared on, after screening out readings outside 0 to 500 micrograms per cubic "
+               "metre, so they differ slightly from those in the comparison with the station.")
 
 
 def t4_ledger():

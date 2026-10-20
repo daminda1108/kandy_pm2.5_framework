@@ -18,7 +18,8 @@ ridges and falls to zero once it rises above them. Material accumulates in the v
 night and is mixed out by day. The amplitude κ and the effective ridge height are physical priors
 ({{ref:app-constants-configuration}}). They could not be fitted at Kandy, because confinement and
 the emission surface are both highest on the same valley floor and their effects cannot be
-separated with the observations available.
+separated with the observations available. How much the results depend on κ is measured in
+{{ref:s-cea-reference}}.
 
 **A transport calculation, no longer in the delivered field.** A road-traffic emission surface
 was built from the street network [@OpenStreetMap]: estimated traffic volume from network
