@@ -304,7 +304,7 @@ def t4_1_data():
             ["Chemical prior", "global composition reanalysis [@Keller2021]",
              "25 km, hourly",
              "itself a model; corroborates but cannot validate"],
-            ["Precipitation", "satellite precipitation radar", "10 km, half-hourly",
+            ["Precipitation", "multi-satellite merged precipitation (IMERG)", "10 km, half-hourly",
              "reanalysis land precipitation was rejected: twice the gauge at this site"],
             ["Terrain", "digital elevation model [@Farr2007]", "30 m",
              "static; carries no information about emission"],

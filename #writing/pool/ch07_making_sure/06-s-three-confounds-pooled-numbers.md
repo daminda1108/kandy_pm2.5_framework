@@ -40,7 +40,7 @@ which part of a band difference could be instrument behaviour rather than atmosp
 
 With the deep-tropical comparison retracted ({{ref:s-recommendation-inverts-tropics}}), the confound
 no longer has a band result to qualify, and its remaining consequence is for transfer. Kandy is
-monitored only by low-cost sensors and the confirmed population is mostly reference networks. The
+monitored by one regulatory station and two low-cost sensors and the confirmed population is mostly reference networks. The
 like-for-like re-analysis finds that the kind of station makes no resolvable difference once
 readings are used alike ({{ref:s-like-for-like}}), but low-cost and reference stations were not
 separated in that comparison, so whether a low-cost reading used daily is worth as much as a

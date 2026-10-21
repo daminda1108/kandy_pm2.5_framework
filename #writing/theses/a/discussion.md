@@ -66,10 +66,11 @@ exposure figures and the comparison with the guideline do not. For that reason, 
 no attributable burden is reported ({{ref:app-attributable-burden-projection}}).
 
 **Not supported: the neighbourhood pattern.** The spatial pattern is a construction and should be
-read as one. Measured on cities with dense networks, the spread inside a single cell is
-{{claim:s2.within_pixel_p90p10}} against {{claim:s2.between_pixel_p90p10}} between cells
-({{ref:s-reason-change-support}}), so most of the variation a resident would experience lies below
-the resolution of the field. The step built to place the local increment through terrain-steered
+read as one. In the model's own sub-kilometre construction the spread inside a typical cell is
+{{claim:s2.within_pixel_p90p10}} at midday against {{claim:s2.between_pixel_p90p10}} between cells
+({{ref:s-reason-change-support}}), and the measured evidence for variation below the cell, the
+roadside pair 300 metres apart, points the same way: most of the variation a resident would
+experience lies below the resolution of the field. The step built to place the local increment through terrain-steered
 flow lowers the ranking of neighbourhoods from the {{claim:r2.rho_emission_surface}} of the raw
 emission surface to {{claim:r2.rho_with_atransport}}, and no model family built on freely
 available covariates beat a single land-cover layer by more than the detection limit of
@@ -124,7 +125,7 @@ serve once as a calibration; a regional background series from the National Buil
 Organisation network is complementary to it, not ranked against it. A reference-grade instrument among the
 stations would add what no low-cost sensor can, by settling the level that the independent
 records leave open. The panel on which these values were measured is mostly temperate and mostly
-regulatory, whereas Kandy is tropical and low-cost; nothing in the panel suggests that the value
+regulatory, whereas Kandy is tropical and monitored by one regulatory station and two low-cost sensors; nothing in the panel suggests that the value
 of a daily reading depends on climate, but the panel has too few tropical cities to test it.
 
 **A design flaw found by review, and what it changes.** After the registered tests had been run,

@@ -22,7 +22,7 @@ resemblance.
 
 The measurement priorities are bounded in the same way. They rest on a cross-city measurement
 whose registered panel is mostly temperate and mostly served by regulatory monitors, whereas Kandy
-is tropical and has only low-cost sensors. They are stated for a daily city-mean estimate, and
+is tropical and monitored by one regulatory station and two low-cost sensors. They are stated for a daily city-mean estimate, and
 they are stated as the evidence supports them after a design flaw in one registered comparison
 was found and corrected ({{ref:a-discussion}}).
 

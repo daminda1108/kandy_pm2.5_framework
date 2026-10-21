@@ -29,7 +29,7 @@ cannot validate.
 
 Precipitation required a decision that is worth recording. The obvious choice, land-surface
 reanalysis precipitation, was tested against a representative gauge and rejected: it delivers
-approximately twice the gauge total at this site. Satellite precipitation radar [@Huffman2020] lands
+approximately twice the gauge total at this site. A multi-satellite merged precipitation product (IMERG) [@Huffman2020] lands
 within a few per cent of the same gauge and is used instead. Where it is absent the field reports nothing
 rather than falling back to the rejected product.
 

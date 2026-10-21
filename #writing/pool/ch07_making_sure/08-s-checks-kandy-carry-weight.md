@@ -59,8 +59,9 @@ of the cell it falls in, so the pairing is not marginal.
 surface, the regulatory station ({{ref:s-cea-reference}}) sat {{claim:cea.sat.all.bias_pct}} per cent
 below the model and the national research organisation's record above it. The delivered field is
 re-anchored to the regulatory station, after which the calibrated low-cost record differs from it
-by {{claim:attan.diff_pct}} per cent. Only the last has an undocumented
-instrument, and only the first is a regulatory monitor. The interval coverage at the two local sensors still points the same way after the re-anchoring: when observations fall outside the interval they fall below it in
+by {{claim:attan.diff_pct}} per cent. Only the national record comes from an
+instrument of unknown type, and only the regulatory station is a regulatory monitor, although its
+method and siting are also undocumented. The interval coverage at the two local sensors still points the same way after the re-anchoring: when observations fall outside the interval they fall below it in
 {{claim:kandy.miss_below}} per cent of hours and above it in only {{claim:kandy.miss_above}} per cent
 ({{ref:s-interval-calibration}}).
 

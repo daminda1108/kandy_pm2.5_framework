@@ -22,7 +22,7 @@ plainly. Increasing resolution is not the improvement it appears to be. A finer 
 recover the sub-grid variation, because that variation is not encoded in any available covariate,
 and it moves the reporting scale further from the scale at which the predictors carry
 information. The registered refinement test of {{ref:s-resolution-tested-refuted}} measured exactly this and found a
-tenfold refinement in area worth {{claim:s1.paired_delta_on_refinement}} on the paired-site
+refinement from 238 to 94 metres, about six times finer in area, worth {{claim:s1.paired_delta_on_refinement}} on the paired-site
 ratio.
 
 A more useful direction is the opposite one: report the within-cell distribution rather than a

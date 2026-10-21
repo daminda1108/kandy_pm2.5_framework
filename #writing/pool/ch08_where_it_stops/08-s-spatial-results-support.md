@@ -40,8 +40,9 @@ surface through the dispersion solver took rank from {{claim:r2.rho_emission_sur
 removed from the delivered field. This was a defect in an implementation, not a statement about
 information.
 
-Established. Within-cell spread exceeds between-cell spread, and a tenfold refinement of the
-grid does not recover the paired contrast. Sub-kilometre structure cannot be placed from the
+Established. A refinement from 238 to 94 metres (about six times finer in area) does not recover
+the paired contrast. Within-cell spread exceeds between-cell spread in the model's own
+sub-kilometre construction; that is a property of the model, not a measurement. Sub-kilometre structure cannot be placed from the
 covariates available.
 
 Established within its detection limit. At the station counts a city like Kandy could afford,

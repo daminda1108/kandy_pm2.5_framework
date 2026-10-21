@@ -81,7 +81,7 @@ VISUALS: dict[str, tuple[str, str]] = {
         "measurement is PM10, their contrast illustrates sub-grid variation without isolating "
         "location as its cause. The first panel "
         "gives the observed contrast against the model as delivered and after the physics is "
-        "re-run ten times finer in area. The second sweeps resolution, which converts an "
+        "re-run about six times finer in area (238 to 94 metres). The second sweeps resolution, which converts an "
         "anecdote about one pair of sites into a test of the hypothesis that resolution is the "
         "problem. The third follows the contrast through each stage of the build, and shows it "
         "is relocated rather than destroyed."),

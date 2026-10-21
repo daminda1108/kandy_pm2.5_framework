@@ -7,9 +7,8 @@ exactly one of them.
 multiplying a core-high pattern by a negative number renders the city centre **cleaner** than the
 countryside. The defect is obvious once seen and invisible in every aggregate statistic, because
 it preserves the mean exactly. Against the unconstrained background it occurs in
-{{claim:field.precap_excess_mean}} per cent of Kandy hours and, because ventilation peaks when
-the boundary layer is deepest, in {{claim:field.precap_excess_midday}} per cent of midday hours.
-The defect therefore concentrates in exactly the hours a daytime user would look at. The repair
+{{claim:field.precap_excess_mean}} per cent of Kandy hours, and at a similar rate,
+{{claim:field.precap_excess_midday}} per cent, at midday, the hours a daytime user is most likely to look at. The repair
 is to structure only the accumulation above background and let ventilation below it apply
 uniformly, which is the max(inc, 0) × *P* and min(inc, 0) pair. The basin mean is preserved
 exactly and the midday inversion falls to {{claim:field.postcap_inversion_midday}} per cent.

@@ -3,9 +3,10 @@
 Three further results explain the limit and test whether a few stations would lift it. They are
 summarised here and given in full in {{ref:a-app-spatial}}.
 
-**The variation lives inside the cell.** At Kandy and in the panel cities, the spread of
-concentration within a typical one-kilometre cell is larger than the spread between cells across
-the whole domain ({{ref:s-reason-change-support}}). A kilometre-scale map cannot represent
+**The variation lives inside the cell.** In the model's own sub-kilometre construction for Kandy, the
+spread of concentration within a typical one-kilometre cell is larger than the spread between cells
+across the whole domain ({{ref:s-reason-change-support}}), and a roadside pair 300 metres apart
+differs far more than any two cells of the map. A kilometre-scale map cannot represent
 variation that occurs inside its cells, however it is built, so the comparison of a cell mean with
 a kerbside point is a comparison of different quantities.
 

@@ -9,9 +9,10 @@ stations. Neither sampling design supports interpolation to locations that were 
 
 *A continuous record.* Each particulate campaign sampled a site for hours. The longest published
 daily PM2.5 series covers two years at one location [@Nirmani2025], and the public low-cost
-records, though longer, are not calibrated at Kandy. No record supports statements about a
+records, though longer, are not calibrated at Kandy. No published record supports statements about a
 particular hour on a particular day, which is the resolution at which exposure varies and at
-which an episode would need to be recognised.
+which an episode would need to be recognised; the regulatory station's hourly record, found during
+this work, is the first that does ({{ref:s-cea-reference}}).
 
 *A separation of local from regional contributions.* The quantity most relevant to local policy
 is the division between what Kandy generates and what arrives from outside it, and no measurement

@@ -52,11 +52,13 @@ use and by nothing that the stations measure.
 
 **Count, separated from kind.** On the full-network frame of {{ref:s-robustness-full-networks}}, where
 the outer set holds about ten stations, the same comparison separates the number of stations from
-their kind. Two outer stations, as a percentile or as a mean, match the first two stations
-({{claim:v2.review.full_loco.reco.BG2mL2s_rmse.median}} points
-[{{claim:v2.review.full_loco.reco.BG2mL2s_rmse.lo}}, {{claim:v2.review.full_loco.reco.BG2mL2s_rmse.hi}}]
-and {{claim:v2.review.full_loco.reco.M2mL2s_rmse.median}}
-[{{claim:v2.review.full_loco.reco.M2mL2s_rmse.lo}}, {{claim:v2.review.full_loco.reco.M2mL2s_rmse.hi}}]).
+their kind. Two outer stations summarised as a mean match the first two stations
+({{claim:v2.review.full_loco.reco.M2mL2s_rmse.median}}
+[{{claim:v2.review.full_loco.reco.M2mL2s_rmse.lo}}, {{claim:v2.review.full_loco.reco.M2mL2s_rmse.hi}}]
+points); summarised as a tenth percentile they fall slightly short
+({{claim:v2.review.full_loco.reco.BG2mL2s_rmse.median}}
+[{{claim:v2.review.full_loco.reco.BG2mL2s_rmse.lo}}, {{claim:v2.review.full_loco.reco.BG2mL2s_rmse.hi}}]),
+a difference of summary statistic rather than of station kind.
 A background that summarises all outer stations leads them by
 {{claim:v2.review.full_loco.reco.BGallmL2s_rmse.median}} points
 [{{claim:v2.review.full_loco.reco.BGallmL2s_rmse.lo}}, {{claim:v2.review.full_loco.reco.BGallmL2s_rmse.hi}}],

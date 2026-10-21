@@ -63,7 +63,7 @@ none is carried to Kandy.
 
 The transfer therefore rests on the confirmation population, and Kandy lies outside its bulk.
 Only four of the confirmation cities are tropical, and most are served by regulatory reference
-networks, while Kandy is deep-tropical and has only low-cost sensors. Nothing in the confirmation
+networks, while Kandy is deep-tropical and monitored by one regulatory station and two low-cost sensors. Nothing in the confirmation
 contradicts the pooled orderings for a city like Kandy, and nothing confirms them there either.
 
 Only the ten-city analogue panel used to score the full model ({{ref:s-model-across-ten-cities}})

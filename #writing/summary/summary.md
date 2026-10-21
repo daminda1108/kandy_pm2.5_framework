@@ -34,9 +34,9 @@ Fine particulate matter (PM2.5) carries the largest estimated burden of disease 
 pollutant, and monitoring is sparsest where concentrations are highest. Kandy is such a city: a
 valley settlement in the central highlands of Sri Lanka with 98,828 residents inside its municipal
 boundary (2012 census) and nearly 389,000 commuters entering on a typical weekday (World Bank,
-2020), so that most of those exposed to its air during the day do not live in it. It has no
-reference-grade PM2.5 monitor in operation and two low-cost sensors with public records. Any PM2.5
-field for Kandy is therefore a model output that almost no local observation can evaluate.
+2020), so that most of those exposed to its air during the day do not live in it. It has one
+regulatory PM2.5 monitor, whose public record has a long gap, and two low-cost sensors. Any PM2.5
+field for Kandy is therefore a model output that few local observations can evaluate.
 
 ## Aim
 
@@ -63,7 +63,7 @@ per cent in practice), so misplacing material cannot create more of it, and each
 which observations it may use. The local increment is a residual of this decomposition, not the mass
 emitted inside the city.
 
-## Validation without local ground truth
+## Validation under sparse local monitoring
 
 The two Kandy sensors trained and shaped $T$, so they cannot validate it. Three other lines of
 evidence are used, and their results are graded rather than combined. The complete model was built

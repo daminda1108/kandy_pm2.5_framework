@@ -47,7 +47,7 @@ protocol recorded a factor of {{claim:spatial.paired_obs_ratio}} over three hund
 as claiming that Kandy's air is uniform below a kilometre. The opposite is measured.
 
 The scale at which the reporting grid is defined. This is a choice, and {{ref:s-resolution-tested-refuted}} tested
-changing it. A tenfold refinement in cell area moved the paired-site ratio by
+changing it. A refinement from 238 to 94 metres, about six times finer in area, moved the paired-site ratio by
 {{claim:s1.paired_delta_on_refinement}}, so the choice is not what is binding.
 
 The scale at which the available predictors carry information. This is the constraint, and it

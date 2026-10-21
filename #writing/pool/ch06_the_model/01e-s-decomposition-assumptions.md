@@ -34,7 +34,7 @@ If *P* were chosen freely it would carry no information and the conservation pro
 merely make it harmless. Three things stop it being arbitrary, and the third matters most.
 
 It is constructed from measured quantities rather than fitted parameters. The surface combines
-an emission proxy built from the road network [@Ntziachristos2000] with a confinement term
+the satellite-derived annual concentration surface, normalised to unit mean, with a confinement term
 built from the digital elevation model, and neither is tuned to concentration data in the city where it is applied.
 
 It is falsifiable and has been scored. Across the ten cities of {{ref:s-model-across-ten-cities}} the pattern's rank

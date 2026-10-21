@@ -103,7 +103,7 @@ national building research network remains outside anything the ladder has price
 
 The confirmed population is mainly temperate and mainly regulatory: fifty of the scored cities are
 temperate, four lie below the Tropic of Cancer, and sixty-three of the seventy-six registered cities
-are dominated by reference monitors. Kandy is deep-tropical and monitored only by low-cost sensors, so
+are dominated by reference monitors. Kandy is deep-tropical and monitored by one regulatory station and two low-cost sensors, so
 it lies outside the bulk of the population the verdicts describe. What transfers to Kandy is a
 statement about how observations are used, which {{ref:s-like-for-like}} shows is the same for every
 kind of station the panel holds, and not an ordering specific to its climate or instruments.

@@ -42,10 +42,10 @@ listed below.
 
 Two readings of the offset remain open. The first is the change of support described above: the
 field is an area mean and the sensors are points, so a systematic offset between them is expected.
-The second is that the model is biased upward at these points. The second reading is supported by
-the independent Kandy records of {{ref:s-checks-kandy-carry-weight}}, three of which also sit below
-the model, and opposed by the national record, whose instrument type is undocumented and which
-sits above it. The
+The second is that the model is biased upward at these points. Since the level was re-anchored,
+the independent Kandy records of {{ref:s-checks-kandy-carry-weight}} no longer support the second
+reading: the regulatory station's held-out record agrees with the field, and the national and
+calibrated low-cost records sit above it. The
 humidity correction of the sensor record, which uses a constant relative humidity
 ({{ref:s-excluded-processes-known-limits}}), is one candidate mechanism for such a bias. The
 offset is reported as a level question that a co-located reference monitor would settle. The
@@ -63,5 +63,6 @@ on the uncertainty a user should attach to any one cell.
 A limitation follows immediately and is stated rather than left to be inferred. The operators
 are implemented and tested, and *b*~*k*~ and *s*~rep~ are estimated at panel cities that have
 reference monitors. At Kandy they are **not estimated**, because estimating them requires a
-reference monitor and Kandy has none. The observation model therefore disciplines the comparison
+reference monitor co-located with the instruments being compared, and the city's one regulatory
+station is not co-located with the low-cost sensors. The observation model therefore disciplines the comparison
 at the demonstration city without correcting it.

@@ -32,7 +32,8 @@ unchanged. The target is the **area** mean of the surface, not the reading of a 
 monitor. An earlier version forced the basin mean to a published valley-floor value, which
 over-predicted the ventilated ridge by about a factor of two; {{ref:s-comparing-areal-model-point}}
 explains why a point on the valley floor is not an estimate of the area mean. Years after the last
-published surface use the last surface as their level, and are labelled as an extension.
+published surface (2024 to 2026) come from a separate driver-anchored tier trained on the anchored
+years; it is labelled as an extension and is not part of the evidence ({{ref:s-cea-reference}}).
 
 **A correction of that level to the regulatory station.** The satellite level was found to read
 about a quarter above the regulatory monitoring station in the city centre, while the corrected

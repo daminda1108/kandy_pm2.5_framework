@@ -19,7 +19,7 @@ forced with the survey's own midday climatology and with nothing fitted:
 | paired-site ratio | {{claim:s1.paired_production_238m}} | {{claim:s1.paired_fine_94m}} |
 | rank across the survey | {{claim:s1.rank_production_238m}} | {{claim:s1.rank_fine_94m}} |
 
-A tenfold refinement in area moves the paired ratio by
+A refinement from 238 to 94 metres, about six times finer in area, moves the paired ratio by
 {{claim:s1.paired_delta_on_refinement}} and the rank correlation by
 {{claim:s1.rank_delta_on_refinement}}. Registered predictions
 {{claim:s1.predictions_refuted}} are refuted. Resolution is not the binding constraint, and per

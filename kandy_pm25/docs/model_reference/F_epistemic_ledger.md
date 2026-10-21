@@ -6896,3 +6896,7 @@ does not depend on hour factors. This supersedes the F.126 rescaling scenario (w
 skill unchanged and f +0.007). **Say:** *rebuilt with an hourly humidity correction, the anchor tracks the regulatory
 station less well (paired daily error worse, interval excluding zero), so the constant-humidity correction is kept;
 the local fraction would rise to about 0.54.*
+
+**F.98 addendum (2026-10-21).** The Fréchet bound on the locally emitted primary share was still computed from the
+retired f = 0.4828 (`species_partition_summary.json`, 2026-09-05). Re-run against `partition.f` = 0.505: **11.3–50.5 %**
+(was 9.1–48.3 %); the secondary share (0.392) is unchanged. Found by the thesis meaning audit (A2).

@@ -6,7 +6,7 @@ Table: Data streams, their provenance, and the limit that matters
 | Satellite concentration | annual reanalysis-fusion surface [@vanDonkelaar2021] | 1 km, annual | an annual level cannot constrain day-to-day variance |
 | Reanalysis drivers | wind, boundary layer, temperature, humidity [@Hersbach2020] | 9 to 31 km, hourly | a valley boundary layer is not resolved at this scale |
 | Chemical prior | global composition reanalysis [@Keller2021] | 25 km, hourly | itself a model; corroborates but cannot validate |
-| Precipitation | satellite precipitation radar | 10 km, half-hourly | reanalysis land precipitation was rejected: twice the gauge at this site |
+| Precipitation | multi-satellite merged precipitation (IMERG) | 10 km, half-hourly | reanalysis land precipitation was rejected: twice the gauge at this site |
 | Terrain | digital elevation model [@Farr2007] | 30 m | static; carries no information about emission |
 | Roads | open street mapping | vector | completeness varies by country and is not measurable from the data |
 | Land cover and vegetation | satellite land cover and greenness | 10 to 500 m | the strongest single spatial predictor, and still only a proxy |

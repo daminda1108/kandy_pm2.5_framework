@@ -38,8 +38,8 @@ the assumption made in earlier versions of this work that Kandy's particulate ma
 approximately ninety per cent vehicular. That assumption has been withdrawn, and the model no
 longer depends on it ({{ref:s-spatial-pattern}}).
 
-More recent studies provide the only independent data against which the model can be evaluated
-at Kandy. Nirmani and colleagues published daily concentrations obtained from the National
+Apart from the regulatory station's public record ({{ref:s-cea-reference}}), more recent studies provide
+the only independent data against which the model can be evaluated at Kandy. Nirmani and colleagues published daily concentrations obtained from the National
 Building Research Organisation for 2021 and 2022, at 360 days in each year [@Nirmani2025].
 Dhammapala analysed low-cost sensors across Sri Lanka, including one at Akurana near Kandy,
 against the reference monitor in Colombo [@Dhammapala2022]. Attanayake and colleagues built a
