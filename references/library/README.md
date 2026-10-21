@@ -2,7 +2,7 @@
 
 Built by `references/build_library.py` from the thesis/preprint bibliography (`kandy_pm25/docs/paper/references.bib`) and the Paper 1 bibliography (`papers/paper1_information_budget/references/references.bib`), merged by DOI. Re-run the script after adding references; existing PDFs are kept.
 
-- **122 unique works**; **41 PDFs held** as `<citekey>.pdf`; **53 to fetch through the university library** (closed access or no PDF link); **28 without a DOI** (books, reports, datasets, web pages).
+- **140 unique works**; **47 PDFs held** as `<citekey>.pdf`; **58 to fetch through the university library** (closed access or no PDF link); **37 without a DOI** (books, reports, datasets, web pages).
 - Only legal open-access copies were downloaded (OpenAlex locations: publisher, arXiv, repositories).
 - `INDEX.csv`: key, year, authors, title, venue, DOI, which document cites it, PDF file, status.
 - `library.bib`: both bibliographies merged, with `file = {<citekey>.pdf}` for Zotero (File > Import, then point the linked-file base directory at this folder).
@@ -32,13 +32,16 @@ Built by `references/build_library.py` from the thesis/preprint bibliography (`k
 
 | key | year | title | DOI |
 |---|---|---|---|
+| Banta1997 | 1997 | Nocturnal cleansing flows in a tributary valley | 10.1016/s1352-2310(96)00359-7 |
 | Basagana2012 | 2012 | Effect of the number of measurement sites on land use regression models in estimating loca | 10.1016/j.atmosenv.2012.01.064 |
 | Bauer2015 | 2015 | The quiet revolution of numerical weather prediction | 10.1038/nature14956 |
 | CAMSforecast | 2024 | CAMS global atmospheric composition forecasts | 10.24381/04a0b097 |
 | ChenLin2022 | 2022 | Exposure assessment of PM2.5 using smart spatial interpolation on regulatory air quality s | 10.1016/j.envpol.2021.118401 |
 | Choi2026 | 2026 | Optimal sensor placement in low-cost PM2.5 sensor networks using value of information and  | 10.1088/1748-9326/ae2b89 |
 | Cimorelli2005 | 2005 | AERMOD: A Dispersion Model for Industrial Source Applications. Part I: General Model Formu | 10.1175/jam2227.1 |
+| ClappJenkin2001 | 2001 | Analysis of the relationship between ambient levels of O3, NO2 and NO as a function of NOx | 10.1016/s1352-2310(01)00378-8 |
 | CopernicusDEM | 2021 | Copernicus Global Digital Elevation Model (GLO-30) | 10.5270/esa-c5d3d65 |
+| Crippa2018 | 2018 | Gridded emissions of air pollutants for the period 1970--2012 within EDGAR v4.3.2 | 10.5194/essd-10-1987-2018 |
 | Davison1997 | 1997 | Bootstrap Methods and their Application | 10.1017/cbo9780511802843 |
 | Dharmapriya2024 | 2024 | Atmospheric quality through analysis of dry and wet deposition at selected locations in Ka | 10.1007/s11869-023-01431-z |
 | Di2019 | 2019 | An ensemble-based model of PM2.5 concentration across the contiguous United States with hi | 10.1016/j.envint.2019.104909 |
@@ -52,6 +55,7 @@ Built by `references/build_library.py` from the thesis/preprint bibliography (`k
 | Giglio2016 | 2016 | The collection 6 MODIS active fire detection algorithm and fire products | 10.1016/j.rse.2016.02.054 |
 | Gorelick2017 | 2017 | Google Earth Engine: Planetary-scale geospatial analysis for everyone | 10.1016/j.rse.2017.06.031 |
 | Gressent2020 | 2020 | Data fusion for air quality mapping using low-cost sensor observations: Feasibility and ad | 10.1016/j.envint.2020.105965 |
+| Hanel1976 | 1976 | The properties of atmospheric aerosol particles as functions of the relative humidity at t | 10.1016/s0065-2687(08)60142-9 |
 | Hansen2013 | 2013 | High-Resolution Global Maps of 21st-Century Forest Cover Change | 10.1126/science.1244693 |
 | Hersbach2020 | 2020 | The ERA5 global reanalysis | 10.1002/qj.3803 |
 | Hoek2008 | 2008 | A review of land-use regression models to assess spatial variation of outdoor air pollutio | 10.1016/j.atmosenv.2008.05.057 |
@@ -64,8 +68,8 @@ Built by `references/build_library.py` from the thesis/preprint bibliography (`k
 | Lakens2017 | 2017 | Equivalence tests: A practical primer for t tests, correlations, and meta-analyses | 10.1177/1948550617697177 |
 | Lakens2018 | 2018 | Equivalence testing for psychological research: A tutorial | 10.1177/2515245918770963 |
 | Lenschow2001 | 2001 | Some ideas about the sources of PM10 | 10.1016/s1352-2310(01)00122-4 |
-| Mampitiya2023 | 2023 | Machine Learning Techniques to Predict the Air Quality Using Meteorological Data in Two Ur | 10.3390/environments10080141 |
 | Martin2019 | 2019 | No one knows which city has the highest concentration of fine particulate matter | 10.1016/j.aeaoa.2019.100040 |
+| PandayPrinn2009 | 2009 | Diurnal cycle of air pollution in the Kathmandu Valley, Nepal: Observations | 10.1029/2008jd009777 |
 | Pekel2016 | 2016 | High-resolution mapping of global surface water and its long-term changes | 10.1038/nature20584 |
 | Pesaresi2023 | 2023 | GHS-BUILT-V R2023A - GHS built-up volume grids derived from joint assessment of Sentinel2, | 10.2905/ab2f107a-03cd-47a3-85e5-139d8ec63283 |
 | Rao1994 | 1994 | Detecting and tracking changes in ozone air quality | 10.1080/10473289.1994.10467303 |
@@ -77,6 +81,7 @@ Built by `references/build_library.py` from the thesis/preprint bibliography (`k
 | Schneider2017 | 2017 | Mapping urban air quality in near real-time using observations from low-cost sensors and m | 10.1016/j.envint.2017.05.005 |
 | Senarathna2026 | 2026 | Enhancing low-cost PM2.5 air quality monitoring sensors through sensor calibration using r | 10.1007/s10661-026-15623-4 |
 | Simpson1951 | 1951 | The Interpretation of Interaction in Contingency Tables | 10.1111/j.2517-6161.1951.tb00088.x |
+| Steiger1980 | 1980 | Tests for comparing elements of a correlation matrix | 10.1037/0033-2909.87.2.245 |
 | Stull1988 | 1988 | An Introduction to Boundary Layer Meteorology | 10.1007/978-94-009-3027-8 |
 | Swanson2026 | 2026 | Winter inversions and summer smoke: A season-dependent approach to PM2.5 modeling with low | 10.1016/j.scitotenv.2026.181915 |
 | Veefkind2012 | 2012 | TROPOMI on the ESA Sentinel-5 Precursor: a GMES mission for global observations of the atm | 10.1016/j.rse.2011.09.027 |
@@ -91,16 +96,22 @@ Built by `references/build_library.py` from the thesis/preprint bibliography (`k
 | key | year | title | venue |
 |---|---|---|---|
 | Angelopoulos2023 | 2023 | Conformal Prediction: A Gentle Introduction | Foundations and Trends in Machine Learning |
+| Baird2012 | 2012 | Environmental Chemistry | W. H. Freeman |
 | Bruinsma2021 | 2021 | The Gaussian Neural Process |  |
+| CEA2026AirShare | 2026 | AirShare: ambient air quality data, Kandy automated monitoring station |  |
 | CFR50N |  | Appendix N to Part 50 -- Interpretation of the National Ambient Air Quality Standards for  |  |
 | CFR58E | 2024 | Probe and Monitoring Path Siting Criteria for Ambient Air Quality Monitoring |  |
 | CNEMC | 2026 | Real-time air quality data, archived by He Qin |  |
 | DCS2012Census | 2012 | Census of Population and Housing 2012 |  |
 | Dehideniya2018 | 2018 | Optimal Bayesian design for discriminating between models with intractable likelihoods in  | Computational Statistics \& Data Analysis |
 | Duvall2021 | 2021 | Performance Testing Protocols, Metrics, and Target Values for Fine Particulate Matter Air  |  |
+| EDGARv81AP | 2024 | EDGAR v8.1 Global Air Pollutant Emissions (FT2022), PM2.5 gridded 0.1 degree |  |
 | Elangasinghe2008 | 2008 | Determination of atmospheric PM10 concentration in Kandy in relation to traffic intensity | Journal of the National Science Foundation of Sri  |
+| ENS4222Notes | 2026 | ENS 4222 Atmospheric Chemistry: study notes |  |
 | Gordon2020 | 2020 | Convolutional Conditional Neural Processes | International Conference on Learning Representatio |
+| Holzworth1972 | 1972 | Mixing heights, wind speeds, and potential for urban air pollution throughout the contiguo |  |
 | Huffman2023 | 2023 | Algorithm Theoretical Basis Document (ATBD) Version 07 for the NASA Global Precipitation M |  |
+| Jacob1999 | 1999 | Introduction to Atmospheric Chemistry | Princeton University Press |
 | Jayalath2023 | 2023 | Assessment of Transboundary Pollution from Colombo to Kandy on the Atmospheric Deposition  | Sri Lankan Journal of Applied Sciences |
 | Ke2017 | 2017 | LightGBM: A Highly Efficient Gradient Boosting Decision Tree | Advances in Neural Information Processing Systems  |
 | NaturalEarth | 2026 | Natural Earth: free vector and raster map data |  |
@@ -112,9 +123,12 @@ Built by `references/build_library.py` from the thesis/preprint bibliography (`k
 | Prokhorenkova2018 | 2018 | CatBoost: unbiased boosting with categorical features | Advances in Neural Information Processing Systems  |
 | PurpleAir | 2026 | PurpleAir sensor data |  |
 | Romano2019 | 2019 | Conformalized Quantile Regression | Advances in Neural Information Processing Systems  |
+| SeinfeldPandis2016 | 2016 | Atmospheric Chemistry and Physics: From Air Pollution to Climate Change | Wiley |
 | Senarathna2024 | 2024 | PM2.5 air pollution trends and patterns in Kandy, Sri Lanka | Ceylon Journal of Science |
 | Sprenger2021 | 2021 | Simpson's Paradox | The Stanford Encyclopedia of Philosophy (Summer 20 |
+| SriLankaGazette2008 | 2008 | National Environmental (Ambient Air Quality) Regulations, 2008: amendment of the Schedule  |  |
 | Vovk2005 | 2005 | Algorithmic Learning in a Random World | Springer |
 | Whiteman2000 | 2000 | Mountain Meteorology: Fundamentals and Applications | Oxford University Press |
 | WHO2021 | 2021 | WHO global air quality guidelines: particulate matter (PM2.5 and PM10), ozone, nitrogen di |  |
+| WHO2021AQG | 2021 | WHO global air quality guidelines: particulate matter (PM2.5 and PM10), ozone, nitrogen di |  |
 | WorldBank2020KMTT | 2020 | Project Information Document: Kandy Multimodal Transport Terminal Development Project (P17 |  |
