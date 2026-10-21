@@ -12,12 +12,16 @@ from pathlib import Path
 ROOT = Path(r"D:\ProjectCD")
 SRC = ROOT / "CLAUDE.md"
 ARCH = ROOT / "docs" / "claude_md_archive" / "CLAUDE_archived_blocks.md"
-EXPECTED_SHA = "59472372d54f3894d61d70e257bf457c9a2dd3d7ed7530755004954e74e9dfbd"
-DATE = "2026-10-06"
+EXPECTED_SHA = "2af6dbae9809a8353d22ece631f917a1bb6f41b22ad146edaa77e2fa8d2b81b0"
+DATE = "2026-10-21"
 
 # (first, last) 1-indexed inclusive, with the text the first line must start with.
 RANGES = [
-    (125, 158, '## Current State (updated 2026-10-05'),
+    (205, 236, '## Current State (2026-10-06'),
+    (373, 382, '- **Flagship preprint (2026-06-30'),
+    (385, 421, '- **🆕 Re-validation + evidence scripts'),
+    (456, 499, '- **🆕 Figure and map plan (2026-09-09)'),
+    (856, 971, '## Pending Tasks (updated 2026-10-06)'),
 ]
 
 raw = SRC.read_bytes()

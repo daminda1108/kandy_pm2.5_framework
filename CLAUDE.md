@@ -202,37 +202,7 @@ Skip if first message is a quick question (<10 words) or `/session-start`.
   says the dispersion step "is not used" (production additive_v2 is built from the 4factor field, so it IS used).
 - Found and fixed: §2.1.2 cited GHAP (Wei2023) as the level anchor (it is van Donkelaar); Table 2.2 note stale.
 
-## Current State (2026-10-06, 🔴 **EXTERNAL REVIEW: THE LADDER'S ORDERING IS A CONSTRUCTION ARTEFACT; SPATIAL CLAIMS NARROWED**)
-
-Adversarial code review + remediation, all post hoc / exploratory (Test C declined by the author: no fresh dense pool).
-Plan and full log: `kandy_pm25/docs/review_remediation_plan_2026-10-06.md`; ledger **F.124**; thesis change list
-`kandy_pm25/docs/thesis_change_list_2026-10-06.md` (~128 items).
-- 🔴 **Ladder (R1):** Bud1/Bud2 use stations only as an intercept+slope recalibration of Bud0; Bud3 reads the background
-  SAME-DAY. Like for like (`scripts/ladder_v2_review.py`, parity 2.8e-14): first two same-day **+58.8 % [44.9, 69.0]**,
-  background +57.7, **background − first two −0.22 [−0.60, +0.04]** (n 100). **Never say a background beats local
-  stations; quote H1–H5 "as constructed".** Robust finding: same-day reading ≈ +58 % vs calibration-only ≈ +9–14 %. Full networks (L2): kind of station
-  nothing; a ~10-station background +2.5 [1.1, 3.7] over two same-day stations (a count effect).
-- 🔴 **Spatial curve:** X5 [0.00, 0.00] was a pooling bug (per-k ±0.05); **3/23** cities cross after Holm (not 15/23);
-  heterogeneity n.s.; tropical − other −0.22 [−0.45, +0.02]; detection limits **0.35/0.51**; GHAP ≈ built-up (ρ ≈ 0.1).
-- 🟡 **Kandy model:** f **0.433–0.492** across cap choices (UTC-day cap; daily-min bias); hourly-RH Barkjohn cuts diurnal
-  peak/trough 1.82 → 1.62; GHAP reads −10/−17 % at NBRO where the model is within 3 %; GEMM misapplied to all ages (needs
-  GBD download, user).
-- ✅ Paper 1 reference draft revised (abstract, §2.3.6, §2.7.9, §3.1.8, §3.6.5, §4, §5); new Figs 3b/7b; 111 `v2.*`
-  claim keys (`build_claims.py` `registered_v2`), gate 683 OK.
-- ✅ L2/L3 done: full networks — kind of station nothing, ~10-station background +2.5 [1.1, 3.7] (count); LONO Bud0
-  → registered first-two 8.5 → 13.3 (LOCO flattered Bud0 slightly), like for like unchanged.
-- 🟢 **Station-count curve read daily** (`ladder_v2_review_k.py`, 86 cities): 1/2/3/5/8 stations **+42/+53/+56/+58/+61 %**;
-  recalibration ~11 % flat for every k. This is the practical headline for a monitor-less city (and Kandy).
-- ✅ Paper 1 figures complete: S1–S4 + graphical abstract (calibration −11 % vs 1/2/5 daily stations −42/−53/−58 %).
-- ✅ Thesis A builds again (it had failed since 09-23, gotcha #105); source is `#writing/pool/`; v2 tables T7_1/T7_2/T9_1.
-- Standing (from the archived 2026-10-05 block): supervisor direction = method part first, meet Dr. Dehideniya, review
-  paper topic open (memory `project-supervisor-direction-2026-10`); **manuscripts and registrations state design choices,
-  never infrastructure** (user rule); large retrievals only via `scripts/night_window.sh`.
-- ✅ Pushed: framework `ca27722`, release `cb33beb`. Decision: **Kandy chain rebuild (hourly RH, local-day cap) waits
-  for CEA data.**
-
-
-📦 Current State blocks of 2026-09-12 (archived 2026-10-05) and 2026-10-05 (archived 2026-10-06): `docs/claude_md_archive/CLAUDE_archived_blocks.md`.
+📦 Current State block of 2026-10-06 (external review, F.124) archived 2026-10-21: `docs/claude_md_archive/CLAUDE_archived_blocks.md`.
 
 ## Archived state — the 2026-06 → 2026-09-14 arc (narrative in SESLOG)
 
@@ -244,6 +214,7 @@ kept verbatim** in [`docs/claude_md_archive/CLAUDE_archived_blocks.md`](docs/cla
 
 | Arc | Outcome that survived | SESLOG |
 |---|---|---|
+| 📦 External review: the ladder ordering is a construction artefact; spatial claims narrowed (2026-10-06 block, archived 2026-10-21) | **F.124** (in `CONTEXT.md` §4, incl. the station-count curve and full-network numbers); Kandy rebuild later run as F.143 | 2026-10-06 |
 | 📦 Confirmed + robust to baseline, learner and station cap; spatial curve on full records (2026-10-05 block, archived 2026-10-06) | **F.117–F.123**; ordering reinterpreted by **F.124** (as constructed) | 2026-09-28 → 10-05 |
 | 📦 Spatial learning curve underway: data built, gates passed (2026-09-12 block, archived 2026-10-05) | **F.119** + addendum (D-6, D-7, D-8, E10 passed / E11 failed controls); re-run on full records **F.123** | 2026-09-12 → 09-28 |
 | 📦 Verification pass + ladder v2 redesign (2026-09-27 block, archived 2026-09-28) | **F.115/F.116**; superseded by the confirmation (F.117) | 2026-09-27 |
@@ -370,55 +341,10 @@ All paths are relative to `d:\ProjectCD\kandy_pm25\` unless stated otherwise.
 - **Medellín deliverable app: `d:\ProjectCD\medellin_webapp\`** (own repo `daminda1108/medellin-pm25`, gitignored by parent) → https://daminda1108.github.io/medellin-pm25/. Standalone public-first app sharing the Kandy engine (`js/cities.js` + `window.CITY_ID`); payload at `data/` (built by `webapp_export.py --city medellin`); live forecast in `live/` + `.github/workflows/medellin-live.yml` (WAQI_TOKEN repo secret set). Plans `kandy_pm25/docs/medellin_{deliverable_plan_2026-07-14,first_improvement_plan_2026-07-13,showcase_plan_2026-07-11}.md`. Improvement scripts `kandy_pm25/scripts/medellin_{vandfree_level_test,a1_spatial_audit,b1_wind_diagnosis,b2_wind_recalibration,weather_validation,data_value_curve,showcase_s0,showcase_figures}.py` + `build_medellin_v16.py` + `score_convcnp_assim.py`; artifacts `results/figures/medellin_showcase/`.
 - Standalone release model: `d:\ProjectCD\kandy_pm25_release\` (own repo `daminda1108/kandy_pm25_model`, package `kandymodel/`, gitignored by parent). Entry points: `kandymodel/viz/paper_figures.py`, `scripts/nowcast.py`, `scripts/regenerate_all.py`.
 - Supervisor reports: `kandy_pm25/docs/reports/{kandy_model_briefing,kandy_model_technical_report}.{md,pdf}` + `_report_style.tex` (gitignored).
-- **Flagship preprint (2026-06-30, 22 pp):** `kandy_pm25/docs/reports/preprint_kandy.{md,pdf}` + style `_preprint_style.tex` + figures staged in `docs/reports/fig_preprint/` + builder `docs/reports/build_report.js` (`--src/--style`). Plans `docs/paper/{preprint_plan,evidence_hardening_plan}_2026-06-30.md`. China-arc doc `docs/reports/china_validation_arc.pdf`.
-- **Evidence-hardening artifacts (all `scripts/`, gitignored):** `sensitivity_analysis.py` (→S1), `ablation_scorecard.py` (→S2; ABLATE hook in `xichang_prod.build_field`), `independent_visibility.py` (→S3, VCBI METAR), `spatial_skill_law.py` (→S4, tested-NULL), `w2_transboundary_figure.py`, `regenerate_city.py` + `docs/REPRODUCE.md`. N=9 scorecard `results/figures/multicity/validation_scorecard.{png,csv}`. New cities in `city_config.py`: baoji/taian/yichang/**medellin**.
-- **Medellín analogue (2026-07-02, N=9):** `city_config.py` entry + `data/processed/pinn_inputs/medellin_terrain_core.npz` + `data/processed/decomp/S_traffic_medellin.npz` + `data/processed/decomp_medellin/`; ground `data/processed/stage2/medellin_perstation_v13.parquet` (24 stn), DEM `data/external/medellin/dem/medellin_dem.tif`. Run via `NO_WINDNINJA=1 xichang_prod.py --city medellin`. Held-out: 0.99/0.88/+6%/**ρ 0.78**.
-- **Audit arc + N=10 (2026-07-25/26, `scripts/`, whitelisted in `.gitignore`):** `score_additive_v3.py` · `alphaearth_spatial_test.py` · `panel_donor_solartime.py` · `add_cprior_to_perstation.py` · `build_additive_field_v3.py` (`--city`, `eps_mode: fitted|relative`). Bogotá assets: `data/processed/{decomp_bogota/, pinn_inputs/bogota_terrain_core.npz, decomp/S_traffic_bogota.npz}`. Docs: `docs/{production_audit_2026-07-25, data_and_ml_frontier_2026-07-25, sensorless_product_scope_2026-07-25}.md` + `docs/paper/a4_anchor_provenance_audit_2026-07-25.md`.
-- **Rain arbitration (2026-07-21, `scripts/`, gitignored):** `imerg_rain_arbitration.py` · `gee_export_imerg_gapfill.py` (Drive folders `MedellinIMERG`/`KandyIMERG`) · `download_gee_drive_outputs.py` (`_find_folder_ids` multi-folder scan). Exporter: `_imerg_hourly_rain()` + `_prefer_imerg_rain()` + per-city `imerg=` and `network_obs=` keys. IMERG archives: `data/external/tier_c/gpm_imerg/gpm_imerg_{2018..2026}.csv` (Kandy), `data/external/medellin/tier_c/med_gpm_imerg_{2018..2026}.csv`.
-- **Kandy Phase-5 propagation (2026-07-20/21, `scripts/`, gitignored):** `kandy_driver_tier_build.py` (extension T+B, FULL vs ERA5_ONLY, `sharpen_to_locked`, `_locked_b_over_t`) → `kandy_extension_fields.py` (→ `..._{2024,2025,2026}_additive_v2_drv.parquet`) → `b2_kandy_wind_prior.py` (θ=344.5° drainage axis). Exporter: `_apply_wind_calib()`. Frontend: `kandy_webapp/js/cities.js` `windCaveat` + `index.html` `#weather-note`. Bookend: `validation_scorecard.csv` + `validation_scorecard_prev_20260716.csv`.
-- **Forecast tier + background arc (2026-07-27 → 08-03, `scripts/`, ALL WHITELISTED):** `kandy_forecast_ood_widening.py` (k=1.35) · `kandy_forecast_pack_update.py` · `kandy_era5land_refresh.py` · `kandy_background_nbro_check.py` (B(t)'s first external check) · `kandy_f_reconciliation.py` (the coherence floor) · `kandy_background_{cap,relevel,v3,v4,v5}.py` (five rejected rebuilds; `build_additive_field_v2.py` carries `RELEVEL=False`) · `kandy_anomaly_target_test.py`. Webapp: `kandy_webapp/live/kandy_live.py` + `live/model/pack.json`. Ledger: **F.12–F.19**.
-- **Forecast arc (2026-07-11, `scripts/`, gitignored):** `forecast_native_t_retrain.py` (F-K1) · `gee_export_geoscf_forecast.py` (F-M0, Drive folder `GEOSCF_FCST`) · `forecast_backtest_m2.py` (F-M2). Docs `docs/forecast_{from_decomposition_research,expansion_exploration}_2026-07-10.md`.
-- **Pre-submission plan:** `docs/paper/pre_submission_fixes_and_spatial_roadmap_2026-07.md`. Prior expansion backlog `docs/paper/expansion_roadmap_2026-07.md`.
-- **Kathmandu full-model validation:** products `data/processed/decomp_kathmandu/`; figures `results/figures/kathmandu_paper_figures_v2/`; assets `data/processed/pinn_inputs/kathmandu_{windninja_library.npz,dem_utm90m.tif,terrain_core.npz}` + `data/processed/decomp/S_traffic_kathmandu.npz`.
+- 📦 June–July 2026 arc paths (flagship preprint, evidence hardening, Medellín analogue, audit N=10, rain arbitration, Phase-5 propagation, forecast arcs, pre-submission plan, Kathmandu) archived 2026-10-21: `docs/claude_md_archive/CLAUDE_archived_blocks.md`.
 - Complete technical reference ("model bible"): `kandy_pm25/docs/model_reference/` (20 parts) + `kandy_pm25/docs/MODEL_REFERENCE_COMBINED.md`. Standing rule: keep in sync with every confirmed model addition (+ Appendix F ledger). See [[project-model-technical-reference]].
 - **🆕 Modular grey-box package (2026-08-19):** `src/modular/` (budgets · observation · constraints · shrinkage · tiers · production · emission · **schemas**) + `scripts/tests/test_modular*.py` (**68 tests**). **`schemas.py` (pandera, 2026-09-21)** checks frame STRUCTURE: unique (city, date) keys, stream date span checked against the frame before the merge (#85), static features non-null and constant within each city (C7), physical ranges. NaN exceptions are declared via `allow_null={col: reason}`. Wired into `ladder_maiac.py:build_maiac_frame()`; tests `scripts/tests/test_schemas.py` (13). Extend it to every ladder frame builder. Spec `docs/MODEL_SPECIFICATION.md`; preregs `docs/prereg_modular_validation_v2_2026-08-18.md`; remediation `docs/spatial_diurnal_remediation_plan_2026-08-19.md`. Validation scripts: `modular_validation_all.py`, `build_lur_predictors.py`, `lur_fit.py`, `pull_hourly_blh.py`, `diff_decomp.py`.
-- **🆕 Re-validation + evidence scripts (2026-08-22/23, `scripts/`, whitelisted):** `build_bud0_streams.py` (STATIC_GEO city aggregate + GHAP SATELLITE_LEVEL pull) · `revalidate_ladder.py` (the `Bud0a/b/c` decomposed ladder) · `learner_sensitivity_bud0c.py` · `colombo_zeroshot_test.py` + `colombo_zeroshot_bud0c.py` · `p4_identifiability.py` · `fit_s_exp.py` · `support_collapse_test.py` · `elangasinghe_spatial_test.py` · `ladder_support_test.py` · `tier2_robustness.py` · `bootstrap_v3_r2.py` · `palette_cvd_check.py` · `scripts/tests/test_budget_covers.py` (**74 tests**). Products in `data/processed/modular/`: `ladder_revalidated.csv`, `bud0_static_geo.csv`, `bud0_satellite_level.csv`, `p4_identifiability.csv`, `support_collapse.csv`, `s_exp_fit.csv`, `learner_sensitivity_bud0c.csv`, `colombo_zeroshot*.csv`, `lur_predictors_colombo.csv`, `elangasinghe_spatial_test.csv` (⚠ written to `data/processed/decomp/`, not `modular/`).
-- **🆕 Claim generators + paper-2 scripts (2026-09-04, `scripts/`, whitelisted):**
-  `colombo_donor_test.py` (F.63 re-run) · `nbro_pixel_check.py` (F.65 pixel lift) ·
-  `kandy_field_diagnostics.py` (ventilated hours, pre-cap excess, constraint sweep, contrast by
-  window) · `global_reference_census.py` (OpenAQ global pull, 20,179 locations) ·
-  `phase0_sector_surface.py` · `pull_industrial_landuse.py` (OSM industry) ·
-  `phase1_frame_and_power.py` · `phase2_learned_pattern.py` · `phase2_gauge_check.py`.
-  Products: `modular/{colombo_donor_test,global_reference_census,phase0_sector_surface,
-  phase1_predictor_ranking,phase2_learned_pattern}.csv`, `decomp/{nbro_pixel_check,
-  kandy_field_diagnostics,kandy_contrast_by_window}.csv`, `decomp/industry_{slug}.npz`,
-  `external/openaq/discovery/global_locations.csv`.
-- **🆕 Review-response scripts (2026-09-05, `scripts/`, whitelisted):**
-  `independent_background_revalidated.py` (F.54 re-run on the corrected `Bud0c` rung; donor-city
-  background through an identical chain) · `ladder_order_and_bootstrap.py` (**F.97**: ladder
-  reordering + bootstrap over CITIES + the paired deep-tropical inversion test on both satellite
-  streams). Products: `modular/{independent_background_revalidated,ladder_order_variants,
-  ladder_bootstrap}.csv` + `ladder_order_summary.json`.
-- **🆕 Spatial learning curve — execution (2026-09-13/15, `kandy_pm25/scripts/`):**
-  `spatial_curve_analysis.py` (E0–E7 + merge; `--city-cache`, `--only-clusters`, `--shard/--n-shards`,
-  `--score-only`; mgwr `n_jobs=1`; D-8 in `DEVIATIONS`) · `spatial_curve_dl_tabpfn.py` (E8/E9, **refuses
-  a visible GPU**, `--resume-from`) · `spatial_curve_tabpfn_consolidate.py` (one complete source per
-  city → `pred_tabpfn_consolidated_{frame}.parquet`) · `spatial_curve_kaggle_watch2.py`
-  (`--require-live`; download on terminal state). Kernel generators in
-  `data/processed/modular/spatial_curve/kaggle/`: `make_analysis_cpu_shards.py`,
-  `make_analysis_targeted.py`, `make_tabpfn_cpu_kernels.py`. **All 78 city results:**
-  `spatial_curve/city_cache_salvage/city_{registered,s70}_{cluster}.pkl`; GPU-era TabPFN outputs
-  (archived, NOT merged): `spatial_curve/shard_out/kandy-spatial-e89-tabpfn-all/`. Kaggle datasets
-  `kandy-spatial-dl-code`, `-dl-data`, `-city-cache` (78 pickles), `-tabpfn-resume` (GPU-era, do not use).
-- **🆕 Confirmation + robustness tests (2026-09-28/29, `kandy_pm25/scripts/`):** `ladder_v2_confirm.py`
-  (`--ingest`/`--score`, refuses without `confirmation/REGISTERED.json`) · `confirm_ingest_parallel.py` ·
-  `confirm_ingest_audit.py` (silent-loss audit) · `rich_streams_pull.py` (CAMS/NO2/IMERG/FIRMS/terrain →
-  `modular/rich_streams/`) · `ladder_v2_rich.py` (base + rich on one frame, parity gate, `--dry-run` on a
-  synthetic target) · `ladder_v2_learners.py` (Bud0 learner injection, L0/L3 local) ·
-  `bud0_learners_kaggle.py` + `make_learner_kernels.py` (L1 TabPFN, L2 GRU on T4) · `freeze_manifest.py`
-  (`--verify`) · `osf_lodge.py` (now re-submits once from the same draft, gotcha #100). Outputs
-  `modular/ladder_v2/{confirm,rich,learners}_REGISTERED_*`; freezes `docs/{rich,learners}_freeze_manifest.json`;
-  registrations `docs/prereg_{ladder_v2_confirmation_2026-09-28,rich_baseline_2026-09-28,learner_robustness_2026-09-28}.md`.
+- 📦 August–September 2026 script paths (re-validation, claim generators, review response, spatial-curve execution, confirmation + robustness tests) archived 2026-10-21: `docs/claude_md_archive/CLAUDE_archived_blocks.md`.
 - **🆕 Paper 1 (2026-10-05, `papers/paper1_information_budget/`):** draft `ai_reference_draft/` (sections + `06_supplement/`
   S1–S4 + `90_evidence_map.md`); bib `references/references.bib` (pandoc `[@key]`); `supplement/build_supplement_tables.py`
   (S1 registry, S2 X1–X13, asserts registry totals); `figures/build_figures.py --figs 1..9` (every number from result files),
@@ -453,50 +379,10 @@ All paths are relative to `d:\ProjectCD\kandy_pm25\` unless stated otherwise.
   (datasets `kandy-spatial-full-{code,data}`, kernels `kandy-spatial-full-s{0..4}`). Registrations
   `docs/prereg_{full_network_ladder,spatial_curve_full_record}_2026-10-04.md`; results
   `docs/{full_network_ladder,spatial_curve_full_record}_results_2026-10-05.md`.
-- **🆕 Figure and map plan (2026-09-09):** `kandy_pm25/docs/figure_and_map_plan_2026-09-09.md` —
-  the visual audit and its plan. **EXECUTED 2026-09-14**: builders in `#writing/src/f_chapters.py`
-  (`F6_partition`, `F7_station_count`, `F7_losses`, `F7_cluster_bootstrap`, `F8_tournament`,
-  `F9_paired_trap`, redrawn `F1_1`/`F4_3`) and `d_schematics.py` (`D11_valley`, UTM 44N, reads
-  `pinn_inputs/kandy_dem_utm44n_90m_wide.tif` + `decomp/osm_kandy/rivers.geojson`); captions in
-  `build/assemble.py` `VISUALS`; `thesisviz.natural_earth()` is the cache-only loader. Records what was verified rather than assumed:
-  which GIS libraries are installed, that cartopy's Natural Earth cache is populated and every
-  needed feature loads offline, that all six proposed figures already have their data on disk, and
-  that **no prose anywhere names a figure by number** so renumbering is safe. Also holds the seven
-  proposed chapter titles.
-- **🆕 Thesis (2026-09-04/05):** `D:\ProjectCD\#writing\` — `thesis/chapters/ch00..ch11.md` (edit
-  these, never `build/thesis.md`) · `src/{thesisviz,d_flowcharts,d_schematics,d05_validation_protocol,f_chapters,t_tables}.py`
-  · `build/{make_reference_docx,lint,assemble,build_docx}.py` · `summary/{summary.md,build_summary.py}`.
-  Build: `python build/build_docx.py` (regenerates tables → lint → assemble → pandoc; **refuses**
-  on claim drift or a lint ERROR). Bibliography is shared with the paper at
-  `kandy_pm25/docs/paper/references.bib`.
-- **🆕 Campaign-design + chemistry scripts (2026-09-05/06, `scripts/`, whitelisted):**
-  `pull_kandy_receptors.py` (150 vulnerable-group receptors from OSM) ·
-  `design_sensor_network.py` (35 sites, 5 strata, cLHS over 7 physics covariates, 400 m access
-  screen) · `design_comparison.py` (5 designs, D-efficiency + coverage) ·
-  `plot_sensor_design.py` + `plot_design_justification.py` (Figs 9.4/9.5, portrait, hillshade +
-  contours) · `campaign_power.py` (F.100 detection limits) · `campaign_costing.py` (F.101) ·
-  `station_count_curve.py` (F.102, k = 1..8 pooled + band-stratified) ·
-  `siting_experiment.py` (F.103, `--fixed-holdout`, `--tag`) · `osf_lodge.py` ·
-  `chemistry_mechanism.py` (F.98a) · `species_partition_kandy.py` (F.98b, Fréchet bounds) ·
-  `independent_background_revalidated.py` (F.54 re-run) · `ladder_order_and_bootstrap.py` (F.97).
-  Products — in `decomp/`: `sensor_design_kandy.csv` + `sensor_design_summary.json` ·
-  `design_comparison.csv` · `design_saturation.csv` · `kandy_receptors{,_ranked}.csv` ·
-  `campaign_power.json` · `campaign_costing.{csv,json}` · `species_partition_kandy.csv` +
-  `species_partition_summary.json`. In `modular/`: `station_count_curve.{csv,json}` ·
-  `siting_experiment{,_fixed}.{csv,json}` · `chemistry_mechanism.csv` +
-  `chemistry_mechanism_summary.json` · `chemistry_origin_test.csv`.
-- **🆕 Campaign docs (2026-09-05/06):** `docs/sensor_placement_plan_2026-09-05.md`
-  (12 sections; §4 written against **40 CFR Part 58 App E** + **EPA/600/R-20/280**, which
-  corrected my own protocol from 2 weeks of co-location to EPA's **30-day minimum**) ·
-  `docs/prereg_kandy_campaign_2026-09-05.md` (**OSF [`ad3py`](https://osf.io/ad3py/)**, project
-  `r7a3w`, lodged blind before deployment) · `docs/prereg_chemistry_mechanism_2026-09-05.md`
-  (not lodged — user's call). Thesis §9.7 carries the design, the costing and both refutations.
-- **🆕 Paper-2 docs (2026-09-04):** `docs/learned_pattern_plan_2026-09-04.md` (plan + Phase 0/1/2
-  results) · `docs/prereg_learned_pattern_2026-09-04.md` (**OSF `2jyfg`**, project `dgtuq`) ·
-  `docs/paper/note_spatial_pattern_2026-09-04.md` (the write-up) ·
-  `docs/paper/TOKENISATION_BACKLOG.md` (what the claims gate does and does not protect).
-- **🆕 Paper-planning docs (2026-08-22/23, `docs/paper/`):** `rewrite_plan_2026-08-22.md` (**the active plan**) · `claims_audit_2026-08-22.md` (8 claims that moved + drafted replacement text) · `novelty_and_figures_2026-08-22.md` · `literature_positioning_2026-08-23.md`. Re-validation: `docs/revalidation_plan_2026-08-23.md`. Preregs: `docs/prereg_colombo_zeroshot_2026-08-22.md` (**OSF `nxqgb`**), `docs/prereg_revalidation_2026-08-23.md` (**OSF `g6hqb`**), `docs/prereg_subgrid_and_streams_2026-09-01.md` (**OSF `bkpyr`**, project `h8m9j` — C1/S3, S1, S2, R2, R3), `docs/prereg_chemistry_2026-09-01.md` (**OSF `kx23c`**, project `zvqp4` — C-H1..C-H4). **All 12 preregs are now git-tracked.**
-- **🆕 Papers read 2026-08-22:** `D:\ProjectCD\references\papers\` — `aaqr-21-10-oa-0266.pdf` (Dhammapala 2022, F.64) · `CLEAN Soil Air Water - 2025 - Nirmani...pdf` (F.65/F.67) · `1-s2.0-S2772416625001937-main.pdf` (Attanayake RF-CNN, F.65) · `aaqr-16-03-2015aac-0123.pdf` (Seneviratne 2017 Kandy PMF, F.66).
+
+- 📦 September 2026 doc and script paths (figure and map plan, the 09-04 thesis build, campaign design + chemistry, campaign docs, paper-2 docs, paper-planning docs, papers read 2026-08-22) archived 2026-10-21: `docs/claude_md_archive/CLAUDE_archived_blocks.md`.
+- **Thesis A (current):** edit `#writing/theses/a/*.md` and `#writing/pool/**` (never `build/`); tables `#writing/src/t_tables.py`, captions `#writing/build/visuals.py`; build `#writing/build/build_docx.py --thesis a --no-word`; summary `#writing/summary/build_summary.py` (2 pp); changes after the freeze go in `CHANGELOG_thesis.md`.
+- **2026-10-20/21 scripts (`kandy_pm25/scripts/`):** `kandy_cea_baseline_tournament.py` (F.139) · `kandy_cea_interval_by_level.py` + `kandy_cea_uniform_field.py` (F.140) · `exp_kappa_controlled.py` (F.142) · `exp_rh_label_controlled.py` (F.143), both sandboxed in `data/processed/experiments/rh_kappa_2026-10-20/` · `build_test_register.py` → `docs/programme_test_register.md`. Plan `docs/improvement_plan_2026-10-20.md`.
 
 **Infrastructure**
 - Root: `d:\ProjectCD\kandy_pm25\`
@@ -853,122 +739,28 @@ python src/comparison/publication_figures.py --all
    **Rule: when a pull that used to work fails on memory, shorten the chunk, then prove equivalence against a stored
    file before using it.**
 
-## Pending Tasks (updated 2026-10-06)
 
-Narrative/history for everything below lives in `memory/SESLOG.md`.
-This section is the FORWARD list only.
+## Pending Tasks (updated 2026-10-21)
 
-### 0. 🔴 IMMEDIATE (updated 2026-10-05)
-0. ✅ **Summary rewritten for Thesis A (2026-09-19b), 3 pages.** Rebuild it after any Thesis A
-   change (it reads `build/a/thesis.md`). The standing rules below still apply.
-   `#writing/summary/summary.md` → `build_summary.py`. 3 pages, Times New Roman, **12 pt body and
-   nothing smaller**, comprehension over compression (user ruling). ⚠ **The spatial learning curve
-   is stated as UNDERWAY and nothing more** — registered and running, no number, no direction, no
-   hint of an outcome, because none exists (see the 2026-09-12 Current State block).
-   Traps that have each cost a build: a `%` comment in the YAML breaks xelatex and leaves a **stale
-   PDF** that looks like success (assert "wrote summary.pdf"); `\selectfont` cannot run before
-   `egin{document}`; measure **where the space went** before cutting content — twice the overflow
-   was the title block, not the prose.
-0a. ✅ **SPATIAL LEARNING CURVE SCORED 2026-09-28 (F.119)**; history of pending 0a archived 2026-09-29
-   (`docs/claude_md_archive/CLAUDE_archived_blocks.md`). ✅ **X-T run 2026-10-05**: terrain undetectable as a moderator, both frames
-   (0/32 intervals exclude 0; F.123 addendum); write-up done (Paper 1 §3.6); `excludes_zero` fixed (two-sided).
-0a2. ✅ **Paper 1 draft carries A and B (2026-10-05, `a135ced`):** §2.1, 2.7.8, 2.10, 2.12.3, 3.1.7 (+Table 3.2 row),
-   3.6.3–3.6.4 (+Table 3.7), 4.2, 4.4, abstract, contributions, conclusions, evidence map F.118–F.123. Remaining: **abstract is
-   357 words — trim to the journal limit**. 2026-10-05: all 38 `[CITE]` resolved (19 verified bib entries); supplement
-   `06_supplement/` S1–S4 (S1/S2 generated by `papers/paper1_information_budget/supplement/build_supplement_tables.py`);
-   all `[VERIFIED]` notes resolved (6 deleted, 4 → S3.4 corrections, 3 → prose); "download" wording removed from the draft;
-   X-T run (null). **Figures: plan rewritten (`figures/FIGURE_PLAN.md`); all 9 main figures BUILT by
-   `figures/build_figures.py` (reads result files only), CVD-checked, draft captions `figures/CAPTIONS.md`.**
-0a2a. ✅ **Supplementary figures S1–S4 and graphical abstract BUILT 2026-10-06** (on the F.124 headline). 🔜 **User:**
-   rewrite Paper 1 from the revised reference draft (abstract now 'same-day reading vs calibration'); agree captions;
-   target journal → column-width check → figures FINAL.
-0a2r. 🔜 **User: rewrite the thesis** from `kandy_pm25/docs/thesis_change_list_2026-10-06.md` (~128 items; edit
-   `#writing/pool/`, not `thesis/chapters/`). Gated v2 tables and Paper 1 figures are ready to place. Rebuild with
-   `build/build_docx.py --thesis a` after every token change (gotcha #105). **Submission next month.**
-0a2d. **User: GBD 2021 download** (Sri Lanka, deaths, NCD + LRI, 5-year age groups, 2019–2023) → age-25+ GEMM (review K-d).
-0a2e. **Deferred until CEA data:** rebuild the Kandy chain with hourly-RH Barkjohn + local-day coherence cap (review K-f;
-   diurnal swing −11 %, f +≤0.01), then co-locate to settle the diurnal shape and W11.
-0a2b. **Dr. Dehideniya progress report:** reference draft `kandy_pm25/docs/reports/dehideniya_progress_report_2026-10_REFERENCE_DRAFT.md`
-   (updated with A and B, and 2026-10-06 with the F.124 correction — use this version). User rewrites and sends; meet him ASAP (supervisor direction). Review-paper topic still open.
-0a2c. **Exploratory follow-ups from the design audit (F.121), not registered:** precipitation test with IMERG incl. CNEMC
-   (B1), Premasiri pixel test (B2), hourly-BLH sensitivity (B3), station-frame spatial nulls on the full networks; X-T on
-   the full-record frame.
-0a3. ✅ **OSF approvals:** all public, including `mhgna` and `fu59b` (verified 2026-10-07, API 200).
-0a4. ✅ **2026-09-25 verification-pass edits reviewed and committed** (2026-10-05); `excludes_zero` is two-sided everywhere.
-0a5. Optional, declared exploratory in `b379r`: drop-one attribution of the rich rung's +13 %.
-0b. **THE THESIS NEEDS A HUMAN READ END TO END.** 43,713 words, 566 claims, gates green, four
-   rounds of outside review answered, and a full humanisation pass. Every mechanical check runs on
-   every build; **none of them checks that a number is meaningful, only that it is current** — and
-   F.108 proved the claims gate cannot catch an English clause that names the wrong thing.
-   ⚠ Three mechanical rewrites broke the sense in the style pass and were repaired by hand.
-   User action, and the critical path for the thesis itself.
-0c. ~~Figure and map plan~~ **DONE 2026-09-14** (`8ac0b56`). Remaining from it: small locator
-   insets for `transect` and `withinpixel` (not ordered). ✅ **Pushed 2026-10-06** with everything since 09-09
-   (repo audit: all four public repos in sync; framework history squashed to two commits for publication,
-   full history in local branch `backup/pre-squash-20261006`, never pushed).
-0d. ~~Remove the sensor-placement proposal from the thesis~~ **DONE 2026-09-17** — see the
-   2026-09-17 Current State block. Open: whether to retire the 48 now-unused `net.*`/`cost.*`/`camp.*`
-   claim generators (user's call).
-0e. **Send the CEA letter** — still the first scientific step: Kandy has no public monitor, and the
-   first local stations are a confirmed gain on the ladder (**+8.5 %**, F.117; robust to baseline and learner, F.118/F.120). ⚠ The old
-   rationale "local stations worth **4.2×** the background" is **RETIRED** (F.115/F.116): the ladder
-   no longer ranks local stations above a background in Kandy's band. Also the largest cost
-   decision (F.101: 10,000–40,000 USD).
-0f. **Get a local quote in rupees.** Import duty is the single largest unknown.
-0g. **Circulate the paper** to the four readers — user action, unchanged.
-0g2. 📦 Superseded by F.115/F.116; archived 2026-09-27 (`docs/claude_md_archive/CLAUDE_archived_blocks.md`).
-0h. ~~CLAUDE.md over target~~ **DONE 2026-09-21** (2,005 → ~940 lines) and **2026-09-27** (1,097 → ~1,000;
-   three blocks moved) and **2026-09-28** (1,028 → 902; retired-stage gotchas moved). `CONTEXT.md` trimmed
-   326 → 248 the same day.
+Forward list only; history in `memory/SESLOG.md`. The 2026-10-06 list is archived verbatim (`docs/claude_md_archive/CLAUDE_archived_blocks.md`, 2026-10-21). **User has exams until ~2026-10-28; manual items wait until then.**
 
-📦 Superseded IMMEDIATE lists (2026-08-23 → 2026-09-09d): archived 2026-09-21.
+### 0. User actions (critical path)
+1. **CEA letter + R&D agreement** — draft in `kandy_pm25/docs/governance_drafts_2026-10-20.md`; disclose uses already made (β, daily cycle, interval). Blocks pushing and publication; CEA-dependent results are marked provisional.
+2. **AI-use statement** with a supervisor (same file); check Faculty policy.
+3. **Read the thesis end to end** (frozen 2026-10-21; rules in `CHANGELOG_thesis.md`). Submission ~November.
+4. **Push decision:** framework and webapp commits since 2026-10-20 are local only.
+5. **Paper 1:** read and lodge the station-count registration, then run the frozen pipeline (`ladder_v2_curve_confirm.py`); rewrite the paper from the reference draft. **Before submission:** cite and position EGU26-9786, name CEA in the data survey, add Nirmani 2025 and Attanayake 2025.
+6. **Peradeniya islandwide microsensor network** — request internally (only free route to a second Kandy site).
+7. **Labmate clean-machine rerun** of `THESIS_REPRODUCTION.md`; **Dr. Dehideniya report + meeting**; circulate the paper.
 
-### 1. Preprint / manuscript — critical path, ENTIRELY USER ACTION ★★★★★
-The 28 pp manuscript in `kandy_pm25/docs/paper/` is built and adversarially reviewed.
-**Phase 9, circulation to the four readers, is the user's step.** Then Zenodo DOI → submit.
-- **🆕 BEFORE SUBMISSION (mandatory):** (a) **cite and position EGU26-9786** (CICERO/HISP/MoH/Oslo — Sri Lanka 1 km *daily* PM2.5, 2020–2023); (b) **name CEA explicitly** in the public-data survey; (c) **🆕 add Nirmani 2025 and Attanayake 2025** — they now carry the only independent Kandy checks the paper has (F.65).
-- **Uncommitted:** `scripts/spatial_skill_law.py` has the Bogotá slug fix.
-- **Optional:** one genuine tropical **South/SE-Asian** analogue would dent the China-heavy critique more than Bogotá did.
-- **Audit boundary (not re-verified):** Kandy descriptive claims (0.4 M residents, ~500 m elevation) and the OSF prereg text itself.
+### 1. Model-side, open
+- Webapp: deploy the local text commit and re-export after push approval; pack builder fixed but not re-run.
+- Thesis B's pool section `ch09_what_next/05-s-improvements-temporal-model.md` still says the humidity rebuild is deferred (B frozen).
+- Optional / exploratory: precipitation test with IMERG incl. CNEMC, Premasiri pixel test, hourly-BLH sensitivity (F.121 audit); drop-one attribution of the rich rung's +13 % (`b379r`); GBD 2021 download only if a burden figure returns.
+- Paper 2 / engineering (low priority): forecast polish (per-lead skill, ECMWF open-data driver, Aurora), UI U3/U4, FNO WindNinja emulator.
 
-### 1b. Two papers, not one (2026-08-22 publication view)
-**(A)** the methods / value-of-information paper — 47 cities, budget ladder, three confounds caught by registered gates, two measured ceilings. **Needs no Sri Lankan data; strong and novel.**
-**(B)** the Kandy application — weaker alone, strong once A exists.
-The current manuscript sits between them and should be **split rather than defended**.
-
-### 2. Post-preprint engineering ★★☆☆☆ — the top three are CLOSED BY MEASUREMENT
-~~Anomaly-target GBMs~~ **DONE, NOT ADOPTED (F.16).** ~~Consolidation v3~~ **BUILT FIVE TIMES, ALL REJECTED (F.13/F.15/F.17/F.18)** — do not attempt a sixth reformulation. ~~f-partition~~ **RESOLVED BY PHYSICS (F.43), f ≈ 0.48.**
-4. **UI U3 remainder / U4** — date-time picker, timeline redesign, mobile sheet, chart kit, guided tour (`docs/webapp_ui_overhaul_plan_2026-07-21.md`).
-5. **FNO WindNinja emulator** — methods contribution; improves an *unscored* layer, so it cannot move a validated number.
-6. **Forecast polish (paper 2):** clean per-lead skill curve (needs the archived GEOS-CF forecast pull extended to Oct2022–Sep2024) · per-lead k(lead) instead of one 1.35 · score the forecast's **B component** against the logged NBRO regional stations · Aurora as a benchmarked alternative driver.
-
-### 2b. 🔬 WEAK-POINT REGISTER (opened 2026-08-06)
-| | item | status |
-|---|---|---|
-| ~~W1~~ | shipped interval never coverage-tested | **CLOSED** (F.25) width correct, centring by design |
-| ~~W2~~ | anchor pair hand-picked → flatters panel? | **CLOSED** (F.24) level conservative, seasonal +0.01 optimistic |
-| ~~W3~~ | 7-source data survey never re-verified | **CLOSED** — and found the NO₂ spatial network |
-| ~~W4~~ | `KOALA_ANCHOR` 4 s.f. unsupported | **CLOSED** — prose corrected in 5 places |
-| ~~W5~~ | FECT calibration itself unvalidated | **CLOSED / CORROBORATED 2026-08-22 (F.64)** — Akurana 17.8 vs a BAM-anchored ~18–19 |
-| 🟡 **W6** | **REOPENED then NARROWED 2026-08-22 (F.66 → F.71).** F.23 corroborated the vehicular **timing** (3.67× rush ratio) and said so; the **mass** share was never tested. Katugastota PMF gives traffic **7.6%** / biomass **14.1%**, but a 20-site study resolves it by geography: traffic **predominant in the urban core**, firewood **co-dominant there, dominant rurally**. **Never restate "~90% vehicular"**; defensible core `emix` is **`vehic ≈ 0.5–0.6`, `burn ≈ 0.3–0.4`**. | narrowed |
-| ~~W7~~ | ε-floor transferred from n=1 city | **CLOSED as a measured limitation** (F.30) — eps0 does NOT transfer; Kandy's value sits inside a pooled bracket, not contradicted but not determined |
-| ~~W8~~ | f a distrusted prior | **CLOSED** (F.21/F.22, then F.43) |
-| 🔴 **W11** | **NEW 2026-08-22 (F.65)** — three of four independent Kandy point records sit **below** the model (LCS, all carrying a downward calibration), one matches (undocumented instrument). A **level** discrepancy on the axis called strong. **Report as open; do not resolve by picking the agreeing record.** | OPEN |
-| ~~W10~~ | e(t) evening lobe misplaced | **CLOSED** (F.29) — fitted; prior's evening/morning ratio 0.97 REFUTED (measured 2.14) |
-Also standing, by design not oversight: `A_transport` entirely unscored · panel selected by similarity not data quality · panel does not bracket Kandy · **`Bud4` is a declared design assumption, not a validated rung (F.60/F.61)**.
-
-### 3. 🎯 THE ONE THING THAT UNBLOCKS EVERYTHING — a local measurement
-Routes, **re-ordered 2026-08-22 by measured value**:
-- **⚫ Torrington Park BAM-1020, Kandy (F.65) — DEFUNCT (user, 2026-08-22).** It anchored two published Kandy records but no longer operates. **Do not re-propose it.**
-- 🔴 **RE-RANKED 2026-09-28 (F.117).** The F.92/F.96 ordering ("local stations 4.2× the background in Kandy's band"; "GHAP deflates a local station by half") is **RETIRED** (one split, one seed; F.115/F.116). Confirmed on 72 mainly temperate cities: first two stations **+8.5 %**, a same-network background **+41.1 %**, and the background ranks higher (exceedances +59.3). Latitude dependence **undetectable**, so for Kandy's band the two stay **complementary, not ranked**.
-- **NBRO regional background** — still worth having (no free substitute; F.63 ruled out Colombo at r 0.60 vs a 0.92 benchmark), and the channel demonstrably works since it supplied the F.65 series. Second priority for Kandy, not first.
-- **CEA Kandy AQMS** — granted in principle 2026-08-12, hourly 2019→2026-05 incl. full met; blocked on a letter + R&D agreement. Gap 2021-07→2022-10.
-- **⚠ CEA passive NO₂ — DEMOTED.** It will **not** fix `P_local`: the spatial ceiling is measured and information-limited (F.56/F.61). Its value is the `f` partition and local activity tracing only.
-- **Mobile campaign** — 4–8 drive days per segment (~34 calendar days full-domain) and it **still needs one fixed reference to anchor to**.
-
-### 3b. Parked by dependency
-- **SIATA portal registration** (user email) for Medellín ground data past Sep-2024.
-- ~~Medellín health panel~~ — **DROPPED** 2026-07-25 (user: Kandy only).
+### 2. Continuation programme (needs data or money)
+Full CEA record under agreement with a full held-out year · 3–5 sensors collocated with CEA for 30 days (EPA minimum) then spread across the basin — the only test of the map · one rural/upwind background site · local quote in rupees (import duty is the largest unknown). Proposal `kandy_pm25/docs/continuation_research_proposal_2026-10.md`.
 
 ### 4. Closed — do NOT re-litigate (each has a recorded reason)
 Spatial-skill ceiling is **information-limited**, now established **six** independent ways:
