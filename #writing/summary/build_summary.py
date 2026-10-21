@@ -27,7 +27,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SRC = HERE / "summary.md"
 RESOLVED = HERE / "_summary_resolved.md"
-REPO = Path("D:/ProjectCD/kandy_pm25")
+REPO = (Path(__file__).resolve().parents[2]) / "kandy_pm25"
 CLAIMS = REPO / "data" / "processed" / "modular" / "claims.json"
 BUILD_CLAIMS = REPO / "scripts" / "build_claims.py"
 VENV_PY = REPO / ".venv" / "Scripts" / "python.exe"

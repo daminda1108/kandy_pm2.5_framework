@@ -16,9 +16,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-P1 = Path("D:/ProjectCD/papers/paper1_information_budget/figures")
+P1 = (Path(__file__).resolve().parents[2]) / "papers/paper1_information_budget/figures"
 OUT = ROOT / "thesis" / "figures"
-PY = Path("D:/ProjectCD/kandy_pm25/.venv/Scripts/python.exe")
+PY = (Path(__file__).resolve().parents[2]) / "kandy_pm25/.venv/Scripts/python.exe"
 
 # Paper 1 stem -> thesis stem
 MAP = {

@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "build"))
 from visuals import VISUALS  # noqa: E402
 
-CLAIMS = json.load(open(Path("D:/ProjectCD/kandy_pm25/data/processed/modular/claims.json"), encoding="utf-8"))["claims"]
+CLAIMS = json.load(open((Path(__file__).resolve().parents[2]) / "kandy_pm25/data/processed/modular/claims.json", encoding="utf-8"))["claims"]
 TABLES = ROOT / "thesis" / "tables"
 LABELS = set()
 for p in list((ROOT / "pool").rglob("*.md")) + list((ROOT / "theses").rglob("*.md")):

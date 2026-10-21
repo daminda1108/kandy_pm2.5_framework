@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pandas as pd
 
-REPO = Path(r"D:\ProjectCD\kandy_pm25")
+REPO = (Path(__file__).resolve().parents[2]) / "kandy_pm25"
 MOD = REPO / "data" / "processed" / "modular"
 DEC = REPO / "data" / "processed" / "decomp"
 OUT = Path(__file__).resolve().parents[1] / "thesis" / "tables"

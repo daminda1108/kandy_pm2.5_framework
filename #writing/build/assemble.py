@@ -62,11 +62,11 @@ FIGURES = ROOT / "thesis" / "figures"
 
 # Where a figure may live, in priority order. Resolved from the SOURCE directories, never from a
 # copy, so a regenerated figure reaches the document without anyone remembering to copy it.
-_ANALYSIS = Path("D:/ProjectCD/kandy_pm25/results/figures")
+_ANALYSIS = (Path(__file__).resolve().parents[2]) / "kandy_pm25/results/figures"
 SEARCH = [DIAGRAMS, FIGURES, _ANALYSIS / "paper2026", _ANALYSIS / "paper_figures_v2",
           _ANALYSIS / "kandy_decomp"]
 
-REPO = Path(r"D:\ProjectCD\kandy_pm25")
+REPO = (Path(__file__).resolve().parents[2]) / "kandy_pm25"
 CLAIMS = REPO / "data" / "processed" / "modular" / "claims.json"
 BUILD_CLAIMS = REPO / "scripts" / "build_claims.py"
 VENV_PY = REPO / ".venv" / "Scripts" / "python.exe"

@@ -22,7 +22,7 @@ from matplotlib.patches import FancyArrowPatch, Rectangle
 
 from thesisviz import C, DIAGRAMS, save_fig, style
 
-REPO = Path(r"D:\ProjectCD\kandy_pm25")
+REPO = (Path(__file__).resolve().parents[2]) / "kandy_pm25"
 DEM = REPO / "data" / "processed" / "pinn_inputs" / "kandy_elev_grid_100m.npz"
 DEM_UTM = REPO / "data" / "processed" / "pinn_inputs" / "kandy_dem_utm44n_90m_wide.tif"
 OSM = REPO / "data" / "processed" / "decomp" / "osm_kandy"

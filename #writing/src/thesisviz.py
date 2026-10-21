@@ -107,7 +107,7 @@ def save_fig(fig, name: str, folder: Path = FIGURES) -> Path:
     # Print at the text-column width with lettering of at least 8 pt (2026-09-19). The same rule
     # the analysis figures use: kandy_pm25/scripts/printfit.py.
     import sys as _sys
-    _scripts = r"D:\ProjectCD\kandy_pm25\scripts"
+    _scripts = str(Path(__file__).resolve().parents[2] / "kandy_pm25" / "scripts")
     if _scripts not in _sys.path:
         _sys.path.insert(0, _scripts)
     from printfit import fit_print

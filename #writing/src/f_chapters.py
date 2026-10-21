@@ -23,7 +23,7 @@ import matplotlib.pyplot as plt
 
 from thesisviz import C, FIGURES, ne_geoms, natural_earth, save_fig, style
 
-REPO = Path(r"D:\ProjectCD\kandy_pm25")
+REPO = (Path(__file__).resolve().parents[2]) / "kandy_pm25"
 MOD = REPO / "data" / "processed" / "modular"
 DEC = REPO / "data" / "processed" / "decomp"
 LOCS = REPO / "data" / "external" / "openaq" / "discovery" / "global_locations.csv"
