@@ -704,7 +704,7 @@ def t3_cea():
            "satellite level (bias, per cent)", "re-anchored, delivered (bias, per cent)"], rows,
           note="Observed: the national regulatory authority's automated station [@CEA2026AirShare]; means over the "
                "days the station reported, not calendar years; the station did not operate from mid-2021 to late "
-               "2022. Model: the field at the cell containing the station. The re-anchoring factor was fitted on "
+               "2022. Provisional until the authority's agreement for academic use is concluded. Model: the field at the cell containing the station. The re-anchoring factor was fitted on "
                "the calibration window only; the year rows for 2019 to 2021 are therefore not a test.")
 
 
@@ -722,7 +722,8 @@ def t3_baselines():
           note="Held-out days October 2022 to August 2023. Every estimate takes its level from the station's record "
                "of January 2019 to June 2021 only. A positive advantage means the field's squared daily error is "
                "smaller; intervals from a moving-block bootstrap over weeks. The comparison and its decision rule "
-               "were written down before it was run.")
+               "were written down before it was run. Provisional until the authority's agreement for academic use is "
+               "concluded.")
 
 
 def t2_independence():

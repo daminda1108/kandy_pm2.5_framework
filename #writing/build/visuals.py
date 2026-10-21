@@ -201,10 +201,11 @@ VISUALS: dict[str, tuple[str, str]] = {
         "observed swing, so agreement here measures the calibration rather than skill."),
     "uncertainty": (
         "F11_uncertainty",
-        "Interval calibration at the two Kandy sensors. Coverage falls below nominal, but the "
-        "misses are almost all on one side, which is a centring problem and not a width "
-        "problem. Removing each sensor's own median offset restores coverage, which is the "
-        "diagnosis an explicit observation operator makes available."),
+        "Interval calibration at the two Kandy low-cost sensors, which also trained the anchor, so "
+        "this is an in-sample check. The misses lean to one side, and removing each sensor's own "
+        "median offset raises coverage. At the regulatory station, which the anchor was not trained "
+        "on, the interval as first delivered was too narrow on both sides and was widened; that "
+        "check is reported in the text."),
     "chemistry": (
         "F6_chemistry",
         "A chemical check on the decomposition's load-bearing assumption, using back-trajectory "
@@ -312,14 +313,16 @@ VISUALS: dict[str, tuple[str, str]] = {
         "{{claim:exposure.year}}. (b) The local increment, the part of the concentration above "
         "the regional background, which carries all of the spatial structure. (c) The annual "
         "basin mean split into background and increment for each anchored year, with the local "
-        "share printed above each bar. Thin lines are elevation contours."),
+        "share printed above each bar. "
+        "The spatial pattern within the domain is an assumed prior, an emission surface shaped by terrain confinement, and has not been tested against measurements; only the basin mean is constrained by data. Thin lines are elevation contours."),
     "spatiotemporal": (
         "F_spatiotemporal",
         "The field averaged by season (upper row) and by time of day (lower row), with the "
         "basin mean printed in the corner of each panel. The north-east monsoon months carry "
         "the highest concentrations and the south-west monsoon the lowest; within the day the "
-        "morning and evening traffic peaks stand above a midday trough that is lower than the "
-        "night. Thin lines are elevation contours."),
+        "morning and evening traffic peaks stand above a midday dip, and the deep night is the "
+        "lowest part of the day, as at the regulatory station to which the daily cycle was refitted. "
+        "The spatial pattern within the domain is an assumed prior, an emission surface shaped by terrain confinement, and has not been tested against measurements; only the basin mean is constrained by data. Thin lines are elevation contours."),
     "episode": (
         "F_episode",
         "The December 2022 episode, inferred by the model as regional. (a) The field at the hour of the highest "
@@ -327,7 +330,8 @@ VISUALS: dict[str, tuple[str, str]] = {
         "{{claim:kandy.episode_mean}} micrograms per cubic metre with a peak of "
         "{{claim:kandy.episode_peak}}. The dashed and dotted lines are the World Health "
         "Organization 24-hour interim targets 1 and 2; they are daily values drawn against an "
-        "hourly trace for scale, not an hourly standard."),
+        "hourly trace for scale, not an hourly standard. "
+        "The spatial pattern within the domain is an assumed prior, an emission surface shaped by terrain confinement, and has not been tested against measurements; only the basin mean is constrained by data."),
     # 2026-10-07: replacements for the ladder-v1 figures (src/f_paper1.py copies the Paper 1 builds).
     "confirmation": (
         "FA_confirmation",

@@ -6,7 +6,9 @@ access was granted in principle, subject to an agreement that had not been concl
 of writing ({{ref:s-data-requested-but-obtained}}). The authority's public platform, however, serves
 the station's daily and hourly means for the whole period, and the comparison below uses those
 public values [@CEA2026AirShare]; any underlying record released under the formal agreement may
-differ from them. The station's record from January 2019 to June 2021 is used to set the field's
+differ from them. Every result in this thesis that rests on the station's record, including the
+level of the delivered field, its daily cycle and the width of its interval, is therefore
+provisional until the agreement is concluded. The station's record from January 2019 to June 2021 is used to set the field's
 level, below; only its later record is independent of the model. It is the only record at Kandy from
 a regulatory instrument, although the platform does not state the measurement method. The station reported PM2.5 on {{claim:cea.days}} days between 2019 and 2023. It did not
 operate from mid-2021 to late 2022, so 2021 and 2022 are represented by a few months each. The

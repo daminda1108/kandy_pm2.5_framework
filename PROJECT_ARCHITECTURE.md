@@ -125,7 +125,8 @@ Code: `src/stage1_satml/decomp/build_additive_background.py`,
   `scripts/build_xichang_traffic_emission.py` (multi-city), `src/stage1_satml/decomp/
   build_traffic_emission.py` (Kandy).
 - `M` — terrain confinement `1 + κ·w(BLH)·c(x,y)` (relief-based confinement index c, BLH-
-  modulated). κ bounded prior (unidentified). Code: `build_m_confinement.py`,
+  modulated). κ bounded prior (unidentified; κ ∈ [0, 0.45] moves no CEA metric, F.142 —
+  `scripts/exp_kappa_controlled.py` rebuilds the field per κ in a sandbox). Code: `build_m_confinement.py`,
   `build_xichang_core_terrain.py`.
 - `A_transport` — advection/dispersion along **WindNinja** mass-consistent diagnostic winds
   (channelling, blocking, day/night up-valley/drainage reversal). Enters the 4factor scenario;

@@ -108,8 +108,8 @@ Skip if first message is a quick question (<10 words) or `/session-start`.
   claims `kap.*`/`rhx.*` (2,828). Thesis B's pool `05-s-improvements-temporal-model.md` still says 'deferred' (B frozen).
 - 🔴 **2026-10-11 (F.130): CEA Kandy AAQMS via `aq.cea.lk` public endpoint** (`pull_cea_kandy_aqms.py`; 858 days,
   21,525 h, 2019–2023). Delivered field at the station: daily r **0.60**, within-month **0.72**, level **+24 %**;
-  diurnal timing + morning peak match, **night/midday 0.71 obs vs 1.17 model**. Attanayake site recomputed **+11 %** (was
-  +28). **Records no longer bracket the field: level probably high.** Thesis §3.2.3 `cea_reference.md`, Table `T3_cea`,
+  diurnal timing + morning peak match, **night/midday 0.71 obs vs 1.17 model**. Attanayake site recomputed **+11 %** at the satellite level (was
+  +28); **−11 % after the F.132 re-anchoring** (claim `attan.diff_pct`). **Records no longer bracket the field: level probably high.** Thesis §3.2.3 `cea_reference.md`, Table `T3_cea`,
   T3_2 renamed "External point records…" with an evidential-status column; abstract/conclusions/discussion/summary
   revised. Hourly stamps are UTC (gotcha #106). Field NOT recalibrated to CEA (kept as a check).
 - 🟢 **F.137 (2026-10-12, tag r18): DAILY CYCLE REFITTED TO CEA + INTERVAL WIDENED ×1.55** (both fitted 2019→mid-2021,
