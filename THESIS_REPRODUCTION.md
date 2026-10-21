@@ -16,6 +16,20 @@ from the scored files; the build refuses to produce a document when a stored val
 inputs. **The pipeline is designed to be reproducible; independent reproduction by a third party has not yet been
 carried out.**
 
+## Clean-clone rehearsal by the author (2026-10-21)
+
+A fresh clone of the repository at commit `c76905d` (after the thesis freeze, the corrections of the meaning audit and the portability fixes below), into an empty folder. It is a rehearsal for an independent rerun, **not** an independent reproduction.
+
+| stage | what was run | result |
+|---|---|---|
+| 1. tests on the tracked files only | `pytest scripts/tests` in the clone | **116 passed, 7 skipped, 0 failed**. All 7 skips are tests that need non-redistributed files (the delivered field ×5, the ladder frame, the derived partition files); with them present, as in the author's tree, **123 pass**. |
+| 2. claim regeneration from the clone's code | `build_claims.py --check`, with the clone's `data/` and `results/` pointed at the author's scored artefacts (read-only) | **all 2,828 claims reproduce exactly**; `claims.json` unchanged byte for byte. |
+| 3. figures and thesis from the clone | the five `#writing/src` figure builders, then `build_docx.py --thesis a --no-word` and `build_summary.py` | the assembled thesis is **identical** to the author's build once absolute image paths are normalised (0 differing lines); summary 2 pages. |
+
+Defects the rehearsal found and fixed (commits `3a0dd35`, `c76905d`): the thesis build chain hard-coded `D:\ProjectCD` in nine files (now derived from each file's location); `build/reference.docx` is generated but untracked and the build never made it (the build now regenerates it when missing or older than `make_reference_docx.py`); three files called a hard-wired project venv (they now fall back to the running interpreter); and the command sequence below omitted the figure builders. **Not re-verified on 2026-10-21:** installing `requirements-lock.txt` into a fresh environment (the network was too slow to fetch about 340 package indexes); the 2026-10-11 rerun below did install it.
+
+Analysis scripts outside the thesis build still carry absolute paths to the author's folders, by design or as legacy: `webapp_export.py` and `kandy_live_pack_build.py` write into the sibling web-app repositories; `build_xichang_windninja.py` uses the local WindNinja install; `src/pvaf/*` and `scripts/spatial_curve_feasibility/*` are retired. None of them is needed to rebuild the thesis from the scored artefacts.
+
 ## Clean-environment rerun by the author (2026-10-11)
 
 **State at `thesis-a-2026-10-18-r20`** (author's working environment, same lock file): `pytest scripts/tests` **123 passed**, 0 skipped; `build_claims.py --check` **2,748 claims reproduce exactly**, of which the thesis cites **790**, none missing from the registry (`VERIFICATION_thesis_a.md`). The Kandy chain was rebuilt end to end in the standalone release repository (`kandy_pm25_model`, `scripts/regenerate_all.py --from-anchor`), which reproduces this repository's delivered field exactly (largest difference 0.0, 2019–2023); that is a second code path by the same author, not an independent reproduction. The same test suite runs on GitHub Actions (`.github/workflows/tests.yml`, Windows); it passed on every release commit since `0767997`; the passing runs for the two most recent releases are [r12, `ff5d2c3`](https://github.com/daminda1108/kandy_pm2.5_framework/actions/runs/38146908550) and [r11, `f75233e`](https://github.com/daminda1108/kandy_pm2.5_framework/actions/runs/38141445248), and the run for this tag appears on the repository's Actions page under its commit.
@@ -48,6 +62,11 @@ From the repository root, after the inputs below are in place:
 cd kandy_pm25
 python scripts/build_claims.py                      # regenerate every claim from the scored files
 cd "../#writing"
+python src/f_chapters.py                            # thesis figures (figures and diagrams are generated, not tracked)
+python src/d_schematics.py
+python src/d_flowcharts.py                          # needs Graphviz (dot) on PATH
+python src/d05_validation_protocol.py
+python src/f_paper1.py
 python build/build_docx.py --thesis a               # tables -> lint -> assemble (claims gate) -> pandoc -> Word
 python summary/build_summary.py                     # the three-page summary
 python build/verify_report.py --thesis a            # VERIFICATION_thesis_a.md
@@ -63,7 +82,11 @@ The ones behind the main results:
 | information ladder (registered) | `scripts/ladder_v2_confirm.py --score`, `scripts/ladder_v2_rich.py`, `scripts/ladder_v2_learners.py`, `scripts/ladder_v2_fullnet.py` |
 | like-for-like and station-count re-analyses (post hoc) | `scripts/ladder_v2_review.py`, `scripts/ladder_v2_review_k.py` |
 | deployed model on the ladder (exploratory) | `scripts/pull_kandy_model_priors.py`, `scripts/ladder_v2_kandy_model.py` (spec `kandy_pm25/docs/kandy_model_rung_spec_2026-10-10.md`) |
-| humidity scenario | `scripts/kandy_rh_sensitivity.py`, `scripts/kandy_rh_scenario.py` |
+| humidity correction, controlled rebuild (F.143; replaces the earlier rescaling scenario) | `scripts/exp_rh_label_controlled.py` (spec `kandy_pm25/docs/spec_controlled_rh_kappa_2026-10-20.md`); label check `scripts/kandy_rh_sensitivity.py` |
+| confinement strength, controlled experiment (F.142) | `scripts/exp_kappa_controlled.py` |
+| field against no-model baselines at the regulatory station (F.139) | `scripts/kandy_cea_baseline_tournament.py` (spec `kandy_pm25/docs/spec_cea_baseline_tournament_2026-10-20.md`) |
+| interval by pollution level; uniform-field check (F.140) | `scripts/kandy_cea_interval_by_level.py`, `scripts/kandy_cea_uniform_field.py` |
+| chemical bound on the locally emitted primary share | `scripts/species_partition_kandy.py` (reads the current local fraction from `claims.json`) |
 | local-fraction sensitivity | `scripts/kandy_f_sensitivity.py` |
 | Kandy daily record (digitised) and its comparison | `scripts/digitize_nirmani_kandy.py`, `scripts/kandy_nbro_daily_check.py` |
 | leave-one-sensor-out; level range | `scripts/kandy_loso_test.py`, `scripts/kandy_level_range.py` |
@@ -99,7 +122,7 @@ version.
 | Analogue-city stations | OpenAQ, CNEMC, SIATA (Medellín) | public | 2026-03 to 2026-09 | ten-city validation |
 | Independent Kandy records | published values (Nirmani et al. 2025; Attanayake et al. 2025; Dhammapala et al. 2022) | published | n/a | level checks |
 | NBRO Kandy daily PM2.5, 2021–22 | digitised from Nirmani et al. (2025), CLEAN Soil Air Water, Fig. 3 (place the paper PDF under `references/papers/`) | published figure | 2026-10-11 | daily check at Kandy |
-| Regulatory Kandy monitor | Central Environmental Authority | **restricted**: signed agreement; not used | n/a | not used in this thesis |
+| Regulatory Kandy monitor, daily and hourly PM2.5 2019–2026 | Central Environmental Authority, public AirShare platform (`aq.cea.lk`); manual-upload sets stamped in UTC, live feed in local time | public platform; formal academic-use agreement **pending** (results that depend on it are provisional) | 2026-10-11 | level factor and daily cycle (fitted on 2019 to mid-2021), interval width, held-out checks, baseline comparison |
 
 An authorised reader with PurpleAir access can regenerate the Kandy chain; every cross-city result needs only the
 public inputs above.

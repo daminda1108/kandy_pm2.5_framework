@@ -106,6 +106,10 @@ Skip if first message is a quick question (<10 words) or `/session-start`.
   1.05–1.25 (prior-dependent); F.143 hourly-RH label rebuilt from the chain head is WORSE at CEA (paired +10.8
   [+6.8, +15.1]) → constant RH kept, f would be 0.540. §3.2.8 rewritten (old F.126 scenario retired), Table 3.8,
   claims `kap.*`/`rhx.*` (2,828). Thesis B's pool `05-s-improvements-temporal-model.md` still says 'deferred' (B frozen).
+  **2026-10-21:** meaning audit (36 findings) → 12 errors fixed (incl. chem bound 11.3–50.5 % from f 0.505, F.98
+  addendum); viva pack; Paper 1 pre-lodging audit (parity 7.1e-15; predictors 5/111 — night pulls STOPPED: fibre quota
+  gone, slow line until next month); clean-clone rehearsal (116 pass/7 skip, 2,828 claims, thesis identical) + build made
+  portable. Docs `kandy_pm25/docs/{thesis_meaning_audit,viva_pack,paper1_prelodging_audit}_2026-10.md`.
 - 🔴 **2026-10-11 (F.130): CEA Kandy AAQMS via `aq.cea.lk` public endpoint** (`pull_cea_kandy_aqms.py`; 858 days,
   21,525 h, 2019–2023). Delivered field at the station: daily r **0.60**, within-month **0.72**, level **+24 %**;
   diurnal timing + morning peak match, **night/midday 0.71 obs vs 1.17 model**. Attanayake site recomputed **+11 %** at the satellite level (was
