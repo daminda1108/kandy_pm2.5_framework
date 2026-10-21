@@ -26,7 +26,8 @@ ROOT = Path(__file__).resolve().parents[1]
 LIB = ROOT / "references" / "library"
 OLD = ROOT / "references" / "papers"
 BIBS = {"thesis": ROOT / "kandy_pm25" / "docs" / "paper" / "references.bib",
-        "paper1": ROOT / "papers" / "paper1_information_budget" / "references" / "references.bib"}
+        "paper1": ROOT / "papers" / "paper1_information_budget" / "references" / "references.bib",
+        "theory": ROOT / "references" / "theory_guide.bib"}
 UA = {"User-Agent": "kandy-pm25-reference-library/1.0 (academic research; open-access only)"}
 MATCHED: set[str] = set()
 DOI_RE = re.compile(r"10\.\d{4,9}/[^\s\"<>{}]+", re.I)
