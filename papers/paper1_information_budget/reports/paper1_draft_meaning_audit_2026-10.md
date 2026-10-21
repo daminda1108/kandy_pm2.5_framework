@@ -70,8 +70,7 @@ Evidence: F.124 data-QA (2026-10-07) found both problems. The confirmation conta
 CNEMC-alone H4 at +63.9. §2.11 lists "Two data defects" and leaves this one out. A referee will ask whether H1–H5,
 the k-curve and Fig. S1 were rerun on cleaned data.
 Replacement: add the defect to §2.11 and §4.4. Either report the registered endpoints rerun with `--clean` as an
-exploratory sensitivity, or say plainly that they were not rerun. **[file-check pending:** whether
-`review_k_full_summary.json` used `--clean`.**]**
+exploratory sensitivity, or say plainly that they were not rerun. **[file-checked 2026-10-21:** `--clean` exists only in `ladder_v2_review.py`; `ladder_v2_review_k.py` (the k-curve) and the registered scoring have no clean path, so the curve, H1–H5 and Fig. S1 were **not** rerun on cleaned CNEMC data. The draft must say so.**]**
 
 **7. The registration counts disagree with the generated register.**
 §2.10.1, S1 and the evidence map say "105 predictions … 66 held, 23 refuted, 6 not tested, 10 two-sided".
@@ -110,7 +109,7 @@ Evidence: −0.22 [−0.45, +0.02] is a *difference of advantages*: tropical kri
 not say the raster beats kriging in the tropics. §3.6.3 states that station estimators beat the raster at k = 3 in
 all 7 scorable tropical cities. F.124(2c) uses the same loose wording.
 Replacement: "kriging's advantage over the raster is smaller in the tropics by 0.22 [−0.45, +0.02]; not resolved."
-**[file-check pending:** `spatial_curve_full/analysis/reanalysis.json`, per-city tropical values.**]**
+**[file-checked 2026-10-21:** `reanalysis.json` S6 k = 3: `dz_kriging_minus_raster_diff` −0.220 [−0.446, +0.019], n 7 vs 21 — confirms it is a difference of advantages. **But** `reanalysis_city.csv` (d = z(E3) − z(E1), kriging − raster) at k = 3 is negative in **6 of the 7** tropical/deep-tropical cities (clusters 23, 48, 66, 100, 107, 123; positive only in cluster 5). §3.6.3's "station estimators beat the raster at k = 3 in all 7 scorable tropical cities" is therefore wrong for kriging; check which estimator §3.6.3 means before keeping it.**]**
 
 **12. Table 3.4 ("pooled comparisons point the wrong way") overstates its own content.**
 "Four times … pointed in opposite directions."
@@ -151,12 +150,12 @@ Replacement: "the reach is below the first distance bin (1 km), an upper bound o
 - City-days: 30,327 in §2.1.1, but 28,930 in §2.5.2.
 - §2.5.3 says "47 scored cities form 28 clusters", while ladder results cover 46.
 
-**[file-check pending:** `fullnet_discovery_original_summary.json`, `ladder_v2.load`.**]**
+**[file-checked 2026-10-21:** 22.4 % is `fullnet_discovery_original_summary.json` (reconstruction first2 median 22.43, the full-network code path on the original mirror); 21.8 % is the registered discovery summary `maiac_s21_b5_crossfit_c18_grid_dv2` (21.81). Both legitimate, different paths: §3.1.7 must name its source. Scored results are **46 cities in 27 clusters** (config `scored` 47; one dropped by the stream filter), so §2.5.3's "47 … 28 clusters" is wrong. The city-day counts (30,327 vs 28,930) were not traced — still pending.**]**
 
 **19. The discovery H1 interval may contain band medians, not interval limits.**
 Table 3.1 gives discovery H1 as +21.8 [**10.5, 52.9**]. §3.2.3 and §4.1 give the band medians as 52.9 % (deep tropics)
 and "10.5 to 18.1 %" (other bands). Two coincidences at once are unlikely.
-**[file-check pending:** `maiac_s21_b5_crossfit_c18_grid_dv2_summary.json`.**]**
+**[file-checked 2026-10-21: no error.** The pooled cluster-bootstrap interval is [10.48, 52.85] and the deep-tropical median is 52.85: a percentile of bootstrap medians lands on an individual city's value, so the coincidence is real. Keep the interval; a footnote saying so would pre-empt the referee.**]**
 
 **20. X10 is described differently from its rule.**
 §3.6.2: "TabPFN given coordinates was worse, not better, than without them (X10)". S2 quotes the rule as "E9 beats E8"
@@ -166,7 +165,7 @@ Replacement: check `rqn4y`/`26hp8` and use the registered meaning.
 **21. The narrowing quoted in §3.1.5 does not match a reader's arithmetic.**
 §3.1.5: "Its lead narrowed by 2.8 and 6.4 points". From Table 3.2, a reader computes 24.6 − 21.7 = 2.9 and
 59.3 − 45.4 = 13.9. The values in the text are presumably paired.
-Replacement: say "paired change …" explicitly. **[file-check pending:** `rich_baseline_results_2026-09-28.md`.**]**
+Replacement: say "paired change …" explicitly. **[file-checked 2026-10-21:** the results file gives paired changes H4 −2.83 [−6.34, +3.92] and H5 −6.43 [−13.05, +3.92] (rich − base), both intervals including 0; the draft should say "paired change, interval including zero".**]**
 
 **22. The recalibration rung is described wrongly.**
 §3.3: "carries no daily information at all … it cannot tell one day from the next".
