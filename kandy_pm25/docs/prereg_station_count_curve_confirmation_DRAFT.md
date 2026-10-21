@@ -34,7 +34,7 @@ directional predictions (M1, M2), so that it too is confirmed or refuted on fres
 - **Per-hypothesis eligibility** follows from the estimator (section 4): a city with n stations holds out
   max(3, ⌊n/3⌋) and keeps two pool stations as the fitting target, so k input stations need
   n − max(3, ⌊n/3⌋) ≥ k + 2. H1, H2, H4 and M1–M2 use cities with **n ≥ 7** (k ≤ 2); H3 uses cities with
-  **n ≥ 10** (k = 5). k = 8 is not tested: only 7 fresh reference-grade cities reach it.
+  **n ≥ 10** (k = 5). k = 8 is not tested: only 5 cities of the frozen panel reach it (7 in the census).
 - **Members (frozen 2026-10-15, `scripts/paper1_curve_panel.py`, metadata only):** OpenAQ locations within 25 km of
   the candidate centre active ≥ 365 days in 2024-09-01 → 2026-08-31 (monitors only for the primary panel; all
   locations for the mixed panel), **at most 40 per city ranked by record span** (the full-network rule the 86-city
@@ -89,12 +89,14 @@ being dropped when it cannot reach k = 8:
 
 ## 5. Endpoints and decision rules (reconstruction arm, RMSE; one-sided, Holm over H1–H4 at α = 0.05)
 
+A hypothesis is supported when its **Holm-adjusted one-sided p ≤ 0.05**, where p is the share of the 4,000 cluster-bootstrap medians on the wrong side of zero (§4). The 95 % intervals reported beside each result are the unadjusted cluster percentiles, given for description.
+
 | id | hypothesis | per-city statistic (paired) | supported if | discovery value (exploratory, 86 cities) |
 |---|---|---|---|---|
-| **H1** | the first same-day station reduces daily RMSE | day1 | Holm-adjusted lower bound > 0 | +42.1 [31.8, 54.9] |
-| **H2** | a second same-day station adds more | day2 − day1 | Holm-adjusted lower bound > 0 | +4.48 [2.55, 5.91] |
-| **H3** | stations three to five each remove a point of error at least six times more expensively than the first | (day5 − day2) − 0.5·day1 | Holm-adjusted upper bound < 0 | −14.9 (one-sided upper −10.5) |
-| **H4** | reading two stations on the day beats using them only to recalibrate | day2 − cal2 | Holm-adjusted lower bound > 0 | +20.5 [15.3, 37.5] |
+| **H1** | the first same-day station reduces daily RMSE | day1 | Holm-adjusted one-sided p ≤ 0.05, direction > 0 | +42.1 [31.8, 54.9] |
+| **H2** | a second same-day station adds more | day2 − day1 | Holm-adjusted one-sided p ≤ 0.05, direction > 0 | +4.48 [2.55, 5.91] |
+| **H3** | stations three to five each remove a point of error at least six times more expensively than the first | (day5 − day2) − 0.5·day1 | Holm-adjusted one-sided p ≤ 0.05, direction < 0 | −14.9 [−21.9, −8.1] |
+| **H4** | reading two stations on the day beats using them only to recalibrate | day2 − cal2 | Holm-adjusted one-sided p ≤ 0.05, direction > 0 | +20.5 [15.1, 34.6] |
 
 **Margin r = 0.5, a cost statement chosen by power, declared here.** Three further stations that together add
 less than half the first station's gain cost, each, more than (5 − 2)/0.5 = **6 times** as much per point removed
@@ -108,7 +110,7 @@ as the first. The margin was chosen before any fresh data as the strongest cost 
 
 | id | prediction | statistic | supported if | discovery value |
 |---|---|---|---|---|
-| **M1** | the first-station gain is governed by residual coherence: cities rank by the oracle prediction 100·[1 − (1 − cal1/100)·√(1 − ρ₁²)], ρ₁ = correlation of the input station's and the held-out mean's Bud0 residuals | Spearman (day1, prediction) across cities | cluster lower bound > 0.5 | 0.90 [0.84, 0.93] |
+| **M1** | the first-station gain is governed by residual coherence: cities rank by the oracle prediction 100·[1 − (1 − cal1/100)·√(1 − ρ₁²)], ρ₁ = correlation of the input station's and the held-out mean's Bud0 residuals | Spearman (day1, prediction) across cities | cluster lower bound > 0.5 | 0.90 [0.83, 0.93] |
 | **M2** | the gain is city-wide, not a nearby-station effect | Spearman (day1, log median distance from held-out stations to the input station) | cluster interval inside [−0.3, +0.3] | 0.00 [−0.24, +0.22] |
 
 **Reported, not tested:** the full k = 1…8 curve with intervals; a saturating fit as a description only; a
@@ -118,22 +120,21 @@ its detection limit; the A1-only sensitivity; the exceedance and tail losses.
 
 **Secondary test (registered, outside the Holm family): mixed-grade networks.** The same estimator on the
 same fresh cities with every OpenAQ location counted (low-cost sensors included): **H3-mixed**,
-(day5 − day2) − 0.3·day1 < 0 per city (stations 3–5 each ≥ 10× the first's cost per point), supported if the
-cluster upper bound < 0. Power 0.96 at no shrinkage, 0.86 at 25 % (`paper1_wp2_power.py`, mixed pool, ~102
+(day5 − day2) − 0.3·day1 < 0 per city (stations 3–5 each ≥ 10× the first's cost per point), judged on the mixed panel by the rule of section 5 applied to that panel alone (Holm over its own H1–H4, one-sided p ≤ 0.05); it is outside the primary Holm family. Power 0.96 at no shrinkage, 0.86 at 25 % (`paper1_wp2_power.py`, mixed pool, ~102
 cities in 28 clusters). H1–H4 and the k = 1…8 curve are also reported on this panel. A primary/secondary
 disagreement is reported as a property of station grade.
 
 ## 6. Prospective-time arm (included; secondary, reported separately)
 
 Included by the author's decision (2026-10-15). Score the 86 discovery cities and the fresh panel on PM2.5 from
-**after the lodging date** (2026-11-01 → 2027-04-30). Every coefficient and weight (Bud0, the per-city cal_k /
+**after the lodging date**: six months from the first day of the month after lodging (with lodging after the predictor freeze, expected 2026-12-01 → 2027-05-31; the dates are fixed in `REGISTERED.json` at lodging). Every coefficient and weight (Bud0, the per-city cal_k /
 day_k fits, the cross-fitted shrinkage weights) is fitted on data up to the lodging date and frozen; only the
 scoring days lie after it. Those data do not exist at lodging, so blinding is guaranteed rather than argued.
-It tests the curve's stability in time, not its transfer to new cities.
+It tests the curve's stability in time, not its transfer to new cities. The prospective scoring code is written after lodging and frozen before the first scoring date; it may fit only on data dated before the lodging date, so blinding does not depend on when it is written.
 
 - Endpoints: H1–H4 with the same rules, Holm within the arm. Cities need ≥ 60 scored days in the window
   (half the main rule, because the window is six months).
-- Timing: first scoring after 2027-05-31 (archive latency). The fresh-city confirmation (section 5) does not
+- Timing: first scoring one month after the window ends (archive latency). The fresh-city confirmation (section 5) does not
   wait for it; the paper may be submitted on section 5 and report this arm in revision.
 - A failure here with section 5 supported is reported as instability in time; it does not withdraw section 5.
 
@@ -168,12 +169,15 @@ and reported beside the registered result.
    Every path that touches fresh PM2.5 refuses without `REGISTERED.json`. Code frozen in
    `docs/paper1_curve_code_freeze_manifest.json`.
    **Predictors:** `paper1_curve_predictors.py` (same functions as the confirmation; drivers in monthly chunks,
-   which reproduce the stored quarterly driver files to 1.1e-13) runs in the free-data night window from
-   2026-10-16; the predictor files are frozen in `docs/paper1_curve_data_freeze_manifest.json` when complete.
+   which reproduce the stored quarterly driver files to 1.1e-13) ran in the free-data night window from
+   2026-10-16: **5 of 111 cities done** (about 60 min per city, mostly OpenStreetMap tiles); paused 2026-10-21 because
+   the free night quota is unavailable until next month, then resumed (about 15 nights). The predictor files are frozen in
+   `docs/paper1_curve_data_freeze_manifest.json` when complete. Lodging waits for that freeze.
 2. **Power.** Done (section 10).
 3. **Station grade.** Done: OpenAQ candidates are counted by reference monitors only (`n_ref_grade`,
    `max_k_ref` in `fresh_city_candidates.csv`). Before lodging, confirm the monitor flags of the selected
-   OpenAQ members from the archive metadata (not the PM values).
+   OpenAQ members from the archive metadata (not the PM values): each member's provider must be a reference network
+   (e.g. AirNow, Air4Thai, EEA), never PurpleAir or AirGradient. Metadata only.
 4. **Panel list frozen** (section 2; `panel_freeze.json`, re-frozen 2026-10-15 with the 40-location rule).
    Predictor manifest frozen after the night pulls finish (item 1).
 5. **Author:** review; lodge on OSF with the secondary-data template; verify that exactly one registration

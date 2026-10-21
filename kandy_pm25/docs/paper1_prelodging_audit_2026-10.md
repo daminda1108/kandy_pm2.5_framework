@@ -61,6 +61,8 @@ wording ("affine fallback on days they are missing") already covers this; the ef
 
 ## 3. Registration text: fixes before lodging
 
+**Status 2026-10-21: fixes 1–6 applied to the draft** (values now from the frozen code's dry run; fix 3 resolved by changing the text to match the code). Fix 7 (monitor-flag check) needs the network and stays open; its recipe is now in the draft §9.
+
 | # | where | issue | proposed fix |
 |---|---|---|---|
 | 1 | §2, line "k = 8 is not tested: only **7** fresh reference-grade cities reach it" vs "**5** reach k = 8" two paragraphs later | two counts for one quantity. 7 is the census estimate, 5 the frozen panel | say "5 in the frozen panel (7 in the census)" or keep only 5 |
