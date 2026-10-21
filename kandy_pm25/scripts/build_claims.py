@@ -2491,6 +2491,50 @@ def controlled_rh_kappa(c: Claims) -> None:
         c.add("rhx.days", v["n_days"], stat="held-out CEA days", n=v["n_days"], source=f.name, ledger="F.143")
 
 
+def audit_support_2026_10_21(c: Claims) -> None:
+    """Values the thesis meaning audit (2026-10-21) needs as tokens: the paired same-day vs calibration effect (never a
+    difference of medians, gotcha #91), the delivered marine-hour background, and the December 2022 episode at CEA."""
+    f = MOD / "paper1_curve" / "curve_dryrun_score_summary.json"
+    if f.exists():
+        h = json.load(open(f, encoding="utf-8"))["H4"]
+        for k, v in (("median", h["median"]), ("lo", h["cluster95"][0]), ("hi", h["cluster95"][1])):
+            c.add(f"v2.review.k.day2_minus_cal2.{k}", round(v, 1), stat="paired per-city day2 - cal2 (points), cluster 95 %",
+                  n=h["n"], source=f.name, ledger="F.124 / F.138")
+    f = MOD / "ladder_v2" / "review_k_full_percity.csv"
+    if f.exists():
+        d = pd.read_csv(f)
+        r = (d.day2_rmse / d.cal2_rmse).dropna()
+        c.add("v2.review.k.day2_over_cal2", round(float(r.median()), 1), stat="median per-city ratio day2 / cal2",
+              n=len(r), source=f.name, ledger="F.124")
+        c.add("v2.review.k.cal_beats_day_n", int((d.cal2_rmse > d.day2_rmse).sum()), stat="cities where cal2 beats day2",
+              n=len(d), source=f.name, ledger="F.124")
+    import build_additive_field_v2 as bv
+    sc = bv.subdaily_class()
+    sc["arrival"] = pd.to_datetime(sc.arrival)
+    if sc.arrival.dt.tz is not None:
+        sc["arrival"] = sc.arrival.dt.tz_localize(None)
+    sc = sc.set_index("arrival").marine
+    vals = []
+    for y in range(2019, 2024):
+        b = pd.read_parquet(DEC / f"B_background_hourly_{y}_v2.parquet")
+        t = pd.to_datetime(b.datetime_utc)
+        t = t.dt.tz_localize(None) if t.dt.tz is not None else t
+        m = t.dt.floor("6h").map(sc).fillna(False).astype(bool)
+        vals.append(float(b.B[m.to_numpy()].mean()))
+    c.add("bg.marine_delivered_min", round(min(vals), 1), stat="lowest annual mean delivered B on marine hours, 2019-2023",
+          n=None, source="B_background_hourly_{y}_v2.parquet", ledger="F.43")
+    c.add("bg.marine_delivered_max", round(max(vals), 1), stat="highest annual mean delivered B on marine hours, 2019-2023",
+          n=None, source="B_background_hourly_{y}_v2.parquet", ledger="F.43")
+    f = DEC / "kandy_cea_reference_check_daily.csv"
+    if f.exists():
+        J = pd.read_csv(f, parse_dates=["day"]).set_index("day")
+        for d_, tag in (("2022-12-07", "1207"), ("2022-12-10", "1210"), ("2022-12-11", "1211")):
+            c.add(f"cea.ep2022.obs_{tag}", round(float(J.loc[d_, "obs"]), 1), stat=f"CEA station daily mean {d_} (held out)",
+                  n=1, source=f.name, ledger="F.130")
+            c.add(f"cea.ep2022.field_{tag}", round(float(J.loc[d_, "delivered"]), 1), stat=f"field at the station cell {d_}",
+                  n=1, source=f.name, ledger="F.130")
+
+
 def interval_background_checks(c: Claims) -> None:
     """F.136: the shipped 90 % interval at the CEA station; the background's daily signal against the regional network."""
     for fname, P in (("kandy_cea_interval_check.json", "ceaiv"), ("kandy_cea_interval_check_pre_f137.json", "ceaiv0")):
@@ -3176,6 +3220,7 @@ def build() -> dict:
     interval_background_checks(c)
     improvement_2026_10_20(c)
     controlled_rh_kappa(c)
+    audit_support_2026_10_21(c)
     diurnal_and_widening(c)
     spatial_tournament(c)
     srep_external(c)
