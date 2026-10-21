@@ -83,6 +83,9 @@ same-day **+58.8 % [44.9, 69.0]**, background +57.7, background − first two **
 say a background is worth more than local stations**; quote H1–H5 "as constructed". Robust result: **same-day observation
 ≈ +58 % vs calibration-only ≈ +9–14 %**; kind does not matter. Spatial curve: only **3/23** cities cross after Holm;
 tropical − other −0.22 [−0.45, +0.02]; detection limit 0.35/0.51 — **no resolvable effect at these sample sizes**.
+Station-count curve read daily (86 cities): 1/2/3/5/8 stations **−42/−53/−56/−58/−61 %** daily error; recalibration
+≈ −11 % flat for every k. Full networks: a ~10-station background adds **+2.5 [1.1, 3.7]** over two same-day stations (a
+count effect). Leave-one-network-out Bud0 moves the registered first-two gain 8.5 → **13.3**; like for like unchanged.
 
 ## 5. Paper 1 toward confirmation (F.138, exploratory + design)
 
