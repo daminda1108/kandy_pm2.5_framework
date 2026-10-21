@@ -89,6 +89,8 @@ wrong, or two passages contradict each other) · **over-claim** (the wording is 
 
 ## B. Misleading
 
+**Status 2026-10-21: a ready-to-apply patch set covers every item in B–D** (`#writing/build/audit_patchset_2026-10.py`: 24 items, 59 edits, all matching their sources exactly once; `--show B4` prints one item, `--apply B1,B4` or `--apply all` applies). A trial of `--apply all` built with 0 errors, abstract 348 words, summary 2 pages, then was reverted. Nothing is applied: the author decides per item.
+
 ### B1. "53.3 against 11.0" is a difference of medians, and the thesis's own rule forbids reporting it as an effect
 - **Where:**
   - Abstract (`theses/a/front.md`): *"Two stations read daily cut error by 53.3 per cent, against 11.0 when they only calibrate the estimate."*
