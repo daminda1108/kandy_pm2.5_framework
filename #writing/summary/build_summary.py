@@ -31,6 +31,9 @@ REPO = (Path(__file__).resolve().parents[2]) / "kandy_pm25"
 CLAIMS = REPO / "data" / "processed" / "modular" / "claims.json"
 BUILD_CLAIMS = REPO / "scripts" / "build_claims.py"
 VENV_PY = REPO / ".venv" / "Scripts" / "python.exe"
+if not VENV_PY.exists():          # fresh clone without the project venv
+    import sys as _s
+    VENV_PY = Path(_s.executable)
 REF = HERE.parent / "build" / "reference.docx"
 # Thesis A is the ENS4998 submission the summary describes (2026-09-19). The old single-thesis
 # build/thesis.md is legacy and no longer built, so counting it would describe the wrong document.

@@ -70,6 +70,8 @@ REPO = (Path(__file__).resolve().parents[2]) / "kandy_pm25"
 CLAIMS = REPO / "data" / "processed" / "modular" / "claims.json"
 BUILD_CLAIMS = REPO / "scripts" / "build_claims.py"
 VENV_PY = REPO / ".venv" / "Scripts" / "python.exe"
+if not VENV_PY.exists():          # a fresh clone has no project venv: use the interpreter running the build
+    VENV_PY = Path(sys.executable)
 
 ABSTRACT_MAX_WORDS = 350          # departmental limit, single page
 

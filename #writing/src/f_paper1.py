@@ -19,6 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]
 P1 = (Path(__file__).resolve().parents[2]) / "papers/paper1_information_budget/figures"
 OUT = ROOT / "thesis" / "figures"
 PY = (Path(__file__).resolve().parents[2]) / "kandy_pm25/.venv/Scripts/python.exe"
+if not PY.exists():          # fresh clone without the project venv
+    import sys as _s
+    PY = Path(_s.executable)
 
 # Paper 1 stem -> thesis stem
 MAP = {

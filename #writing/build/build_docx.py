@@ -58,6 +58,12 @@ def main() -> int:
     if shutil.which("pandoc") is None:
         print("pandoc not on PATH")
         return 1
+    # reference.docx is generated, not tracked (gotcha #90: a build regenerates what it consumes). A fresh clone has
+    # none, and an old one would carry stale typography, so rebuild it when missing or older than its builder.
+    mk = HERE / "make_reference_docx.py"
+    if mk.exists() and (not REF.exists() or REF.stat().st_mtime < mk.stat().st_mtime):
+        if not run([PY, str(mk)], "reference.docx"):
+            return 1
     for need in (REF, CSL, BIB):
         if not need.exists():
             print(f"missing: {need}")
