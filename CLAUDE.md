@@ -791,9 +791,9 @@ Forward list only; history in `memory/SESLOG.md`. The 2026-10-06 list is archive
 7. **Labmate clean-machine rerun** of `THESIS_REPRODUCTION.md`; **Dr. Dehideniya report + meeting**; circulate the paper.
 
 ### 1. Model-side, open
-- **F.148 follow-through:** thesis/summary wording that attributes "+6 % exposure" to people living in the core must say
-  "about 2 %, about 6 % with an assumed commuting enhancement"; find a sourced roadway/background factor or set it to 1
-  (thesis is frozen: change via `CHANGELOG_thesis.md` after the user's read).
+- **F.148 follow-through:** ✅ thesis wording corrected 2026-10-22 (exposure section + conclusions; changelog row;
+  README). Open: find a sourced roadway/background factor or set `K_INVEHICLE` to 1 at the next rebuild; **user: add
+  Hudda2013 to Zotero** (it was added to `references.json` by hand and the next Better BibTeX export would drop it).
 - **At the next scheduled rebuild:** correct the Barkjohn coefficients in `calibrate_fect.py:107` to the paper's
   0.0862 / 5.75 (F.147); optionally move the conformal hour bands to local time (F.149b).
 - Research guide (`#writing/study_guide/`): rebuild with `python build.py --figs` after any model or claims change;
