@@ -6900,3 +6900,52 @@ the local fraction would rise to about 0.54.*
 **F.98 addendum (2026-10-21).** The Fréchet bound on the locally emitted primary share was still computed from the
 retired f = 0.4828 (`species_partition_summary.json`, 2026-09-05). Re-run against `partition.f` = 0.505: **11.3–50.5 %**
 (was 9.1–48.3 %); the secondary share (0.392) is unchanged. Found by the thesis meaning audit (A2).
+
+## F.144 — 🔴 the box model's ventilation fails at the CEA station: a calm, shallow ERA5 night should be the worst hour and is the cleanest; an inversion index does better (2026-10-22, exploratory)
+
+Spec `f149ea3` (theory tests, ENS4222 enrichment) and `7db1999` (experiment S); `scripts/theory_tests_2026_10_22.py`,
+`scripts/exp_physics_2026_10_22.py` → `decomp/theory_tests_2026_10_22.json`, `decomp/exp_physics_2026_10_22.json`.
+The urban box (C_excess = Q/(u·H·W)) with ERA5 BLH (night median 147 m, midday 974 m) and 10 m wind (1.3 vs 2.2 m/s)
+predicts a night/midday excess ratio of **15.5** at constant emission; the station's excess E = CEA − B shows **0.39**
+(raw PM 0.73). Emission timing would have to put night emission at 0.025 of midday (shipped e(t): 0.21). Within the same
+hour and month, the elasticity of E to 1/VI is **0.08 [0.03, 0.14]** (night 0.15 [0.08, 0.22], day ≈ 0) against a box
+prediction of 1. Experiment S: the 925 hPa inversion index Δθ = t925 − t2m + 0.0098·260 m has a slope **0.126 [0.084,
+0.162]** and within-group R² 0.019 vs 0.007 for ventilation — better, but both explain ~2 % of within-hour variance.
+**Reading:** ERA5's mixing height is not the layer the valley-floor station sits in; the pattern matches nocturnal
+downslope (cleansing) flows and morning fumigation documented in valleys (Panday & Prinn 2009; Banta et al. 1997), a
+hypothesis, not tested here. **Say:** *at the regulatory station, nights are cleaner than midday although the
+reanalysis mixing layer is seven times shallower; the excess barely responds to reanalysis ventilation, so the box
+model's ventilation term does not describe the valley floor, and the night behaviour is consistent with drainage
+flows.* Confinement change NOT made (the station cannot score the pattern, F.140/F.142); the inversion index is the
+recommended stability measure for any future multi-site test.
+
+## F.145 — 🟢 physical consistency checks of the background (2026-10-22, exploratory)
+
+Same specs. (a) **Odd oxygen:** O3 minimum 06 LT, maximum 12 LT, Ox = O3 + NO2 varies less than O3 (CV 0.25 vs 0.31,
+2019–21; titration signature absent in the noisy 2022–23 ozone). Daily r(Ox, B) **0.56** vs r(Ox, E) **0.37**,
+difference **+0.19 [0.05, 0.34]**, 840 days: the regional oxidant follows the constructed background more than the
+local excess. (b) **Time scales:** the excess decorrelates in 18 h, the background in 3 days; flushing time 15 km/u is
+1.8 h by day and 3.2 h at night. (c) **Wet removal:** wet (IMERG ≥ 10 mm) minus dry, relative to the month: CEA
+**−21 %** [−30, −11], field −11 % [−19, −5], background −23 % [−33, −17]; washout is carried by the background but not
+by the local increment (dry-referenced gap −7 points [−12, −1]; the pre-written wet-only rule did not flag it,
+[−7, +1]). Experiment W: an increment washout factor exp(−ΛR) fitted on 2019–mid-2021 gives Λ = 0.009 mm⁻¹ and
+reproduces the wet–dry effect (−21 % vs obs −19 %) but its held-out paired squared-error advantage is **+0.58 [−1.63,
++2.95]** → **not adopted.** **Say:** *three physical checks are consistent with the background construction — it
+follows the regional oxidant, it varies on the multi-day time scale of particle lifetimes, and it carries the rain
+washout; a washout term on the local increment reproduces the station's wet-day drop but does not improve held-out
+error.* (Ox is a qualitative check only; it carries no PM mass and gives no estimate of f.)
+
+## F.146 — 🟡 satellite and emission closure: humidity growth visible, no mixing-height signal, local excess ~7× EDGAR primary (2026-10-22, exploratory)
+
+Same spec. (a) **AOD → PM:** on 199 MAIAC days, log(PM/AOD) on log BLH: **−0.12 [−0.77, +0.54]** (theory −1); on
+log(1/(1−RH)): **−0.65 [−1.20, −0.14]**, inside the urban lidar range γ ≈ 0.5–0.7 (Granados-Muñoz et al. 2015);
+median PM/AOD 61 µg m⁻³. Context for β = 0.80, not an explanation of it. (b) **Box closure:** daytime (10–16 LT)
+basin excess × ERA5 VI × 15 km implies **200 g/s (2019), 213 g/s (2022)**; EDGAR v8.1 PM2.5 TOTALS over the domain
+**28.7 / 28.5 g/s** (907 / 900 t/yr; residential 57 %, road transport <2 %) → ratio **7.0 / 7.5**, pre-written reading
+"excess exceeds primary emissions". Not separable: ERA5 VI overstating a sheltered basin's ventilation (F.144),
+secondary mass, inventory gaps. f is neither confirmed nor refuted. (c) **Standards:** annual CEA 16.5 / 15.1 µg/m³
+(2019 / 2020, the only gazette-complete years; field 17.0 / 15.9): below the Sri Lankan annual 25, about 3× WHO 5;
+days above the SL 24-h 50: 2 per period; days above WHO 15: 40 % (2019–21), 63 % (2022–23). (d) **Gazette rule**
+(≥ 18 h per day) vs the CEA-served daily file: held-out r 0.539 vs 0.537, bias +0.1 vs −0.5 % → immaterial. (e) The
+CO-tracer f (0.531) is invariant to rescaling CO, so the unknown gas units cannot bias F.134. QA notes: O3 at 04 LT
+anomalous in set1 (likely a daily calibration cycle); live-feed PM10 constant 985 (fault).
