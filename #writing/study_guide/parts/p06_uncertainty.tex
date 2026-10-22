@@ -1,0 +1,390 @@
+\guidepart{Uncertainty: intervals, coverage and conformal calibration}
+
+\partsources{\texttt{models/blend\_v3.py} and the lag-free quantile boosters (Stage A v3), \texttt{kandy\_interval\_widen\_fit.py}
+(F.137), \texttt{kandy\_cea\_interval\_check.py} (F.136), \texttt{kandy\_cea\_interval\_by\_level.py} (F.140), gotcha
+\#75; \textcite{KoenkerBassett1978}, \textcite{Vovk2005}, \textcite{Lei2018}, \textcite{Angelopoulos2023},
+\textcite{GneitingRaftery2007}.}
+
+A reconstruction without an honest statement of its uncertainty invites the reader to treat every map cell as
+a measurement. The project delivers, for every hour and every square kilometre, a central value and a 90\,\%
+interval. This Part explains what such an interval is, how one is built from a learning model, how it is checked
+against observations, and what the checks at the CEA station revealed and changed.
+
+\begin{sixsentences}
+A prediction interval brackets where a \emph{new observation} will fall, which is wider than a confidence
+interval for an average. A model learns a quantile, rather than a mean, when it is trained on the asymmetric
+pinball loss; three quantile models (5th, 50th, 95th percentiles) give a central value and a 90\,\% interval. An
+interval is checked by its coverage---the fraction of held-out observations inside it---and by where the misses
+fall: misses on both sides mean it is too narrow, misses on one side mean it is in the wrong place. Conformal
+calibration adjusts any model's interval using held-out residuals so that, under exchangeability, it attains
+its nominal coverage, but environmental series are not exchangeable, so the guarantee becomes an empirical check.
+Against the regulatory station the hourly interval first covered \claim{ceaiv0.held.coverage}\,\% with
+two-sided misses, so the daily cycle was refitted and the interval widened by a factor of \claim{iw.k}, reaching
+\claim{ceaiv.held.coverage}\,\% on held-out hours. Pooled coverage hides conditional failure: on pollution
+episodes and in the south-west monsoon the interval is still too narrow, and it omits several sources of
+uncertainty altogether.
+\end{sixsentences}
+
+% ==================================================================================================
+\subsection{Two kinds of interval}
+
+A \textbf{confidence interval} describes uncertainty about a fixed quantity estimated from data, such as an
+annual mean or a correlation (Part~4). It shrinks as data accumulate. A \textbf{prediction interval} describes
+where a single new observation will fall. It cannot shrink below the irreducible scatter of the observations
+themselves: even a perfect model of the mean leaves each hour's value uncertain.
+
+The project's intervals are prediction intervals: "in this cell at this hour, PM\textsubscript{2.5} lies between
+$q_{0.05}$ and $q_{0.95}$ with 90\,\% probability". They are meant to contain the observation, not the model's
+mean.
+
+\subsubsection{Where the uncertainty comes from}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l X}
+\toprule
+Source & In this project \\
+\midrule
+Irreducible variability & Hour-to-hour changes the drivers cannot explain: a passing truck, a gust. \\
+Parameter uncertainty & The fitted values of the level factor $\beta$, the local fraction $f$, the widening factor. \\
+Structural uncertainty & Whether the additive form, the emission proxy and the confinement prior are right. \\
+Measurement uncertainty & Sensor calibration, the humidity correction, the regulatory instrument's own error. \\
+Representativeness & A point measurement against a 1\,km cell mean (change of support, Section~6.8). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Only some of these enter the delivered interval (Section~6.9). Saying which is part of the result.
+
+% ==================================================================================================
+\subsection{Learning a quantile: the pinball loss}
+
+Squared error is minimised by the mean; absolute error by the median. More generally, the
+\textbf{pinball} (quantile) loss for level $\tau$,
+\[
+L_\tau(y,\hat q)=\begin{cases}\tau\,(y-\hat q) & y\ge\hat q,\\ (1-\tau)\,(\hat q-y) & y<\hat q,\end{cases}
+\]
+is minimised in expectation when $\hat q$ is the $\tau$-quantile of $y$ \parencite{KoenkerBassett1978}. For
+$\tau=0.95$, an observation above the prediction costs 0.95 per unit and one below costs only 0.05, so the
+model is pushed upward until only 5\,\% of observations exceed it (Figure~\ref{fig:pinball}).
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig6_1}
+\caption{Pinball loss for $\tau=0.05$, 0.5 and 0.95 as a function of the residual.}\label{fig:pinball}
+\end{figure}
+
+\begin{worked}{the cost of a quantile prediction}
+A model predicts the 90th percentile $\hat q_{0.9}=25$\,µg\,m$^{-3}$.
+
+\step{1. Observation 20 (below).} Loss $=(1-0.9)\times(25-20)=0.5$.
+
+\step{2. Observation 30 (above).} Loss $=0.9\times(30-25)=4.5$.
+
+\step{3. Reading.} Missing above costs nine times as much as missing below by the same amount; that ratio,
+$\tau/(1-\tau)=9$, is exactly what places $\hat q$ at the 90th percentile.
+\end{worked}
+
+\inthecode{models/predict\_T\_anchor\_v3.py -- three LightGBM boosters (lgbm\_lagfree\_q05/q50/q95.txt), objective "quantile"}
+
+\begin{pitfall}{quantile models can cross, and they cannot extrapolate}
+Three separately trained quantile models can produce $q_{0.95}<q_{0.5}$ on some hours; the outputs must be sorted
+or constrained. And a tree model predicts averages of training leaves, so it never forecasts beyond the range it
+has seen: the driver-anchored extension years lost almost all hours above 55\,µg\,m$^{-3}$ until the tail was
+corrected by quantile (gotcha \#76).
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Is the interval honest? Coverage}
+
+The \textbf{coverage} of a 90\,\% interval is the fraction of held-out observations that fall inside it. A
+well-calibrated interval covers about 90\,\%. Coverage is a proportion, so its sampling uncertainty follows the
+binomial formula $\sqrt{p(1-p)/n}$---with the effective, not the nominal, number of independent cases.
+
+\begin{worked}{how precisely is a coverage of 87 \% known?}
+The delivered interval covers $p=\claim{ceaiv.held.coverage}\,\%$ of held-out hours at the CEA station.
+
+\step{1. Naive.} With $n=6142$ hours treated as independent, SE $=\sqrt{0.871\times0.129/6142}=0.4$ points.
+
+\step{2. Realistic.} Hours within a day are strongly dependent. Treating the 250 held-out days as the
+independent units, SE $=\sqrt{0.871\times0.129/250}=2.1$ points, so a 95\,\% range of roughly $\pm4$ points.
+
+\step{3. Reading.} 87\,\% is not distinguishable from 90\,\% on this record. A coverage of 69\,\% (the interval
+before the corrections) is.
+\end{worked}
+
+\subsubsection{Centring or width? Read the misses}
+
+A single coverage number cannot say what is wrong. Split the misses: the fraction of observations
+\emph{below} the interval and the fraction \emph{above}.
+
+\begin{itemize}
+\item Misses roughly equal on both sides: the interval is in the right place but \textbf{too narrow}.
+\item Misses nearly all on one side: the interval is \textbf{off-centre}. Re-centring it (subtracting the median
+offset between observation and model) restores coverage without widening.
+\end{itemize}
+
+\begin{keyidea}{the same model, two diagnoses}
+At the two low-cost sensors that trained the model, the interval covered \claim{kandy.cov90}\,\% with
+\claim{kandy.miss_below}\,\% of hours below and \claim{kandy.miss_above}\,\% above: a one-sided failure, and
+removing each sensor's median offset raised coverage to \claim{kandy.cov90_recentred}\,\%. At the regulatory
+station, before the corrections, it covered \claim{ceaiv0.held.coverage}\,\% with \claim{ceaiv0.held.below}\,\%
+below and \claim{ceaiv0.held.above}\,\% above, around an offset of only \claim{ceaiv0.held.offset}\,µg\,m$^{-3}$;
+re-centring left it at \claim{ceaiv0.held.recentred}\,\%. Against a reference instrument the interval was too
+narrow, not misplaced. The one-sided pattern belonged to the sensors (gotcha \#75).
+\end{keyidea}
+
+% ==================================================================================================
+\subsection{Conformal calibration}
+
+Quantile models are not guaranteed to cover. \textbf{Conformal prediction} \parencite{Vovk2005,Lei2018}
+corrects any model's interval with held-out data, without assumptions about the shape of the errors.
+
+\subsubsection{Split conformal, step by step}
+
+\begin{enumerate}
+\item Split the data: a training set to fit the model, a calibration set it never sees.
+\item On the calibration set compute a \textbf{non-conformity score} for each case, for example
+$s_i=|y_i-\hat y_i|$, or for quantile models $s_i=\max(\hat q_{0.05,i}-y_i,\;y_i-\hat q_{0.95,i})$
+\parencite{Romano2019}.
+\item Take the $\lceil(n+1)(1-\alpha)\rceil$-th smallest score, $\hat s$.
+\item The interval for a new case is $\hat y\pm\hat s$ (or the quantile interval widened by $\hat s$ on each side).
+\end{enumerate}
+
+If calibration and new cases are \textbf{exchangeable}---their joint distribution does not change when they are
+reordered---this interval covers a new case with probability at least $1-\alpha$, whatever the model.
+
+\begin{worked}{a split-conformal interval from 19 residuals (invented numbers)}
+Calibration residuals $|y-\hat y|$ (µg\,m$^{-3}$), sorted:
+0.6, 1.1, 1.2, 1.8, 2.1, 2.4, 2.9, 3.0, 3.3, 3.9, 4.2, 4.8, 5.0, 5.5, 6.1, 7.9, 8.3, 9.4, 11.7.
+
+\step{1. Rank.} $n=19$, $\alpha=0.1$: $\lceil 20\times0.9\rceil=18$.
+
+\step{2. Quantile.} The 18th smallest residual is $\hat s=9.4$.
+
+\step{3. Interval.} For a new prediction $\hat y=22$: $[12.6,\,31.4]$\,µg\,m$^{-3}$.
+
+\step{4. Why $n+1$.} The new case is one more exchangeable draw; ranking among $n+1$ values is what makes the
+guarantee exact rather than approximate.
+\end{worked}
+
+\subsubsection{Variants the project uses}
+
+\textbf{CV+} \parencite{Barber2021} uses cross-validation residuals instead of a single split, so every case
+contributes. \textbf{Mondrian} conformal computes $\hat s$ separately within groups (for example, by sensor or
+by hour band), so each group is calibrated on its own residuals: coverage then holds within each group, not only
+on average. The Stage A v3 anchor uses CV+ Mondrian conformal on its leave-one-month-out residuals.
+
+\begin{pitfall}{exchangeability is the whole guarantee}
+Air-quality series are autocorrelated, seasonal and drift between years. Calibrating on 2019--2021 and predicting
+2023 is not an exchangeable draw. The coverage guarantee then no longer holds, and the delivered interval is
+called \emph{nominal} 90\,\%: its coverage is something to measure, not a property to assume.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{The corrections made at the CEA station}
+
+The regulatory record was split in advance: January 2019 to June 2021 to fit any correction, the later hours to
+check it, under rules written before the check (F.137). Two corrections were made.
+
+\begin{enumerate}
+\item The daily cycle was refitted to the station's own (its nights were too high in the first delivered field).
+On its own this raised held-out coverage to \claim{iw.unwidened.held.coverage}\,\%.
+\item The anchor's interval was widened about its median by a single factor $k$, chosen on the calibration hours
+so that coverage reached 90\,\%: $k=\claim{iw.k}$.
+\end{enumerate}
+
+\begin{worked}{what a widening factor does}
+An hour has $q_{0.05}=10$, $q_{0.5}=20$, $q_{0.95}=34$\,µg\,m$^{-3}$.
+
+\step{1. Half-widths.} Lower $20-10=10$, upper $34-20=14$.
+
+\step{2. Widen by $k=1.55$.} New bounds $20-15.5=4.5$ and $20+21.7=41.7$.
+
+\step{3. Shape kept.} The interval stays asymmetric (upper side longer), as the quantile models made it; only its
+scale changes.
+
+\step{4. Gaussian check.} Had the errors been normal, raising coverage from 69\,\% to 90\,\% would need a factor
+$z_{0.95}/z_{0.845}=1.645/1.01=1.63$. The fitted pre-correction factor was \claim{ceaiv0.held.k90}: the station's
+errors have heavier tails than a normal curve.
+\end{worked}
+
+Figure~\ref{fig:interval-fortnight} shows the result on a held-out fortnight, and Figure~\ref{fig:misses} how the
+misses changed.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig6_2}
+\caption{The delivered 90\,\% interval at the CEA station cell over the best-covered held-out fortnight, with the
+station's hourly observations. Misses (red) cluster on clean days below the interval.}\label{fig:interval-fortnight}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig6_3}
+\caption{Held-out hours missed below (slate) and above (red) the interval, pooled and by season: (a) as first
+delivered; (b) after the daily-cycle refit and widening. Numbers are coverage. The dashed line is the nominal
+10\,\% miss rate.}\label{fig:misses}
+\end{figure}
+
+On the held-out hours the delivered interval contains \claim{ceaiv.held.coverage}\,\%, missing
+\claim{ceaiv.held.below}\,\% below and \claim{ceaiv.held.above}\,\% above. The price is width: the mean width at the
+station grows from \claim{ceaiv0.held.width} to \claim{ceaiv.held.width}\,µg\,m$^{-3}$.
+
+% ==================================================================================================
+\subsection{Pooled coverage hides conditional failure}
+
+A pooled 87\,\% can be the average of 95\,\% on ordinary hours and 60\,\% on the hours that matter. Split the
+held-out hours by condition (Figure~\ref{fig:cond}): in the south-west monsoon (JJA) the interval covers
+\claim{ceaiv.held.JJA.coverage}\,\%, and on the \claim{ceaiv.held.above35.n} hours when the station read above
+35\,µg\,m$^{-3}$ only \claim{ceaiv.held.above35.coverage}\,\%, every miss above the interval.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig6_4}
+\caption{Held-out coverage by quintile of the observed value and on hours above 35\,µg\,m$^{-3}$ (teal), and after
+removing each group's median offset (grey).}\label{fig:cond}
+\end{figure}
+
+\begin{pitfall}{conditioning on the outcome}
+Splitting by the \emph{observed} value is a diagnostic, not a coverage estimate. Hours selected because the station
+read high are, by selection, hours where the observation is far from any model's centre, so their coverage is
+biased low. The split locates the failure---episodes---without measuring it exactly. Splitting by a predictor
+(season, hour, the model's own value) is a fair conditional coverage.
+\end{pitfall}
+
+\begin{viva}{"your interval covers 87 \%, so it is calibrated---yes?"}
+Pooled, it is consistent with 90\,\% on held-out hours. Conditionally, it is too narrow in the south-west monsoon
+and on episodes, which are the hours that matter for exposure. The widening factor was fitted on one station in
+the city centre, so the interval is sized for a point like that station and is conservative for a cell mean. And
+it omits the uncertainty of the confinement strength, the local fraction, the emission proxy and the sensor
+calibration slope. Say all four.
+\end{viva}
+
+% ==================================================================================================
+\subsection{Scoring an interval: width and coverage together}
+
+An infinitely wide interval always covers. A fair score rewards narrowness and penalises misses. The
+\textbf{interval score} \parencite{Winkler1972,GneitingRaftery2007} for a central $(1-\alpha)$ interval $[l,u]$ is
+\[
+\mathrm{IS}_\alpha(l,u;y)=(u-l)+\frac{2}{\alpha}(l-y)\,\mathbf 1\{y<l\}+\frac{2}{\alpha}(y-u)\,\mathbf 1\{y>u\},
+\]
+lower being better. It is \emph{proper}: in expectation it is minimised by reporting the true quantiles.
+
+\begin{worked}{two intervals, one observation}
+$\alpha=0.1$, observation $y=48$\,µg\,m$^{-3}$.
+
+\step{1. Narrow interval} $[10,40]$: width 30, miss above by 8: $\mathrm{IS}=30+20\times8=190$.
+
+\step{2. Wide interval} $[5,55]$: width 50, no miss: $\mathrm{IS}=50$.
+
+\step{3. Reading.} On this hour the wide interval scores far better. Averaged over many ordinary hours the narrow
+one could still win; the score weighs both.
+\end{worked}
+
+The continuous ranked probability score (CRPS) generalises this to a whole predictive distribution, and reduces to
+the absolute error for a point forecast.
+
+% ==================================================================================================
+\subsection{Point against cell: change of support}
+
+The model predicts the mean over a 1\,km cell; a monitor measures one point. Even a perfect cell mean differs from
+any point inside it, because concentrations vary within the cell (a roadside versus a garden). That difference is
+\textbf{representativeness error}. Its variance adds to the interval needed for a point:
+\[
+\mathrm{Var}(y_{\text{point}}-\hat y_{\text{cell}})=\mathrm{Var}(\text{model error})+\mathrm{Var}(\text{within-cell variability}).
+\]
+An interval calibrated against a point is therefore too wide for a cell mean, and an interval sized for a cell mean
+is too narrow at a point. The widening factor was fitted at a point, so the delivered interval is conservative for
+cell means; part of what $k$ absorbs is this term, which the project's own estimate understated several times over
+when it was identified independently from co-located instruments.
+
+% ==================================================================================================
+\subsection{What the interval does not contain}
+
+The delivered interval comes from the anchor's quantiles, scaled by the local pattern, with the background entering
+through a fixed band. It omits the uncertainty of:
+
+\begin{itemize}
+\item the confinement strength $\kappa$ (a prior no record constrains, F.142);
+\item the local fraction $f$ (measured between \claim{partition.f_lo} and \claim{partition.f_hi} across cap choices);
+\item the emission proxy that shapes the map;
+\item the low-cost sensors' calibration slope.
+\end{itemize}
+
+A coverage near nominal for the anchor would therefore still understate the uncertainty of the field. Reporting
+what an interval leaves out is as much part of an honest uncertainty statement as its coverage.
+
+% ==================================================================================================
+\subsection{Check yourself}
+\begin{enumerate}
+\item Distinguish a prediction interval from a confidence interval. Which shrinks with more data?
+\item Why does the pinball loss with $\tau=0.95$ produce a 95th-percentile estimate?
+\item How do the above/below miss rates tell centring from width?
+\item State the split-conformal recipe and the assumption behind its guarantee.
+\item What is Mondrian conformal calibration for?
+\item Why can pooled coverage be close to nominal while the interval fails on episodes?
+\item Write the interval score and explain why it cannot be gamed by widening.
+\item Why is an interval calibrated at a point conservative for a cell mean?
+\end{enumerate}
+
+% ==================================================================================================
+\subsection{Practice problems}
+
+\begin{problem}{6.1 (pinball)}
+For $\tau=0.05$ and a prediction $\hat q=8$, compute the loss for observations 5 and 12. What ratio of penalties
+places the prediction at the 5th percentile?
+\end{problem}
+
+\begin{problem}{6.2 (conformal rank)}
+With $n=99$ calibration residuals and $\alpha=0.1$, which ranked residual sets the interval? With $n=9$?
+\end{problem}
+
+\begin{problem}{6.3 (coverage precision)}
+An interval covers 45 of 50 independent test days. Give the coverage and its standard error. Is it distinguishable
+from 90\,\%?
+\end{problem}
+
+\begin{problem}{6.4 (diagnosis)}
+Interval A misses 24\,\% below and 2\,\% above; interval B misses 13\,\% below and 15\,\% above. Diagnose each and
+say what correction you would try first.
+\end{problem}
+
+\begin{problem}{6.5 (widening under normality)}
+An interval built as $\hat y\pm1.645\sigma$ is found to cover 80\,\% because the real error scale is larger.
+Assuming normal errors, by what factor must it be widened to cover 90\,\%?
+\end{problem}
+
+\begin{problem}{6.6 (interval score)}
+$\alpha=0.1$, $y=12$. Score the intervals $[15,30]$ and $[5,40]$.
+\end{problem}
+
+\begin{problem}{6.7 (conditional coverage)}
+An interval covers 92\,\% of 900 ordinary hours and 70\,\% of 100 episode hours. What is the pooled coverage? What
+would you report?
+\end{problem}
+
+\begin{problem}{6.8 (change of support)}
+Model error has standard deviation 6\,µg\,m$^{-3}$ for a cell mean; within-cell variability has standard deviation
+4. What standard deviation should a point interval assume? By what factor is it wider than the cell interval?
+\end{problem}
+
+\subsection{Solutions}
+
+\textbf{6.1.} $y=5<8$: $(1-0.05)(8-5)=2.85$. $y=12>8$: $0.05\times4=0.2$. A miss below costs
+$0.95/0.05=19$ times a miss above per unit, which pushes the prediction down until only 5\,\% of observations lie
+below it.
+
+\textbf{6.2.} $\lceil100\times0.9\rceil=90$th. With $n=9$: $\lceil10\times0.9\rceil=9$th, the largest residual.
+
+\textbf{6.3.} $p=0.90$, SE $=\sqrt{0.9\times0.1/50}=0.042$. Exactly nominal; with only 50 days anything from
+about 82 to 98\,\% would be consistent.
+
+\textbf{6.4.} A: one-sided (model too high relative to these observations): re-centre first. B: two-sided, total
+miss 28\,\%: too narrow, widen.
+
+\textbf{6.5.} Coverage 80\,\% means $1.645\sigma_{\text{assumed}}=1.2816\sigma_{\text{true}}$. To cover 90\,\% needs
+$1.645\sigma_{\text{true}}$, so the factor is $1.645/1.2816=1.28$.
+
+\textbf{6.6.} $[15,30]$: width 15, miss below by 3: $15+20\times3=75$. $[5,40]$: width 35, no miss: 35. The wider
+interval wins on this case.
+
+\textbf{6.7.} Pooled $(0.92\times900+0.70\times100)/1000=89.8\,\%$. Report both, and say the interval is too narrow
+on episodes.
+
+\textbf{6.8.} $\sqrt{6^2+4^2}=7.2$\,µg\,m$^{-3}$; factor $7.2/6=1.20$.

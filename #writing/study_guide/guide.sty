@@ -1,0 +1,110 @@
+% guide.sty -- house style of the Kandy PM2.5 research study guide (2026-10-22).
+% Modelled on the ENS 4222 study notes: teal part headings, a "Part N in six sentences" box,
+% green worked calculations, red pitfalls, amber viva questions, generous spacing.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{guide}[2026/10/22]
+
+\RequirePackage[a4paper,top=30mm,bottom=30mm,left=30mm,right=30mm,headheight=14pt,headsep=10mm,footskip=14mm]{geometry}
+\RequirePackage{fontspec}
+\RequirePackage{unicode-math}
+\setmainfont{Libertinus Serif}
+\IfFontExistsTF{Inter}{\setsansfont{Inter}[Scale=0.92]}{\setsansfont{Libertinus Sans}}
+\setmonofont{Libertinus Mono}[Scale=0.88]
+\setmathfont{Libertinus Math}
+\linespread{1.30}
+\setlength{\parskip}{0.75em}
+\setlength{\parindent}{0pt}
+\frenchspacing
+
+\RequirePackage{xcolor}
+\definecolor{gteal}{HTML}{0E5C6B}
+\definecolor{gtealbg}{HTML}{E8F1F3}
+\definecolor{ggreen}{HTML}{2E6B3A}
+\definecolor{ggreenbg}{HTML}{FFFFFF}
+\definecolor{gred}{HTML}{9E2A2B}
+\definecolor{gredbg}{HTML}{FBECEC}
+\definecolor{gamber}{HTML}{B06A00}
+\definecolor{gamberbg}{HTML}{FDF5E6}
+\definecolor{gslate}{HTML}{475569}
+\definecolor{gslatebg}{HTML}{F1F3F6}
+\definecolor{ggrey}{HTML}{5B6670}
+
+\RequirePackage{amsmath}
+\RequirePackage{booktabs,array,tabularx,longtable,multirow}
+\RequirePackage{graphicx}
+\RequirePackage{caption}
+\captionsetup{font={small,sf},labelfont={bf,sf},labelsep=period,justification=raggedright,singlelinecheck=false,skip=6pt}
+\RequirePackage{enumitem}
+\setlist{itemsep=0.35em,topsep=0.4em,leftmargin=1.6em}
+\RequirePackage{siunitx}
+\sisetup{group-separator={,},group-minimum-digits=4,detect-all}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage{fancyhdr}
+\RequirePackage{titlesec}
+\RequirePackage{titletoc}
+\RequirePackage[hidelinks]{hyperref}
+\RequirePackage[style=authoryear,maxcitenames=2,uniquelist=false,backend=biber,doi=true,url=false,isbn=false]{biblatex}
+
+% ---------- headings ---------------------------------------------------------------------
+\renewcommand{\thesection}{\arabic{section}}
+\titleformat{\section}[block]{\sffamily\bfseries\LARGE\color{gteal}}{Part~\thesection}{0.8em}{}[{\color{gteal!60}\titlerule[0.6pt]}]
+\titlespacing*{\section}{0pt}{0pt}{1.6em}
+\titleformat{\subsection}{\sffamily\bfseries\large\color{black!88}}{\thesubsection}{0.8em}{}
+\titlespacing*{\subsection}{0pt}{2.2em}{0.8em}
+\titleformat{\subsubsection}{\sffamily\bfseries\normalsize\color{gteal}}{}{0em}{}
+\titlespacing*{\subsubsection}{0pt}{1.6em}{0.4em}
+\newcommand{\partsources}[1]{{\small\raggedright\color{ggrey}\def\_{\textunderscore\allowbreak}\textsf{\textbf{Project sources:}} #1\par}\vspace{0.6em}}
+
+\counterwithin{figure}{section}
+\counterwithin{table}{section}
+% each Part starts on a new page
+\newcommand{\guidepart}[1]{\clearpage\section{#1}}
+
+% ---------- running heads ----------------------------------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{black!25}\hrule height\headrulewidth width\headwidth}}
+\fancyhead[L]{\sffamily\footnotesize\color{ggrey} Kandy PM2.5 Research Guide}
+\fancyhead[R]{\sffamily\footnotesize\color{ggrey}\nouppercase{\leftmark}}
+\fancyfoot[C]{\sffamily\footnotesize\color{ggrey}\thepage}
+\renewcommand{\sectionmark}[1]{\markboth{Part~\thesection\quad #1}{}}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\sffamily\footnotesize\color{ggrey}\thepage}}
+
+% ---------- boxes ------------------------------------------------------------------------
+\tcbset{guidebase/.style={enhanced,boxrule=0pt,arc=1.2mm,left=4.5mm,right=4.5mm,top=3.2mm,bottom=3.2mm,
+  before skip=1.1em,after skip=1.3em,fonttitle=\sffamily\bfseries\small,coltitle=black,
+  attach title to upper={\par\vspace{0.45em}}}}
+
+\newtcolorbox{sixsentences}[1][]{guidebase,colback=gtealbg,borderline west={1.6mm}{0pt}{gteal},
+  title={Part~\thesection\ in six sentences},coltitle=gteal,#1}
+
+\newtcolorbox{worked}[1]{guidebase,colback=ggreenbg,boxrule=0.5pt,colframe=black!18,
+  borderline west={1.6mm}{0pt}{ggreen},title={Worked calculation: #1},coltitle=ggreen}
+
+\newtcolorbox{example}[1]{guidebase,colback=ggreenbg,boxrule=0.5pt,colframe=black!18,
+  borderline west={1.6mm}{0pt}{ggreen!70},title={Example: #1},coltitle=ggreen}
+
+\newtcolorbox{pitfall}[1]{guidebase,colback=gredbg,borderline west={1.6mm}{0pt}{gred},
+  title={Pitfall: #1},coltitle=gred}
+
+\newtcolorbox{viva}[1]{guidebase,colback=gamberbg,borderline west={1.6mm}{0pt}{gamber},
+  title={Viva question: #1},coltitle=gamber}
+
+\newtcolorbox{aside}[1]{guidebase,colback=gslatebg,borderline west={1.6mm}{0pt}{gslate},
+  title={#1},coltitle=gslate}
+
+\newtcolorbox{keyidea}[1]{guidebase,colback=gtealbg!60,borderline west={1.6mm}{0pt}{gteal!80},
+  title={Key idea: #1},coltitle=gteal}
+
+\newtcolorbox{problem}[1]{guidebase,colback=white,boxrule=0.5pt,colframe=black!25,
+  borderline west={1.6mm}{0pt}{black!45},title={Problem #1},coltitle=black!80}
+
+% step labels inside worked calculations
+\newcommand{\step}[1]{\textsf{\textbf{\color{ggreen}#1}}\quad}
+\newcommand{\inthecode}[1]{\par{\small\raggedright\color{gslate}\def\_{\textunderscore\allowbreak}\textsf{\textbf{In the code:}} \texttt{#1}\par}}
+
+% figures: full width by default
+\newcommand{\guidefig}[3][0.98]{\begin{figure}[htbp]\centering\includegraphics[width=#1\linewidth]{#2}\caption{#3}\end{figure}}
+
+\endinput

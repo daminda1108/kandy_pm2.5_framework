@@ -2515,6 +2515,10 @@ def theory_2026_10_22(c: Claims) -> None:
                   source=f.name, ledger="F.146", n=None)
             c.add(f"thy.t2.edgar_{y}", round(b[y]["edgar_TOTALS"]["g_s"], 1), stat="EDGAR v8.1 PM2.5 domain total (g/s)",
                   source=f.name, ledger="F.146", n=None)
+            c.add(f"thy.t2.excess_{y}", round(b[y]["mean_excess"], 1), stat="mean daytime basin excess T-B (ug m-3)",
+                  n=b[y]["hours"], source=f.name, ledger="F.146")
+            c.add(f"thy.t2.q_prodmeans_{y}", int(_bi.round(b[y]["mean_excess"] * 1e-6 * b[y]["mean_vi"] * 15_000)),
+                  stat="product of means: mean excess x mean VI x 15 km (g/s)", n=None, source=f.name, ledger="F.146")
             c.add(f"thy.t2.ratio_{y}", round(b[y]["ratio_implied_over_edgar"], 1), stat="implied / EDGAR",
                   source=f.name, ledger="F.146", n=None)
         o = t["t3_odd_oxygen"]
@@ -2565,6 +2569,38 @@ def theory_2026_10_22(c: Claims) -> None:
         c.add("thy.s.inv.hi", round(s["inversion"]["ci95"][0][1], 3), stat="95 % upper", source=f.name, ledger="F.144", n=None)
         c.add("thy.s.inv.r2", round(s["inversion"]["within_r2"], 3), stat="within-group R2, inversion", source=f.name, ledger="F.144", n=None)
         c.add("thy.s.vent.r2", round(s["vent"]["within_r2"], 3), stat="within-group R2, ventilation", source=f.name, ledger="F.144", n=None)
+
+
+def guide_2026_10_22(c: Claims) -> None:
+    """Descriptive numbers the research study guide uses in its worked examples (CEA daily record, held-out window)."""
+    f = DEC / "kandy_cea_baseline_tournament_daily.csv"
+    if not f.exists():
+        return
+    t = pd.read_csv(f, parse_dates=["day"]).set_index("day")
+    o = t.obs.dropna()
+    lg = np.log(o)
+    skew = float(((o - o.mean()) ** 3).mean() / o.std(ddof=0) ** 3)
+    for k, v, dp in (("mean", o.mean(), 1), ("median", o.median(), 1), ("sd", o.std(), 1), ("p95", o.quantile(0.95), 1),
+                     ("skew", skew, 2), ("logmean", lg.mean(), 2), ("logsd", lg.std(), 2), ("max", o.max(), 1)):
+        c.add(f"guide.cea.{k}", round(float(v), dp), stat=f"CEA daily PM2.5 2019-2023, {k}", n=len(o), source=f.name,
+              ledger="F.130")
+    c.add("guide.cea.n", int(len(o)), stat="CEA days with a served daily mean, 2019-2023", n=None, source=f.name, ledger="F.130")
+    full = t.obs.reindex(pd.date_range(t.index.min(), t.index.max(), freq="D"))
+    an = (full - full.groupby(full.index.month).transform("mean")).to_numpy()
+    x = an - np.nanmean(an)
+    rho = float(np.nanmean(x[1:] * x[:-1]) / np.nanmean(x * x))
+    n = int(np.isfinite(an).sum())
+    c.add("guide.cea.rho1", round(rho, 2), stat="lag-1 autocorrelation of daily anomalies (month removed)", n=n,
+          source=f.name, ledger="F.139")
+    c.add("guide.cea.neff", int(_bi.round(n * (1 - rho) / (1 + rho))), stat="effective sample size n(1-rho)/(1+rho)", n=n,
+          source=f.name, ledger="F.139")
+    h = t[t.index > pd.Timestamp("2021-06-30")].dropna(subset=["obs", "field", "cams"])
+    c.add("guide.ho.cams_raw.r", round(float(np.corrcoef(h.obs, h.cams)[0, 1]), 2), stat="held-out r, raw CAMS",
+          n=len(h), source=f.name, ledger="F.139")
+    c.add("guide.ho.cams_raw.bias", int(_bi.round(100 * (h.cams.mean() / h.obs.mean() - 1))), stat="held-out bias %, raw CAMS",
+          n=len(h), source=f.name, ledger="F.139")
+    c.add("guide.ho.field.bias", int(_bi.round(100 * (h.field.mean() / h.obs.mean() - 1))), stat="held-out bias %, field",
+          n=len(h), source=f.name, ledger="F.139")
 
 
 def audit_support_2026_10_21(c: Claims) -> None:
@@ -3298,6 +3334,7 @@ def build() -> dict:
     controlled_rh_kappa(c)
     audit_support_2026_10_21(c)
     theory_2026_10_22(c)
+    guide_2026_10_22(c)
     diurnal_and_widening(c)
     spatial_tournament(c)
     srep_external(c)

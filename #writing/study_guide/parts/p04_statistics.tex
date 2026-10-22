@@ -1,0 +1,519 @@
+\guidepart{Statistics for environmental records}
+
+\partsources{\texttt{kandy\_cea\_baseline\_tournament.py} (F.139), \texttt{kandy\_cea\_reference\_check.py}
+(F.130), the ladder and spatial-curve analyses (F.115--F.124), gotchas \#74, \#91, \#97, \#104; textbooks
+\textcite{Wilks2011} and \textcite{EfronTibshirani1993}.}
+
+Statistics is the part of the project that decides what a number is allowed to mean. A reconstruction of
+PM\textsubscript{2.5} produces millions of values; the evidence for it rests on a few hundred days at one
+regulatory station and a few dozen cities elsewhere. With so little ground truth, the difference between a
+finding and an artefact is usually a statistical choice: which summary, which comparison, which interval.
+This Part builds those choices from the beginning.
+
+\begin{sixsentences}
+A sample is described by its centre (mean, median), its spread (standard deviation, quantiles) and its shape;
+PM\textsubscript{2.5} is right-skewed, so the median and the logarithm are often the better tools. Agreement
+between a model and observations has three separate parts---level (bias), timing (correlation) and size of
+error (RMSE)---and no single number captures all three. A correlation measures whether two series rise and
+fall together, not whether they agree, and much of any environmental correlation is shared season, which the
+within-month (anomaly) correlation removes. Uncertainty in a summary is measured by its sampling
+distribution, which the bootstrap estimates by resampling; for series that remember yesterday, whole blocks
+of days must be resampled together, or the interval is too narrow. Two methods are compared on the same
+cases, through the distribution of their within-case differences, never by subtracting two separate
+summaries. When many tests are run, the threshold for each must be tightened (Holm), and the size of effect
+a study could have detected (its power) must be stated alongside any "no effect" result.
+\end{sixsentences}
+
+% ==================================================================================================
+\subsection{Describing a sample}
+
+\subsubsection{Centre}
+
+For $n$ values $x_1,\dots,x_n$ the \textbf{mean} is $\bar x = \frac1n\sum_i x_i$ and the \textbf{median} is the
+middle value once they are sorted (the average of the two middle values when $n$ is even). The mean uses every
+value and is pulled towards extremes; the median ignores how far the extremes lie and is \emph{robust}.
+
+\subsubsection{Spread}
+
+The \textbf{variance} is the mean squared distance from the mean,
+\[
+s^2=\frac{1}{n-1}\sum_{i=1}^{n}(x_i-\bar x)^2 ,
+\]
+and the \textbf{standard deviation} $s$ is its square root, in the same units as the data. Dividing by $n-1$
+rather than $n$ corrects for having estimated the mean from the same values (Bessel's correction). The
+\textbf{quantile} $q_\tau$ is the value below which a fraction $\tau$ of the data lies: $q_{0.5}$ is the
+median, $q_{0.25}$ and $q_{0.75}$ the quartiles, and the 5th and 95th percentiles bound the central 90\,\%.
+
+\subsubsection{Shape: why PM\textsubscript{2.5} is skewed}
+
+Concentrations are positive, and the processes that raise them---a stagnant night, a regional haze episode---act
+multiplicatively: a shallower mixing layer \emph{scales} every source rather than adding a fixed amount. The
+product of many positive factors has a logarithm that is a sum, and a sum of many terms tends to a normal
+distribution. So $\ln C$ is roughly normal and $C$ is roughly \textbf{log-normal}: a long right tail, the mean
+above the median. Figure~\ref{fig:cea-dist} shows this for the \claim{guide.cea.n} daily means of the CEA
+station: on the raw scale the mean (\claim{guide.cea.mean}\,µg\,m$^{-3}$) sits above the median
+(\claim{guide.cea.median}), the skewness is \claim{guide.cea.skew}, and on the log scale the shape is close to
+symmetric.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig4_1}
+\caption{Daily PM\textsubscript{2.5} at the CEA Kandy station, 2019--2023. (a) Raw scale with a log-normal fit;
+(b) log scale. Built by \texttt{figures/build\_figures.py fig4\_1} from
+\texttt{kandy\_cea\_baseline\_tournament\_daily.csv}.}\label{fig:cea-dist}
+\end{figure}
+
+\begin{worked}{mean and median of a log-normal}
+If $\ln C \sim \mathcal N(\mu,\sigma^2)$, the median of $C$ is $e^{\mu}$ and its mean is $e^{\mu+\sigma^2/2}$.
+
+\step{1. Parameters from the station.} The log-scale mean and standard deviation of the daily record are
+$\mu=\claim{guide.cea.logmean}$ and $\sigma=\claim{guide.cea.logsd}$.
+
+\step{2. Median.} $e^{2.72}=15.2$\,µg\,m$^{-3}$ (the sample median is \claim{guide.cea.median}).
+
+\step{3. Mean.} $e^{2.72+0.48^2/2}=e^{2.835}=17.0$\,µg\,m$^{-3}$ (the sample mean is \claim{guide.cea.mean}).
+
+\step{4. Ratio.} mean/median $=e^{\sigma^2/2}=1.12$: in a log-normal the gap between mean and median is set by
+the spread alone. Annual means quoted against the WHO guideline are means, and they are the larger number.
+\end{worked}
+
+\begin{keyidea}{which average to quote}
+Standards and guidelines are written for \emph{means} (WHO 2021: an annual mean of 5\,µg\,m$^{-3}$), so a
+level quoted against them must be a mean. Comparisons across cities or methods, where a few extreme cases
+could dominate, use medians. The project quotes medians of per-city effects for exactly this reason.
+\end{keyidea}
+
+% ==================================================================================================
+\subsection{How close is a model to the observations? Error metrics}
+
+Let $o_i$ be the observations and $m_i$ the model values on the same $n$ occasions, and $e_i=m_i-o_i$ the
+errors. Three numbers summarise them, and each answers a different question.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l l X}
+\toprule
+Metric & Formula & What it answers \\
+\midrule
+Bias & $\bar e=\frac1n\sum e_i$ & Is the model too high or too low on average? (Also quoted relative: $\bar e/\bar o$.)\\
+MAE & $\frac1n\sum|e_i|$ & How large is a typical error, ignoring sign? \\
+RMSE & $\sqrt{\frac1n\sum e_i^2}$ & How large are errors, with large ones weighted more? \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+RMSE is never smaller than MAE, and the gap between them grows when a few errors are much larger than the rest.
+Squaring makes RMSE sensitive to pollution episodes, which is often what matters for exposure.
+
+\begin{worked}{the three metrics on five days (invented numbers)}
+Observed $o=(12,18,25,9,31)$, model $m=(15,20,22,14,28)$ µg\,m$^{-3}$.
+
+\step{1. Errors.} $e=m-o=(3,2,-3,5,-3)$.
+
+\step{2. Bias.} $(3+2-3+5-3)/5=0.8$\,µg\,m$^{-3}$; relative to $\bar o=19.0$ it is $+4.2\,\%$.
+
+\step{3. MAE.} $(3+2+3+5+3)/5=3.2$\,µg\,m$^{-3}$.
+
+\step{4. RMSE.} $\sqrt{(9+4+9+25+9)/5}=\sqrt{11.2}=3.35$\,µg\,m$^{-3}$.
+
+\step{5. Check.} RMSE $\ge$ MAE, and the 5\,µg\,m$^{-3}$ error on day 4 is what separates them.
+\end{worked}
+
+\subsubsection{Where squared error comes from}
+
+The mean squared error splits exactly into a level term and a pattern term:
+\[
+\mathrm{MSE}=\bar e^{\,2}+s_m^2+s_o^2-2\,r\,s_m s_o ,
+\]
+where $s_m,s_o$ are the (population) standard deviations of model and observations and $r$ their correlation.
+The bias enters squared; the rest depends on how much each series varies and how well they move together. A
+model can therefore lower its RMSE by being \emph{too smooth}: shrinking $s_m$ toward zero removes the
+$s_m^2$ term even when the timing is right. The lag-free anchor $T(t)$ of the project does this---it damps the
+observed daily and seasonal swings---which is why its diurnal and seasonal amplitude is corrected afterwards
+(Part~9).
+
+\begin{pitfall}{a smooth model can win on RMSE and still be wrong}
+In the worked example above the model's standard deviation is 5.1 against the observations' 8.1: it is too
+flat, yet its correlation is 0.98. On held-out days at the CEA station, a constant monthly climatology scores
+RMSE \claim{ceabase.clim.rmse} and the delivered field \claim{ceabase.field.rmse}\,µg\,m$^{-3}$: close, although
+the climatology knows nothing about any particular day. Always report RMSE beside a correlation and a bias.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Do they move together? Correlation}
+
+\subsubsection{Pearson's correlation}
+
+The covariance $\frac1n\sum(o_i-\bar o)(m_i-\bar m)$ is positive when the two series are above their means on
+the same occasions. Dividing by both standard deviations gives a number between $-1$ and $1$,
+\[
+r=\frac{\sum_i (o_i-\bar o)(m_i-\bar m)}{\sqrt{\sum_i (o_i-\bar o)^2}\sqrt{\sum_i (m_i-\bar m)^2}} ,
+\]
+the Pearson correlation. $r^2$ is the fraction of the variance of one series that a straight line through the
+other explains.
+
+\begin{keyidea}{correlation is not agreement}
+$r$ is unchanged if the model is multiplied by any positive number or has any constant added. A model that is
+twice the truth everywhere has $r=1$. Figure~\ref{fig:r-not-agree} makes the point with real numbers: on the
+\claim{ceabase.days} held-out days, the raw CAMS reanalysis correlates with the station at
+$r=\claim{guide.ho.cams_raw.r}$---slightly better than the delivered field's \claim{ceabase.field.r}---while
+reading \claim{guide.ho.cams_raw.bias}\,\% high. The field's bias is \claim{guide.ho.field.bias}\,\%.
+\end{keyidea}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig4_2}
+\caption{Correlation is not agreement. Daily PM\textsubscript{2.5} on the held-out CEA days (after June 2021):
+(a) the delivered field, (b) raw CAMS. The dashed line is perfect agreement.}\label{fig:r-not-agree}
+\end{figure}
+
+\subsubsection{Rank correlation}
+
+Spearman's $\rho$ is Pearson's $r$ computed on the ranks of the values. It asks only whether the order agrees,
+so a single extreme value cannot dominate it. For $x=(1,\dots,7)$ and $y=(1,2,3,4,5,6,100)$, Pearson's $r$ is
+0.65 while Spearman's $\rho$ is 1: the order is perfect, the straight line is not. The project's spatial scores
+use Spearman's $\rho$ between model and stations across a city, because what matters is whether the model ranks
+the clean and polluted places correctly.
+
+\subsubsection{Removing the shared season: the anomaly correlation}
+
+Kandy's PM\textsubscript{2.5} has a strong seasonal cycle (high in the inter-monsoon months, low in the
+south-west monsoon). Any model with roughly the right season will correlate with the observations even if it
+knows nothing about individual days. To isolate day-to-day skill, subtract each series' own monthly mean and
+correlate what is left: the \textbf{within-month} or \textbf{anomaly} correlation.
+
+\begin{example}{seasonal correlation can be complete fiction about days}
+Two months, three days each. Observations $(8,10,12)$ and $(28,30,32)$; model $(11,10,9)$ and $(31,30,29)$. The
+raw correlation is $r=0.97$. Subtract the monthly means (10 and 30): the observed anomalies are $(-2,0,2)$ in
+both months and the model's are $(1,0,-1)$. Their correlation is exactly $-1$: within each month the model is
+perfectly wrong. All of the 0.97 came from the season.
+\end{example}
+
+At the CEA station the delivered field has within-month correlation \claim{ceabase.field.anom_r} and scaled
+CAMS \claim{ceabase.cams.anom_r}; a monthly climatology has \claim{ceabase.clim.anom_r} by construction.
+
+\begin{viva}{"your daily correlation is only 0.54---is the model any good?"}
+Separate the three axes. The level on held-out days is within a few per cent of the station
+(\claim{cea.del.held_out_2022_2023.bias_pct}\,\%). The within-month correlation, \claim{ceabase.field.anom_r},
+shows the field follows day-to-day changes inside a season. But by squared error it does not beat a scaled
+reanalysis on the same days (paired difference \claim{ceabase.vs_cams.mean} [\claim{ceabase.vs_cams.lo},
+\claim{ceabase.vs_cams.hi}]), so the honest summary is that it tracks the station about as well as a scaled
+reanalysis does. Then say what that implies: most of the day-to-day signal is regional.
+\end{viva}
+
+% ==================================================================================================
+\subsection{Fitting a line: regression}
+
+Ordinary least squares (OLS) chooses the intercept $a$ and slope $b$ of $y=a+bx$ that minimise
+$\sum(y_i-a-bx_i)^2$. The solution is $b=\mathrm{cov}(x,y)/\mathrm{var}(x)$ and $a=\bar y-b\bar x$, and the
+slope relates to the correlation by $b=r\,s_y/s_x$.
+
+Because squared residuals are minimised, one far-off point pulls the line strongly. The
+\textbf{Theil--Sen} estimator \parencite{Sen1968} instead takes the median of the slopes between every pair of
+points. For $x=(1,2,3,4,5)$ and $y=(2.1,3.9,6.2,8.1,30)$, OLS gives slope 6.0 and Theil--Sen 2.2; the first four
+points lie on a line of slope 2. The project uses Theil--Sen for the CO-tracer estimate of the local fraction
+(F.134), where a few hours of very high CO would otherwise set the line.
+
+\begin{aside}{Regression to the mean, and why fitted models are too flat}
+When $|r|<1$ the fitted value $\hat y=\bar y+r(s_y/s_x)(x-\bar x)$ is always closer to the mean, in standard
+units, than $x$ is. A model fitted to minimise squared error therefore predicts extremes as less extreme than
+they are. This is the statistical reason the project's anchor damps the diurnal swing and under-predicts
+episodes (gotcha \#76), and why the episode tail is corrected by quantile (Part~9).
+\end{aside}
+
+% ==================================================================================================
+\subsection{How sure is a summary? Sampling distributions}
+
+A summary computed from a sample would come out differently from another sample of the same process. Its
+\textbf{sampling distribution} describes that variation, and its standard deviation is the
+\textbf{standard error}. For the mean of $n$ independent values, $\mathrm{SE}(\bar x)=s/\sqrt n$, and by the
+central limit theorem $\bar x$ is close to normal for large $n$, so $\bar x\pm1.96\,\mathrm{SE}$ is an
+approximate 95\,\% confidence interval.
+
+\subsubsection{Independence fails: autocorrelation}
+
+Daily PM\textsubscript{2.5} is not independent: a polluted day tends to be followed by another, because the weather
+that caused it lasts. The \textbf{autocorrelation} at lag $k$ is the correlation of the series with itself
+shifted by $k$ days (Figure~\ref{fig:acf}). With lag-1 autocorrelation $\rho$ the series carries less
+information than its length suggests; a standard approximation \parencite{Bretherton1999} gives the
+\textbf{effective sample size}
+\[
+n_{\mathrm{eff}}\approx n\,\frac{1-\rho}{1+\rho}.
+\]
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig4_3}
+\caption{Autocorrelation of daily PM\textsubscript{2.5} anomalies at the CEA station (monthly means removed).
+The grey band is the $\pm1.96/\sqrt n$ range expected for independent days.}\label{fig:acf}
+\end{figure}
+
+\begin{worked}{the standard error of a mean when days remember each other}
+Daily anomalies at the CEA station have lag-1 autocorrelation $\rho=\claim{guide.cea.rho1}$; the daily
+standard deviation is $s=\claim{guide.cea.sd}$\,µg\,m$^{-3}$ over $n=\claim{guide.cea.n}$ days.
+
+\step{1. Naive SE.} $8.6/\sqrt{858}=0.29$\,µg\,m$^{-3}$.
+
+\step{2. Effective size.} $858\times(1-0.72)/(1+0.72)=140$ days.
+
+\step{3. Honest SE.} $8.6/\sqrt{140}=0.73$\,µg\,m$^{-3}$, two and a half times the naive value.
+
+\step{4. Consequence.} A 95\,\% interval built as if the days were independent would be far too narrow, and
+a difference between two methods would look significant when it is not.
+\end{worked}
+
+% ==================================================================================================
+\subsection{The bootstrap}
+
+The sampling distribution of a median, a correlation or a coverage rate has no simple formula. The
+\textbf{bootstrap} \parencite{Efron1979} estimates it by treating the sample as a stand-in for the population:
+
+\begin{enumerate}
+\item Draw $n$ values from the sample \emph{with replacement} (some appear twice, some not at all).
+\item Compute the summary on this resampled set.
+\item Repeat several thousand times; the spread of the results approximates the sampling distribution.
+\end{enumerate}
+
+The 2.5th and 97.5th percentiles of the resampled summaries form a 95\,\% \textbf{percentile interval}.
+
+\subsubsection{The block bootstrap}
+
+Resampling single days destroys the autocorrelation: the resampled series looks more independent than the real
+one, and the interval comes out too narrow. The \textbf{moving-block bootstrap} \parencite{Kunsch1989}
+resamples runs of consecutive days (the project uses blocks of 7) and glues them together, so the dependence
+inside each block survives. Figure~\ref{fig:boot} shows the difference on a real comparison.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig4_4}
+\caption{Bootstrap distributions of the mean paired squared-error difference between scaled CAMS and the
+delivered field on the \claim{ceabase.days} held-out CEA days. The block bootstrap (teal) is wider than the
+independent-day bootstrap (grey); both straddle zero (red line).}\label{fig:boot}
+\end{figure}
+
+\begin{aside}{Clusters, splits and seeds}
+In the cross-city analyses the units are cities, and cities in one country share weather and monitoring
+practice, so the bootstrap resamples \emph{clusters} of cities. Some estimates also depend on a random choice
+inside the method---which stations are held out, a learner's seed. The project first averages each city's
+effect over 20 such random draws and only then bootstraps cities (gotcha \#97); otherwise a single lucky draw
+is reported as a result.
+\end{aside}
+
+% ==================================================================================================
+\subsection{Comparing two methods: pairing}
+
+Suppose method B is to be compared with method A across cities. The tempting summary is the difference of
+their medians, $\mathrm{med}(B)-\mathrm{med}(A)$. It is wrong, because cities differ far more from each other
+than the methods do, and the two medians may come from different cities.
+
+\begin{worked}{a difference of medians with the wrong sign (invented numbers)}
+Five cities. Error of method A: $(5,10,30,60,90)$; of method B: $(6,11,25,61,91)$.
+
+\step{1. Unpaired.} $\mathrm{med}(A)=30$, $\mathrm{med}(B)=25$: B looks 5 units better.
+
+\step{2. Paired.} Within-city differences $B-A=(1,1,-5,1,1)$; their median is $+1$, and B is worse in four of
+the five cities.
+
+\step{3. Diagnosis.} The unpaired answer was decided entirely by the one city in the middle of the ranking.
+\end{worked}
+
+The same failure appeared twice in the project in one day (gotcha \#91). In the siting experiment the median
+held-out rank correlation was \claim{site.rho_deliberate} for deliberately sited stations against
+\claim{site.rho_convenience} for convenience siting, apparently a near-doubling; paired within the
+\claim{site.cities} cities the advantage was \claim{site.paired_median} [\claim{site.paired_lo},
+\claim{site.paired_hi}], and deliberate siting won in only \claim{site.wins} of them.
+
+\begin{keyidea}{the rule}
+Any A-versus-B comparison across units is computed as the median (or mean) of the within-unit difference,
+with an interval from bootstrapping units. A difference of medians may be shown for description, never quoted
+as the effect.
+\end{keyidea}
+
+Pairing also gains power: in the invented example $A=(10,20,30,40)$ and $B=A+(1.2,0.8,1.1,0.9)$, an unpaired
+$t$-test finds nothing ($p=0.92$) because the cities differ by tens, while a paired test finds the consistent
+one-unit difference at once ($p=0.002$).
+
+% ==================================================================================================
+\subsection{Tests, $p$-values and many tests at once}
+
+A \textbf{null hypothesis} states that there is no effect (the paired difference is zero). The
+\textbf{$p$-value} is the probability, if the null were true, of a result at least as extreme as the one seen.
+A small $p$ says the data would be surprising under the null; it is not the probability that the null is true,
+and it says nothing about the size of the effect. A 95\,\% interval that excludes zero corresponds to a
+two-sided test rejecting at 5\,\%, and the interval carries the size as well, which is why the project reports
+intervals.
+
+\subsubsection{Multiple testing}
+
+Run 20 independent tests of true null hypotheses at 5\,\% and, on average, one will "succeed". The
+\textbf{Bonferroni} correction tests each of $m$ hypotheses at $\alpha/m$. \textbf{Holm's} procedure
+\parencite{Holm1979} is uniformly more powerful and controls the same error: sort the $p$-values,
+$p_{(1)}\le\dots\le p_{(m)}$; reject $H_{(1)}$ if $p_{(1)}\le\alpha/m$, then $H_{(2)}$ if
+$p_{(2)}\le\alpha/(m-1)$, and so on, stopping at the first failure (Figure~\ref{fig:holm}).
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig4_5}
+\caption{Ten sorted $p$-values (illustration) against the unadjusted, Bonferroni and Holm thresholds.}\label{fig:holm}
+\end{figure}
+
+\begin{pitfall}{counting crossings before adjusting}
+The spatial learning curve asked, city by city, whether kriging from $k$ stations beats a satellite raster at
+some $k$. Read off 10-site Spearman values without adjustment, most of the 23 cities appeared to cross. After a
+Holm adjustment across each city's tests only \claim{v2.curve.full.holm_crossing} did (F.124). Each city had
+several chances to cross; the adjustment is what makes "crossed" mean something.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Intervals for correlations: Fisher's $z$}
+
+The sampling distribution of $r$ is skewed near $\pm1$. \textcite{Fisher1915} showed that
+$z=\operatorname{artanh} r=\tfrac12\ln\frac{1+r}{1-r}$ is close to normal with standard error
+$1/\sqrt{n-3}$. Build the interval on the $z$ scale and transform back with $\tanh$.
+
+\begin{worked}{a 95 \% interval for the held-out daily correlation}
+$r=\claim{ceabase.field.r}$ on $n=\claim{ceabase.days}$ days.
+
+\step{1. Transform.} $z=\operatorname{artanh}(0.54)=0.604$.
+
+\step{2. Standard error.} $1/\sqrt{247}=0.0636$.
+
+\step{3. Interval on $z$.} $0.604\pm1.96\times0.0636=[0.480,0.729]$.
+
+\step{4. Back-transform.} $r\in[\tanh0.480,\tanh0.729]=[0.45,0.62]$.
+
+\step{5. Caveat.} This assumes independent days. With $n_{\mathrm{eff}}$ in place of $n$ the interval is
+wider, which is one reason the project bootstraps blocks instead.
+\end{worked}
+
+\begin{pitfall}{comparing two correlations measured on the same days}
+The field's $r=0.54$ and CAMS's $r=0.57$ share the same observations, so they are not independent, and the
+textbook test for two independent correlations does not apply. The comparison is made instead by pairing the
+two methods' daily errors (Section~4.7), which is what F.139 does.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Power: the size of effect a study could have seen}
+
+A test that fails to reject has not shown there is no effect; it may simply have been too small to see one. The
+\textbf{power} of a test is the probability that it rejects when a given effect is real. The smallest effect a
+design would detect with, say, 80\,\% power is its \textbf{minimum detectable effect} (MDE), and it should be
+reported beside any null result.
+
+For a correlation, with $z_{\alpha/2}=1.96$ (two-sided 5\,\%) and $z_{\beta}=0.84$ (80\,\% power), the sample
+size needed to detect a true correlation $r$ is
+\[
+n\approx\left(\frac{z_{\alpha/2}+z_\beta}{\operatorname{artanh} r}\right)^2+3 .
+\]
+To detect $r=0.2$ takes $n\approx194$ independent pairs; to detect $r=0.3$, about 85. In the spatial curve, the
+empirical detection limit for a per-city difference in Spearman's $\rho$ was \claim{v2.curve.full.mde_empirical}
+(F.124): differences smaller than that could exist and not be seen.
+
+% ==================================================================================================
+\subsection{Deciding before looking: pre-specification}
+
+Every analysis involves choices---which days, which summary, which baseline, which threshold. Made after
+seeing the results, those choices drift toward the flattering ones without anyone intending it (the "garden of
+forking paths", \cite{GelmanLoken2014}). Writing the analysis down before running it, and committing the
+document, removes that freedom \parencite{Nosek2018}. The project does this at two levels: formal
+registrations on the Open Science Framework for the cross-city tests, and a committed specification with a
+pre-written decision rule for every exploratory test at Kandy (each F-code from F.139 onward cites the commit of
+its specification).
+
+\begin{pitfall}{registration does not check what is being compared}
+The registered hypothesis that "the background beats the first two stations" was run on frozen code, with
+pairing, split-averaging and parity checks, and was still an artefact: one arm used its stations only to
+recalibrate, the other read them on the day. Used the same way, the two were equal (F.124, gotcha \#104).
+Before registering, write down for every arm what data it sees and when.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Check yourself}
+\begin{enumerate}
+\item Why is PM\textsubscript{2.5} close to log-normal, and which is larger, its mean or its median?
+\item Write the three error metrics and say which one penalises episodes most.
+\item Show that $r$ is unchanged when the model is doubled. What does that imply about $r$ as a skill score?
+\item What does the within-month correlation remove, and why does it matter at Kandy?
+\item State the formula for $n_{\mathrm{eff}}$ and explain why a block bootstrap is needed for daily data.
+\item Give an example where a difference of medians and a median of differences have opposite signs.
+\item Describe Holm's procedure in three steps.
+\item Why is an interval preferable to a $p$-value?
+\item What is a minimum detectable effect, and when must it be reported?
+\end{enumerate}
+
+% ==================================================================================================
+\subsection{Practice problems}
+
+\begin{problem}{4.1 (metrics)}
+Observed $(8,14,20,26,32)$ and model $(10,15,18,24,35)$ µg\,m$^{-3}$. Compute the bias (absolute and relative),
+MAE and RMSE.
+\end{problem}
+
+\begin{problem}{4.2 (log-normal)}
+Daily concentrations have $\ln C$ with mean 2.9 and standard deviation 0.5. Find the median, the mean and their
+ratio. Which would you compare with an annual guideline?
+\end{problem}
+
+\begin{problem}{4.3 (effective sample size)}
+A year of daily data ($n=365$) has standard deviation 10\,µg\,m$^{-3}$ and lag-1 autocorrelation 0.6. Find
+$n_{\mathrm{eff}}$ and the standard error of the annual mean, naive and corrected.
+\end{problem}
+
+\begin{problem}{4.4 (Fisher interval)}
+A correlation of 0.75 is measured on 100 independent pairs. Give its 95\,\% interval.
+\end{problem}
+
+\begin{problem}{4.5 (Holm)}
+Four tests give $p=(0.012,0.003,0.041,0.020)$. Which are rejected at family-wise 5\,\% by Bonferroni and by Holm?
+\end{problem}
+
+\begin{problem}{4.6 (pairing)}
+Error of method A in five cities $(5,10,30,60,90)$; of method B $(6,11,25,61,91)$. Compute the difference of
+medians and the median of differences, count the cities B wins, and say which summary you would report.
+\end{problem}
+
+\begin{problem}{4.7 (power)}
+How many independent pairs are needed to detect a true correlation of 0.3 with 80\,\% power at two-sided 5\,\%?
+\end{problem}
+
+\begin{problem}{4.8 (anomaly correlation)}
+Observations $(8,10,12,28,30,32)$ and model $(11,10,9,31,30,29)$, the first three in one month and the last three
+in another. Compute the raw and the within-month correlations and interpret them.
+\end{problem}
+
+\begin{problem}{4.9 (MSE decomposition)}
+A model has bias 2\,µg\,m$^{-3}$, standard deviation 6, the observations 8, and correlation 0.8. Find the MSE
+and RMSE. By how much would RMSE fall if the bias were removed?
+\end{problem}
+
+\begin{problem}{4.10 (design)}
+Explain in a short paragraph why the project uses 7-day blocks when bootstrapping daily differences at the CEA
+station, and what would go wrong with blocks of one day or of one year.
+\end{problem}
+
+\subsection{Solutions}
+
+\textbf{4.1.} Errors $(2,1,-2,-2,3)$. Bias $2/5=0.4$\,µg\,m$^{-3}$, relative $0.4/20=+2.0\,\%$. MAE
+$10/5=2.0$. RMSE $\sqrt{22/5}=2.10$\,µg\,m$^{-3}$.
+
+\textbf{4.2.} Median $e^{2.9}=18.2$; mean $e^{2.9+0.125}=20.6$; ratio $e^{0.125}=1.13$. Guidelines are means, so
+compare 20.6.
+
+\textbf{4.3.} $n_{\mathrm{eff}}=365\times0.4/1.6=91$. Naive SE $10/\sqrt{365}=0.52$; corrected
+$10/\sqrt{91}=1.05$\,µg\,m$^{-3}$, twice as large.
+
+\textbf{4.4.} $z=\operatorname{artanh}0.75=0.973$, SE $1/\sqrt{97}=0.102$, interval on $z$ $[0.774,1.172]$, so
+$r\in[0.65,0.82]$. Note the asymmetry about 0.75.
+
+\textbf{4.5.} Sorted $(0.003,0.012,0.020,0.041)$. Bonferroni threshold $0.0125$: reject 0.003 and 0.012.
+Holm thresholds $0.0125,0.0167,0.025,0.05$: every $p$ is below its threshold, so all four are rejected.
+
+\textbf{4.6.} Medians 30 and 25: difference $-5$ (B looks better). Within-city differences $(1,1,-5,1,1)$, median
+$+1$; B is worse in four of five cities. Report the paired $+1$ with an interval from resampling cities.
+
+\textbf{4.7.} $\operatorname{artanh}0.3=0.310$; $n\approx(2.80/0.310)^2+3=85$.
+
+\textbf{4.8.} Raw $r=0.97$; within-month $r=-1$. All of the apparent skill is the seasonal difference between
+the two months; within each month the model moves the wrong way every day.
+
+\textbf{4.9.} $\mathrm{MSE}=4+36+64-2\times0.8\times6\times8=27.2$, RMSE 5.22. Without bias, MSE 23.2 and RMSE 4.82:
+a fall of 0.40\,µg\,m$^{-3}$.
+
+\textbf{4.10.} Daily anomalies stay correlated for several days (Figure~\ref{fig:acf}), because synoptic weather
+lasts about a week. One-day blocks would break that dependence and make the interval too narrow; one-year
+blocks would leave only a handful of blocks, so the bootstrap would have almost nothing to resample. A week
+keeps most of the dependence while leaving tens of blocks.

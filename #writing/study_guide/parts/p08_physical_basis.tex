@@ -1,0 +1,446 @@
+\guidepart{The physical basis of the model}
+
+\partsources{ENS\,4222 study notes \parencite{ENS4222Notes}, Parts 1, 3--9; \texttt{theory\_tests\_2026\_10\_22.py} and
+\texttt{exp\_physics\_2026\_10\_22.py} (specifications \texttt{f149ea3}, \texttt{7db1999}; ledger F.144--F.146);
+\textcite{SeinfeldPandis2016}, \textcite{Jacob1999}, \textcite{Whiteman2000}.}
+
+The reconstruction is built mostly from statistics: a learned temporal anchor, a fitted level, a measured local
+fraction. But each of its terms stands for a physical process, and physics constrains what the terms may do.
+This Part maps the model onto the atmospheric chemistry and physics of the ENS\,4222 course, and reports seven
+tests in which the physics was confronted with the Kandy records. Some of the physics holds; one important part
+does not, and the way it fails says something about the valley.
+
+\begin{sixsentences}
+The concentration in any volume of air is set by four processes---emission, chemistry, transport and
+deposition---and the one-box model, $dm/dt=\text{sources}-\text{sinks}$, turns them into a residence time and a
+steady state. The project's additive equation is a two-box model: a regional box (the background $B$, long-lived,
+transboundary and secondary) feeding a city box whose local excess $T-B$ is flushed in two to three hours.
+Particles grow by taking up water, so the humidity correction of optical sensors and the column-to-surface link
+of satellite aerosol optical depth are both applications of hygroscopic growth theory. The box model predicts that
+a shallow, calm night should be the most polluted hour, but at the regulatory station the night is the cleanest:
+the reanalysis mixing layer is not the layer the valley floor lives in, consistent with nocturnal drainage flows.
+Three checks of the background are consistent with physics---it follows the regional oxidant, varies on the
+multi-day time scale of particle lifetimes and carries rain washout---while the local excess holds about seven
+times the primary mass that the emission inventory supplies. Physics sets the structure of the model and explains
+its failures; it sets none of its fitted numbers.
+\end{sixsentences}
+
+% ==================================================================================================
+\subsection{The budget equation and the two boxes}
+
+Course Part~8 (pp.\,79--86) starts from conservation of mass. For a well-mixed box holding mass $m$ of a species,
+\[
+\frac{dm}{dt}=F_{\text{in}}+E+P-F_{\text{out}}-L-D ,
+\]
+inflow, emission and chemical production in; outflow, chemical loss and deposition out. At steady state the
+residence time is $\tau=m/(\text{total sink})$.
+
+For a city ventilated by a wind $u$ across a box of length $L$, width $W$ and mixing height $H$, the outflow
+dominates the sinks and the steady state is the urban box (course p.\,86):
+\[
+C=C_{\text{in}}+\frac{E\,\tau}{V},\qquad \tau=\frac{L}{u},\quad V=LWH \quad\Longrightarrow\quad
+C-C_{\text{in}}=\frac{E}{u\,H\,W}.
+\]
+
+\begin{keyidea}{the additive model is a two-box model}
+Set $C_{\text{in}}=B(t)$, the regional background, and $C-C_{\text{in}}$ is the local excess $T(t)-B(t)$. The
+delivered equation, $\mathrm{PM}=B+\max(T-B,0)\,P+\min(T-B,0)$, distributes that excess in space with a
+unit-mean pattern $P$, so the basin mean stays exactly $T$ (mass is conserved; the "T-lock"). The two-box
+reading also explains why $B$ is smooth and daily while $T-B$ moves hour by hour: the regional box empties on the
+time scale of particle lifetimes, the city box on the flushing time $L/u$ (Figure~\ref{fig:twobox}).
+\end{keyidea}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.92\linewidth]{fig8_1}
+\caption{The two-box picture behind the additive decomposition. Flushing times are the median of $15\,\mathrm{km}/u$
+from ERA5 10\,m wind, 2019--2023.}\label{fig:twobox}
+\end{figure}
+
+\begin{worked}{the Kandy box, by day and by night}
+Domain $W=L=15$\,km. EDGAR v8.1 puts primary PM\textsubscript{2.5} emission in the domain at
+$E=\claim{thy.t2.edgar_2019}$\,g\,s$^{-1}$ (2019). ERA5 medians: midday $H=\claim{thy.t1.blh_midday}$\,m,
+$u=\claim{thy.t1.ws_midday}$\,m\,s$^{-1}$; night $H=\claim{thy.t1.blh_night}$\,m, $u=\claim{thy.t1.ws_night}$\,m\,s$^{-1}$.
+
+\step{1. Midday excess.} $28.7/(2.2\times974\times15\,000)=8.9\times10^{-7}$\,g\,m$^{-3}=0.9$\,µg\,m$^{-3}$.
+
+\step{2. Night excess.} $28.7/(1.3\times147\times15\,000)=1.0\times10^{-5}$\,g\,m$^{-3}=10.0$\,µg\,m$^{-3}$.
+
+\step{3. Ratio.} The box predicts the night eleven times the midday at equal emission.
+
+\step{4. Flushing times.} $15\,000/2.2=6\,800$\,s $\approx1.9$\,h by day; $15\,000/1.3\approx3.2$\,h by night.
+\end{worked}
+
+Sections~8.6 and 8.9 put both predictions---the night ratio and the absolute size---against the data.
+
+% ==================================================================================================
+\subsection{Lifetimes and the two time scales}
+
+A species lost by a first-order process with lifetime $\tau$ decays as $e^{-t/\tau}$ (course pp.\,84--85). Fine
+particles are removed mainly by rain and live for days to a week (course p.\,102); the local excess is removed by
+ventilation within hours. If the additive split is physical, the background should vary slowly and the excess
+quickly.
+
+\textbf{Test 7 (F.145).} Remove the average seasonal and daily cycles and measure how long each series
+remembers itself (the lag at which its autocorrelation falls below $1/e$). The excess at the station forgets in
+\claim{thy.t7.E_efold_h}\,h; the background in \claim{thy.t7.B_efold_d}\,days (Figure~\ref{fig:timescales}). The
+separation holds. The excess remembers longer than one flushing time
+(\claim{thy.t7.flush_day}--\claim{thy.t7.flush_night}\,h), because the weather that sets ventilation itself
+persists for a day or more.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig8_2}
+\caption{Autocorrelation of anomalies of (a) the hourly local excess at the CEA station and (b) the daily
+background. The dashed line is $1/e$.}\label{fig:timescales}
+\end{figure}
+
+% ==================================================================================================
+\subsection{Units: what a monitor reports and what the model needs}
+
+PM\textsubscript{2.5} is a mass concentration (µg\,m$^{-3}$); gases are often reported as mixing ratios. At
+25\,°C and 1\,atm, $\mu\mathrm{g\,m^{-3}}=\mathrm{ppb}\times M/24.45$ (course Part~1).
+
+\begin{worked}{CO at the CEA station}
+The station's CO series has a median near 600 in a unit the public feed does not state.
+
+\step{1. If µg\,m$^{-3}$.} $600\times24.45/28.01=524$\,ppb.
+
+\step{2. If ppb.} $600\times28.01/24.45=687$\,µg\,m$^{-3}$.
+
+\step{3. Does it matter?} The CO-tracer estimate of the local fraction regresses PM\textsubscript{2.5} on CO and
+reads the background off the regression line. Rescaling CO by any constant rescales the slope inversely and
+leaves the background, and so $f$, unchanged: the tracer route gives \claim{lfs.e2.co_p5.f} whatever the unit (Test 6, F.146). The unit question goes to the CEA in the data
+agreement anyway.
+\end{worked}
+
+% ==================================================================================================
+\subsection{Where the mass comes from: primary, secondary, local, regional}
+
+Course Part~5 (pp.\,46--57) separates \textbf{primary} particles, emitted directly (soot, dust, cooking and
+traffic exhaust), from \textbf{secondary} particles formed in the air from gases: sulfate and nitrate from SO$_2$
+and NO$_x$ (secondary inorganic aerosol, SIA), and secondary organic aerosol (SOA) from oxidised VOCs. Secondary
+formation takes hours to days, so secondary mass is mostly \emph{regional}: it arrives in the background.
+
+\begin{pitfall}{the local fraction is not a source share}
+$f\approx\claim{partition.f}$ is the fraction of the basin mean above the regional background. It is not "the
+fraction from local sources": local precursors can form secondary mass that leaves the basin, and regional
+primary particles arrive in $B$. Combining $f$ with the measured secondary share bounds the locally emitted
+\emph{primary} share between \claim{chem.intervention_lo} and \claim{chem.intervention_hi}\,\% (Fréchet bound, F.98
+addendum), and traffic is a small share of measured mass at Katugastota (F.66) although it dominates the
+\emph{timing} of the local increment.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Gas-phase clocks: ozone, titration and odd oxygen}
+
+Course Parts 3--4 give the photostationary cycle: sunlight photolyses NO$_2$ to NO and O, O makes O$_3$, and NO
+destroys O$_3$ again,
+\[
+\mathrm{NO_2}+h\nu\to\mathrm{NO}+\mathrm{O},\qquad \mathrm{O}+\mathrm{O_2}+M\to\mathrm{O_3}+M,\qquad
+\mathrm{NO}+\mathrm{O_3}\to\mathrm{NO_2}+\mathrm{O_2}.
+\]
+Fresh NO from the morning traffic \emph{titrates} ozone into NO$_2$. Titration moves oxygen atoms between O$_3$ and
+NO$_2$ but does not change their sum, so \textbf{odd oxygen}, $\mathrm{O_x}=\mathrm{O_3}+\mathrm{NO_2}$, is
+conserved through it \parencite{ClappJenkin2001} and behaves as a regional quantity.
+
+\textbf{Test 3 (F.145).} At the CEA station (2019--mid-2021), ozone falls to its minimum at 06\,h and peaks at
+12\,h, as NO$_2$ and PM\textsubscript{2.5} peak in the morning rush; O$_x$ varies less than O$_3$ (coefficient of
+variation of the diurnal profile \claim{thy.t3.cv_ox} against \claim{thy.t3.cv_o3}; Figure~\ref{fig:ox}). Day to
+day, O$_x$ correlates with the model's background at \claim{thy.t3.r_ox_B} and with the local excess at
+\claim{thy.t3.r_ox_E}, a difference of \claim{thy.t3.diff} [\claim{thy.t3.diff_lo}, \claim{thy.t3.diff_hi}]: the
+regional oxidant follows the constructed background more closely than the local excess, an independent,
+chemistry-based check on the background.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig8_3}
+\caption{Mean diurnal cycles at the CEA station, 2019 to mid-2021: O$_3$, NO$_2$, O$_x$ (left axis, the station's
+reported unit) and PM\textsubscript{2.5} (right axis). The shaded hours are the morning rush.}\label{fig:ox}
+\end{figure}
+
+\begin{aside}{The ozone timestamp check}
+The same chemistry fixed a data error. Read as local time, the station's PM\textsubscript{2.5} cycle was
+anti-correlated with the model's. Ozone must peak in the early afternoon, and it peaked at 04--08 "local": the
+archived stamps were UTC. Shifting by 5\,h\,30\,min fixed both (gotcha \#106). Any new time series is checked
+against a species with a known daily phase before its diurnal shape is read.
+\end{aside}
+
+% ==================================================================================================
+\subsection{Water: hygroscopic growth, sensors and satellites}
+
+Soluble particles take up water as humidity rises (course Part~5). In $\kappa$-Köhler theory
+\parencite{PettersKreidenweis2007}, ignoring curvature, the ratio of wet to dry volume is
+\[
+\frac{V_{\text{wet}}}{V_{\text{dry}}}=1+\kappa\,\frac{a_w}{1-a_w},\qquad a_w\approx\mathrm{RH},
+\]
+with $\kappa\approx0.1$ for organic-rich and $0.6$ for sulfate-rich particles.
+
+\begin{worked}{why humid air fools an optical sensor}
+$\kappa=0.3$.
+
+\step{1. At RH 80\,\%.} $V_{\text{wet}}/V_{\text{dry}}=1+0.3\times0.8/0.2=2.2$; diameter $\times2.2^{1/3}=1.30$.
+
+\step{2. At RH 90\,\%.} $1+0.3\times9=3.7$; diameter $\times1.55$.
+
+\step{3. Consequence.} A low-cost optical sensor counts the wet particles and converts by an assumed density, so it
+over-reads in humid air. The US-wide Barkjohn correction \parencite{Barkjohn2021},
+$\mathrm{PM}=0.524\,\mathrm{PA}-0.0862\,\mathrm{RH}+5.75$, removes the average effect.
+\end{worked}
+
+\begin{pitfall}{a physically better correction made the anchor worse}
+Using the hourly humidity, rather than a constant 80\,\%, in the Barkjohn term is physically more faithful. Rebuilt
+from the head of the chain, it made the anchor track the regulatory station \emph{worse} (paired daily error
++\claim{rhx.paired.mean} [+\claim{rhx.paired.lo}, +\claim{rhx.paired.hi}], F.143), so the constant-humidity label was kept. A physical argument is a hypothesis about
+the data, not a substitute for testing it.
+\end{pitfall}
+
+\subsubsection{The column and the surface}
+
+Course p.\,93 links satellite aerosol optical depth to surface mass: $\mathrm{AOD}\approx\alpha\,f(\mathrm{RH})\,
+\mathrm{PM}\,H$, with $\alpha$ the dry mass extinction efficiency, $f(\mathrm{RH})=(1-\mathrm{RH})^{-\gamma}$ the
+humidity growth of extinction and $H$ the mixing height. So $\ln(\mathrm{PM}/\mathrm{AOD})$ should fall with slope
+$-1$ in $\ln H$ and $-\gamma$ in $\ln[1/(1-\mathrm{RH})]$.
+
+\textbf{Test 5 (F.146).} On \claim{thy.t5.days} days with a MAIAC retrieval and a complete CEA day: the slope on
+$\ln H$ is \claim{thy.t5.slope_H} [\claim{thy.t5.slope_H_lo}, \claim{thy.t5.slope_H_hi}]---no usable mixing-height
+signal---while the humidity slope gives $\gamma=\claim{thy.t5.gamma}$ [\claim{thy.t5.gamma_lo},
+\claim{thy.t5.gamma_hi}] (Figure~\ref{fig:aod}), inside the range 0.5--0.7 measured by lidar for urban aerosol
+\parencite{GranadosMunoz2015}. Water uptake is visible from space at Kandy; the boundary-layer depth is not usable
+from ERA5. Both are context for why the satellite level needs a measured correction (the level factor $\beta$),
+not an explanation of its value.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig8_6}
+\caption{$\ln(\mathrm{PM_{2.5}}/\mathrm{AOD})$ against the humidity growth variable on MAIAC days at the CEA station.}\label{fig:aod}
+\end{figure}
+
+% ==================================================================================================
+\subsection{The boundary layer and the valley}
+
+Course Part~6 (pp.\,58--68): by day the sun heats the ground, the air becomes unstable and mixes to a depth of a
+kilometre or more; at night the ground cools, a surface inversion forms and the mixing layer collapses to a few
+hundred metres. The course's Kandy example adds the bowl: cold air drains down the slopes into the valley floor at
+night. The confinement factor $M$ of the model encodes the first idea---cells below a ridge height are made more
+polluted when the mixing layer is shallow.
+
+\textbf{Test 1 (F.144).} By the box model, the night excess should be about
+\claim{thy.t1.vent_ratio} times the midday excess if emissions were constant (ERA5 mixing height
+\claim{thy.t1.blh_night}\,m at night against \claim{thy.t1.blh_midday}\,m at midday). At the station it is
+\claim{thy.t1.obs_E_ratio} times (Figure~\ref{fig:vent}). To explain that by emissions alone, night emissions would
+need to be \claim{thy.t1.implied_e_ratio} of midday, against the \claim{thy.t1.shipped_e_ratio} of the traffic
+profile the model uses. Comparing hours of the same clock time and month, the elasticity of the excess to
+$1/(uH)$ is \claim{thy.t1.el_all.a} [\claim{thy.t1.el_all.lo}, \claim{thy.t1.el_all.hi}], against 1 for the box.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig8_4}
+\caption{Mean local excess at the CEA station by hour (orange) and the box-model prediction at constant emission,
+scaled to match at midday (grey), log scale.}\label{fig:vent}
+\end{figure}
+
+\begin{keyidea}{the box fails at the valley floor}
+The reanalysis mixing layer is a 31\,km average and does not describe the shallow, decoupled layer on the valley
+floor. The station's pattern---clean nights, a sharp morning peak---matches what is documented in other valleys:
+nocturnal downslope flows that flush the floor or lift the polluted layer above it, and a morning "fumigation"
+when daytime mixing brings that layer back down \parencite{PandayPrinn2009,Banta1997}. This is a hypothesis
+consistent with the data, not something these records can prove.
+\end{keyidea}
+
+\textbf{Experiment S (F.144).} A stability measure built from the reanalysis temperatures,
+$\Delta\theta=T_{925}-T_{2\mathrm m}+0.0098\times260$\,m, explains the excess better than ventilation: elasticity
+\claim{thy.s.inv.slope} [\claim{thy.s.inv.lo}, \claim{thy.s.inv.hi}], within-group $R^2$ \claim{thy.s.inv.r2}
+against \claim{thy.s.vent.r2}. Both explain only a few per cent of hour-to-hour variation. The confinement term was
+not changed, because the one station cannot score a spatial pattern (F.140, F.142); the inversion index is the
+recommended measure for a future multi-site test.
+
+\begin{viva}{"your model assumes nights are polluted, but your station says they are clean---which is it?"}
+The temporal anchor already has the station's daily cycle (refitted in F.137), so the delivered time series has
+clean nights at the station. What the physics test shows is that the \emph{reason} is not the reanalysis
+mixing height: the box model with ERA5 predicts the opposite. The spatial confinement term still uses that
+mixing height to shape the map at night, and it is a prior that no record constrains. Name the drainage-flow
+hypothesis and the measurement that would test it: a transect of sensors from floor to ridge.
+\end{viva}
+
+% ==================================================================================================
+\subsection{Why the model has no plume equation}
+
+Course Part~7 (pp.\,69--78) derives the Gaussian plume and, crucially, its limits: it assumes steady, uniform
+wind over flat terrain, and fails in light winds and complex terrain. Kandy is a basin of light winds. Earlier
+versions of the model carried a dispersion factor from a terrain-aware solver; it was removed from the delivered
+field (F.128) because no record could test it and because its contrast overstated what the floor-sited networks
+of other valleys showed. Chemical transport models such as GEOS-CF and CAMS, which the project uses for the
+background, are Eulerian: they solve the budget on a fixed grid (course p.\,87). Trajectory classes used for the
+background's sub-daily structure are Lagrangian: they follow air parcels. The course's own note that the two
+views agree when applied consistently is what lets both enter one model.
+
+% ==================================================================================================
+\subsection{Rain: wet removal}
+
+Rain-out and wash-out are the main sinks of fine particles (course Part~5). A rainy day should be cleaner.
+
+\textbf{Test 4 (F.145).} Relative to their month, days with at least 10\,mm of IMERG rain are
+\claim{thy.t4.pm2_5}\,\% [\claim{thy.t4.pm2_5_lo}, \claim{thy.t4.pm2_5_hi}] cleaner than dry days at the station,
+\claim{thy.t4.cell}\,\% in the delivered field and \claim{thy.t4.B}\,\% in the background (Figure~\ref{fig:wet}). The
+washout is carried by the background (from the reanalysis) but not by the local excess.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig8_5}
+\caption{Wet-day minus dry-day anomaly, relative to the month, with 95\,\% intervals from a month-stratified
+bootstrap.}\label{fig:wet}
+\end{figure}
+
+\textbf{Experiment W (F.145).} Multiplying the local excess by $e^{-\Lambda R}$, with $R$ the daily rain and
+$\Lambda$ fitted on 2019--mid-2021, gives $\Lambda=\claim{thy.w.lambda}$\,mm$^{-1}$ and reproduces the station's wet-day
+drop. On the held-out days its squared-error advantage is \claim{thy.w.adv.mean} [\claim{thy.w.adv.lo},
+\claim{thy.w.adv.hi}]: not detectable, so by the rule written before the test it was not adopted.
+
+\begin{worked}{what the fitted washout factor does}
+$\Lambda=0.009$\,mm$^{-1}$.
+
+\step{1. 10 mm day.} $e^{-0.09}=0.91$: the local excess falls by 9\,\%.
+
+\step{2. 20 mm day.} $e^{-0.18}=0.84$: by 16\,\%.
+
+\step{3. Reading.} Physically sensible and small; on 250 held-out days a correction of that size cannot be told
+from noise.
+\end{worked}
+
+% ==================================================================================================
+\subsection{Closing the budget against an inventory}
+
+Turn the box around: if the observed excess is $\Delta C$, the emission needed to sustain it is
+$E=\Delta C\,u\,H\,W$.
+
+\textbf{Test 2 (F.146).} Using the field's daytime basin excess with ERA5 $u$ and $H$, the implied local emission is
+\claim{thy.t2.q_2019}\,g\,s$^{-1}$ in 2019 and \claim{thy.t2.q_2022}\,g\,s$^{-1}$ in 2022. EDGAR v8.1 puts total
+primary PM\textsubscript{2.5} emission in the domain at \claim{thy.t2.edgar_2019} and \claim{thy.t2.edgar_2022}\,g\,s$^{-1}$
+\parencite{EDGARv81AP,Crippa2018}: ratios of \claim{thy.t2.ratio_2019} and \claim{thy.t2.ratio_2022}
+(Figure~\ref{fig:closure}). By the reading fixed in advance, the excess holds more mass than primary emissions
+explain.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig8_7}
+\caption{Box-implied daytime local emission against EDGAR v8.1 PM\textsubscript{2.5} emission in the 15\,km domain, by
+sector.}\label{fig:closure}
+\end{figure}
+
+Three explanations remain open and the test cannot separate them: ERA5 ventilation overstates how fast a sheltered
+basin is flushed (Test~1 already showed it does not describe the floor); secondary mass formed in the basin
+counts in the excess but in no primary inventory; and a 0.1° inventory, which puts under 2\,\% of the domain's
+emission on roads, may simply miss Kandy's sources. The local fraction is neither confirmed nor refuted by it.
+
+\begin{pitfall}{the mean of a product is not the product of means}
+Multiplying the mean excess (\claim{thy.t2.excess_2019}\,µg\,m$^{-3}$) by the mean ventilation and the width gives
+\claim{thy.t2.q_prodmeans_2019}\,g\,s$^{-1}$, not the
+\claim{thy.t2.q_2019} computed hour by hour, because high excess and low ventilation occur together. Average the
+flux, not its factors.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Standards and what the numbers mean for health}
+
+Course Part~9 (pp.\,93--95) separates \emph{guidelines} (WHO, health-based, not binding) from \emph{standards}
+(legally binding, set after weighing cost). For PM\textsubscript{2.5} the WHO 2021 guideline is an annual mean of
+5 and a 24-hour mean of 15\,µg\,m$^{-3}$ \parencite{WHO2021AQG}; the Sri Lankan standard is 25 and 50, and a 24-hour
+mean needs at least 18 hourly values \parencite{SriLankaGazette2008}.
+
+\textbf{Test 6 (F.146).} At the CEA station the annual mean was \claim{thy.t6.cea_2019}\,µg\,m$^{-3}$ in 2019 and
+\claim{thy.t6.cea_2020} in 2020 (the only years complete under the gazette rule; the field gives
+\claim{thy.t6.field_2019} and \claim{thy.t6.field_2020}). Both are within the national standard and about three times
+the WHO guideline. The national 24-hour limit was exceeded on \claim{thy.t6.set1.sl50} days in 2019--mid-2021; the WHO
+24-hour guideline on \claim{thy.t6.set1.who15_pct}\,\% of days in that period and \claim{thy.t6.set2.who15_pct}\,\% in
+2022--2023.
+
+% ==================================================================================================
+\subsection{What physics sets and what the data set}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l X X}
+\toprule
+Model element & What physics provides & What data provide \\
+\midrule
+Additive form & two boxes, mass conservation (T-lock) & --- \\
+Background $B$ & long lifetime, regional, washout & level from satellite and reanalysis; checked by O$_x$ and rain \\
+Local fraction $f$ & meaning: excess over the regional box & value \claim{partition.f} from the coherence cap; \claim{lfs.e1min.f}--\claim{lfs.e2.co_p5.f} measured \\
+Level $\beta$ & column--surface link, humidity growth & value \claim{ceabeta.beta} fitted to the CEA station \\
+Daily cycle & photochemistry and emission timing & refitted to the station (F.137) \\
+Confinement $M$ & stable layers trap pollution & strength $\kappa$ is a prior; reanalysis ventilation fails at the floor \\
+Interval & --- & widening \claim{iw.k} fitted to the station \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ==================================================================================================
+\subsection{Check yourself}
+\begin{enumerate}
+\item Write the one-box equation and derive the urban box steady state.
+\item Explain how the additive model is a two-box model, and why $B$ is smooth while $T-B$ is not.
+\item Why does rescaling CO leave the tracer estimate of $f$ unchanged?
+\item Why is $f$ not the share of PM\textsubscript{2.5} emitted locally?
+\item What is odd oxygen, and why does it test the background?
+\item State the $\kappa$-Köhler volume ratio and use it to explain the humidity correction of optical sensors.
+\item What does the box model predict for night against midday at Kandy, and what does the station show?
+\item Give two reasons the box-implied emission could exceed EDGAR.
+\end{enumerate}
+
+% ==================================================================================================
+\subsection{Practice problems}
+
+\begin{problem}{8.1 (urban box)}
+A basin 15\,km wide is ventilated at $u=1.5$\,m\,s$^{-1}$ through a mixing layer of 600\,m, with local emission
+40\,g\,s$^{-1}$ and background 12\,µg\,m$^{-3}$. Find the steady-state concentration and the flushing time over
+15\,km.
+\end{problem}
+
+\begin{problem}{8.2 (first-order decay)}
+After rain stops, the background has a first-order lifetime of 5 days against further removal and no new input.
+What fraction remains after 2 days? How long until it falls to 10\,\%?
+\end{problem}
+
+\begin{problem}{8.3 (units)}
+The Sri Lankan 8-hour CO standard is 10\,000\,µg\,m$^{-3}$ or 9\,ppm. Check that these agree at 25\,°C.
+\end{problem}
+
+\begin{problem}{8.4 (humidity)}
+The ENS\,4222 Kandy table gives 24\,°C and a dew point of 20\,°C. Compute RH with the Magnus formula.
+\end{problem}
+
+\begin{problem}{8.5 (growth)}
+For $\kappa=0.1$ and $0.6$ at RH 80\,\%, find the wet-to-dry volume ratio and diameter growth factor. Which kind of
+aerosol inflates an optical sensor more?
+\end{problem}
+
+\begin{problem}{8.6 (AOD to PM)}
+AOD 0.3, mixing height 974\,m, $\alpha=4$\,m$^2$\,g$^{-1}$, $f(\mathrm{RH})=1.8$. Estimate surface
+PM\textsubscript{2.5}. How does the estimate change if $H$ is 1500\,m?
+\end{problem}
+
+\begin{problem}{8.7 (growth of extinction)}
+With $\gamma=0.65$, by what factor does $f(\mathrm{RH})$ change between RH 60\,\% and 85\,\%?
+\end{problem}
+
+\begin{problem}{8.8 (night ratio)}
+Using the ERA5 medians of Section~8.1, what night/midday excess ratio does the box predict at constant emission?
+The station shows 0.39. What night/midday emission ratio would reconcile them?
+\end{problem}
+
+\subsection{Solutions}
+
+\textbf{8.1.} $\Delta C=40/(1.5\times600\times15\,000)=2.96\times10^{-6}$\,g\,m$^{-3}=3.0$\,µg\,m$^{-3}$; total 15.0.
+Flushing time $15\,000/1.5=10\,000$\,s $=2.8$\,h.
+
+\textbf{8.2.} $e^{-2/5}=0.67$. $t=5\ln10=11.5$ days.
+
+\textbf{8.3.} $9\times28.01/24.45=10.3$\,mg\,m$^{-3}$, i.e.\ about 10\,000\,µg\,m$^{-3}$; the gazette rounds.
+
+\textbf{8.4.} $e_s(T)=6.112\exp(17.62T/(243.12+T))$; RH $=100\,e_s(20)/e_s(24)=78\,\%$ (the course table's 64\,\% is a
+known slip, course p.\,105).
+
+\textbf{8.5.} $\kappa=0.1$: volume 1.4, diameter 1.12. $\kappa=0.6$: volume 3.4, diameter 1.50. Hygroscopic, sulfate-rich
+aerosol inflates more.
+
+\textbf{8.6.} $\mathrm{PM}=0.3/(974\times4\times1.8)=4.3\times10^{-5}$\,g\,m$^{-3}=43$\,µg\,m$^{-3}$. With $H=1500$\,m: 28,
+a third lower---which is why retrievals need a good $H$, and why Test~5 found ERA5's $H$ unusable at Kandy.
+
+\textbf{8.7.} $(0.15/0.40)^{-0.65}=1.89$.
+
+\textbf{8.8.} $(2.2\times974)/(1.3\times147)=11.2$ from medians (the hour-by-hour mean of $1/(uH)$ gives
+\claim{thy.t1.vent_ratio}). Emission ratio $0.39/11.2=0.035$: night emission would have to be about 3\,\% of midday,
+far below any traffic or cooking profile.

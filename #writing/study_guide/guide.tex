@@ -1,0 +1,119 @@
+\documentclass[11pt,oneside]{article}
+\usepackage{guide}
+\addbibresource{refs.bib}
+\graphicspath{{figs/}}
+
+\begin{document}
+
+% ---------------------------------------------------------------- title page
+\begin{titlepage}
+\thispagestyle{empty}
+\vspace*{30mm}
+{\sffamily\color{gteal}\fontsize{30}{36}\selectfont\bfseries Kandy PM\textsubscript{2.5}\par}
+\vspace{4mm}
+{\sffamily\color{black!80}\fontsize{20}{26}\selectfont Research Guide\par}
+\vspace{6mm}
+{\color{gteal}\rule{\linewidth}{0.8pt}\par}
+\vspace{6mm}
+{\large Statistics, machine learning, uncertainty, remote sensing and the physical basis of an hourly
+1\,km reconstruction of fine particulate matter for Kandy, Sri Lanka, 2019--2023\par}
+\vspace{18mm}
+{\sffamily\small\color{ggrey}
+A companion to the ENS\,4222 Atmospheric Chemistry study notes, written for the project's own methods.\\[2mm]
+Every number printed in this guide is read from the project's claims register at build time;\\
+every figure is drawn by a script from the project's result files.\par}
+\vfill
+{\sffamily\small Daminda Alahakoon \quad·\quad Department of \ldots, University of Peradeniya\\[1mm]
+\color{ggrey} Build of \today. Parts 4, 6 and 8 complete; the remaining parts are listed in the road map.\par}
+\end{titlepage}
+
+% ---------------------------------------------------------------- how to use
+\pagenumbering{roman}
+\section*{How to use this guide}
+\markboth{How to use this guide}{}
+\addcontentsline{toc}{section}{How to use this guide}
+
+This guide explains the methods behind the Kandy PM\textsubscript{2.5} reconstruction from first principles.
+It is built the same way as the ENS\,4222 notes. Each Part opens with a box that states the whole Part in six
+sentences, then builds the ideas in order of difficulty: definitions first, then the simplest worked
+calculation, then the version the project actually uses, then the ways it goes wrong. Each Part ends with a
+\emph{Check yourself} list and a set of practice problems; full solutions follow the problems, so try each one
+before reading on.
+
+The boxes have fixed meanings:
+
+\begin{worked}{a green box}
+A calculation carried out step by step, with every number and unit shown. Where the numbers come from the
+project they are the stored values; where they are invented to make a point, the box says so.
+\end{worked}
+
+\begin{pitfall}{a red box}
+A mistake that this project actually made, or nearly made, and how it was caught. Most are numbered gotchas in
+the project record; the number is given so you can find the full story.
+\end{pitfall}
+
+\begin{viva}{an amber box}
+A question an examiner could reasonably ask about the thesis, with the shape of a good answer.
+\end{viva}
+
+\begin{aside}{A grey box}
+Where the idea lives in the code, or a connection to another Part.
+\end{aside}
+
+\textbf{Two rules run through the whole guide.} First, a number is only as good as the record it is checked
+against: a model scored against the data that trained it measures its own calibration, not its skill
+(Part~10). Second, every comparison between two methods is made on the \emph{same} cases and summarised as the
+typical within-case difference, never as a difference of two separate summaries (Part~4).
+
+\clearpage
+\tableofcontents
+
+% ---------------------------------------------------------------- road map
+\clearpage
+\section*{Road map}
+\markboth{Road map}{}
+\addcontentsline{toc}{section}{Road map}
+
+The Parts follow the order in which the reconstruction is built, from the quantity being estimated to the
+evidence that supports it. Parts marked \textbf{(written)} are in this build.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{>{\bfseries}l X l}
+\toprule
+Part & Content & Status \\
+\midrule
+1 & The question and the data: PM\textsubscript{2.5} as a quantity, the records, time zones and units & planned \\
+2 & Remote sensing: aerosol optical depth, satellite surfaces, reanalyses, rainfall products, viewing geometry & planned \\
+3 & Measurement and calibration: reference monitors, low-cost optical sensors, humidity correction & planned \\
+4 & \textbf{Statistics for environmental records} & \textbf{written} \\
+5 & Machine learning: gradient boosting, quantile loss, cross-validation designs, leakage & planned \\
+6 & \textbf{Uncertainty: intervals, coverage and conformal calibration} & \textbf{written} \\
+7 & Spatial statistics: interpolation, kriging, land-use regression, representativeness & planned \\
+8 & \textbf{The physical basis of the model} (the bridge to ENS\,4222) & \textbf{written} \\
+9 & The model: background, anchor, local pattern and the additive decomposition & planned \\
+10 & Validation design: independence, transfer, the information ladder, registration & planned \\
+11 & Data engineering and reproducibility: schemas, the claims register, provenance & planned \\
+12 & Health, standards and communication & planned \\
+13 & Toolkit: formula sheet, key numbers, retired numbers, viva question bank & planned \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\clearpage
+\pagenumbering{arabic}
+
+\setcounter{section}{3}
+\input{parts/p04_statistics}
+\setcounter{section}{5}
+\input{parts/p06_uncertainty}
+\setcounter{section}{7}
+\input{parts/p08_physical_basis}
+
+\clearpage
+\section*{References}
+\markboth{References}{}
+\addcontentsline{toc}{section}{References}
+\printbibliography[heading=none]
+
+\end{document}
