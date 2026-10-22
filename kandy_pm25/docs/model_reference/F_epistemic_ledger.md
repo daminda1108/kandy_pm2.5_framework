@@ -6949,3 +6949,14 @@ days above the SL 24-h 50: 2 per period; days above WHO 15: 40 % (2019–21), 63
 (≥ 18 h per day) vs the CEA-served daily file: held-out r 0.539 vs 0.537, bias +0.1 vs −0.5 % → immaterial. (e) The
 CO-tracer f (0.531) is invariant to rescaling CO, so the unknown gas units cannot bias F.134. QA notes: O3 at 04 LT
 anomalous in set1 (likely a daily calibration cycle); live-feed PM10 constant 985 (fault).
+
+## F.147 — 🟡 the Barkjohn coefficients in `calibrate_fect.py` differ slightly from the paper; no effect on the delivered field (2026-10-22, found by the study-guide source check)
+
+`src/stage1_satml/data/calibrate_fect.py:107` computes `0.524·cf_1 − 0.0852·RH + 5.72`; Barkjohn et al. (2021, AMT 14,
+4617, eq. for the US-wide correction; PDF in `references/library/Barkjohn2021.pdf`) gives **0.524·PA_cf1 − 0.0862·RH +
+5.75**. With the production constant RH = 80 % the difference is a uniform **+0.05 µg/m³** on every label hour (+0.08 from
+the RH term, −0.03 from the intercept). A constant label offset is absorbed exactly by the per-sensor offset b_FECT and by
+the per-year satellite re-anchoring × β, so the delivered field is unaffected; the hourly-RH experiment (F.143) used the
+same code, so its comparison is like-for-like. Not changed in production (a code edit would require a rebuild from the
+chain head, gotcha #109); fix together with the next scheduled rebuild. **Say:** nothing in results; cite the paper's
+coefficients when describing the method.
