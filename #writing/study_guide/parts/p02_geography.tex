@@ -1,0 +1,370 @@
+\guidepart{Geography and geospatial foundations}\label{part:geo}
+
+\partsources{\texttt{config.py} (\texttt{KANDY\_PINN\_BBOX}); \texttt{build\_kandy\_terrain\_tpi\_svf.py};
+\texttt{decomp/build\_m\_confinement.py}, \texttt{build\_s\_emit.py}, \texttt{exposure\_weighting.py};
+\texttt{export\_kandy\_dem\_utm.py}; \texttt{build\_station\_terrain.py}; OSM layers in \texttt{decomp/osm\_kandy/};
+gotchas \#10, \#36, \#56, \#59, \#67, \#99.}
+
+A field of PM\textsubscript{2.5} is a map, and a map is a set of numbers attached to places. Before any statistics,
+the project has to say which places: how a position on the Earth becomes a pair of coordinates, how coordinates become
+a grid, how terrain and land use are put onto that grid, and what is lost each time one grid is turned into another.
+This Part builds that geography from first principles, using Kandy throughout.
+
+\begin{sixsentences}
+A position is a latitude and longitude on a reference ellipsoid (WGS84); one degree of latitude is about 110.6\,km and
+one degree of longitude shrinks with the cosine of latitude, to about 110.4\,km at Kandy. Distances, slopes and areas
+need a projected, metric coordinate system (UTM zone 44N here), while the delivered field is stored on a regular
+latitude--longitude grid of \claim{guide.geo.ncell} cells, each about 1\,km on a side. Continuous surfaces such as
+elevation are rasters, discrete features such as roads and rivers are vectors, and converting between resolutions
+(resampling, block-averaging, area-weighting) always loses detail and can silently flip or shift a layer. Kandy sits in
+a basin with \claim{guide.geo.relief}\,m of relief inside the 15\,km domain, the Hantana ridge to the south and an open
+corridor to the north-west; terrain derivatives (slope, aspect, height above the valley floor, sky-view factor)
+describe it numerically. The model turns height above the floor into a confinement score and combines it with a
+satellite emission proxy to make the spatial pattern of the local increment. Every geographic selection---a data tile,
+a search radius, a sample of "city" points---must be made by geography, not by name or by where the monitors happen to
+be.
+\end{sixsentences}
+
+% ==================================================================================================
+\subsection{Where is a point? Coordinates}
+
+\subsubsection{Latitude, longitude and the datum}
+
+Latitude $\varphi$ is the angle north or south of the equator; longitude $\lambda$ the angle east or west of
+Greenwich. Both are measured on a \textbf{reference ellipsoid}, a mathematical surface close to the shape of the
+Earth. GPS, satellite products and OpenStreetMap all use \textbf{WGS84} (code EPSG:4326). Kandy's centre is at
+7.2906\,°N, 80.6337\,°E.
+
+\subsubsection{From degrees to kilometres}
+
+On a sphere of radius $R\approx6371$\,km, one degree of arc is $2\pi R/360=111.2$\,km. On the ellipsoid, a degree of
+latitude near Kandy is about 110.6\,km. A degree of longitude is a smaller circle, of radius $R\cos\varphi$:
+\[
+1^\circ\ \text{of longitude}\approx 111.32\cos\varphi\ \mathrm{km}.
+\]
+
+\begin{worked}{the size of a model cell}
+The delivered grid steps by $0.008993^\circ$ in latitude and $0.009066^\circ$ in longitude.
+
+\step{1. North--south.} $0.008993\times110.57=0.994$\,km.
+
+\step{2. East--west.} $111.32\cos7.29^\circ=110.42$\,km per degree; $0.009066\times110.42=1.001$\,km.
+
+\step{3. Reading.} The cells are \claim{guide.geo.dlat_km} by \claim{guide.geo.dlon_km}\,km: square to within one per
+cent at this latitude. At 60\,°N the same angular step would be only half as wide east--west.
+\end{worked}
+
+\subsubsection{Projected coordinates}
+
+Slopes, distances and areas need metres, not degrees. A \textbf{map projection} flattens the ellipsoid onto a plane.
+The Universal Transverse Mercator (UTM) system divides the globe into 6°-wide zones; Kandy falls in zone 44N
+(EPSG:32644), where coordinates are eastings and northings in metres. The project computes terrain derivatives and runs
+the WindNinja wind model in UTM, then returns the results to latitude--longitude for the delivered grid.
+
+\begin{pitfall}{computing a slope in degrees}
+A slope is rise over run. If elevation is in metres and the grid spacing in degrees, the "slope" is wrong by a factor of
+about \num{110000} and differs between the east--west and north--south directions. Always compute gradients on a metric
+grid, or convert the spacing to metres first.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Two kinds of geographic data: rasters and vectors}
+
+A \textbf{raster} is a regular grid of cells, each holding a value: elevation, a satellite retrieval, a model field. Its
+\textbf{resolution} is the cell size. A \textbf{vector} layer stores discrete features as points (a monitor), lines (a
+road, a river) or polygons (a municipal boundary), each with attributes. The project uses both:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l l X}
+\toprule
+Layer & Type & Use \\
+\midrule
+SRTM elevation, 30\,m $\rightarrow$ 100\,m & raster & terrain derivatives, confinement, WindNinja \\
+van Donkelaar PM\textsubscript{2.5}, 0.01° & raster & level anchor and emission proxy (Part~\ref{part:rs}) \\
+VIIRS night lights, about 500\,m & raster & workplace weight for exposure \\
+WorldPop population & raster & residential weight for exposure \\
+OSM roads, rivers, places & vector & traffic proxy, maps, land-use regression predictors \\
+Monitors & points & training, calibration, checks (Part~\ref{part:data}) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsubsection{Changing resolution}
+
+\begin{itemize}
+\item \textbf{Nearest neighbour}: each new cell takes the value of the nearest old cell. Keeps original values; blocky.
+\item \textbf{Bilinear interpolation}: a distance-weighted average of the four surrounding cells. Smooth; used for
+continuous fields such as the satellite surface.
+\item \textbf{Block mean (aggregation)}: a coarse cell is the mean of the fine cells inside it. Used to bring the 160-cell
+traffic raster down to the 16-cell model grid.
+\item \textbf{Area weighting}: when cells of two grids overlap partially, each contributes in proportion to the overlap.
+\end{itemize}
+
+\begin{worked}{an inventory total over the domain by area weighting}
+EDGAR reports emissions in 0.1° cells. At 7.3\,°N one such cell covers $11.06\times11.04=122$\,km$^2$; the 15\,km domain
+covers 225\,km$^2$, about 1.8 cells.
+
+\step{1. Overlap.} For each EDGAR cell, compute the fraction of it lying inside the domain in latitude, $f_y$, and in
+longitude, $f_x$.
+
+\step{2. Contribution.} The cell's emission times $f_xf_y$ (its v8.1 files store annual tonnes per cell).
+
+\step{3. Sum.} Over all cells touching the domain. This gives the \claim{thy.t2.edgar_2019}\,g\,s$^{-1}$ used in the
+emission closure of Part~\ref{part:physics}. It assumes emission is uniform inside each EDGAR cell, which it is not.
+\end{worked}
+
+\begin{pitfall}{an array that is upside down}
+Raster libraries often return arrays "north-up": row 0 is the northern edge. Plotting code and grids built with
+ascending latitude expect row 0 at the south. Pair the two without flipping and every terrain-derived layer is mirrored
+north to south---silently, because the values themselves are all valid. This happened in the multi-city pipeline; the
+fix is an explicit row flip wherever the resampler is called (gotcha \#56). Check orientation by plotting a known
+feature, such as a ridge, against a map.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{The Kandy domain and grid}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l X}
+\toprule
+Item & Value \\
+\midrule
+Domain (\texttt{KANDY\_PINN\_BBOX}) & 7.2230--7.3582\,°N, 80.5660--80.7014\,°E: 15\,km $\times$ 15\,km \\
+Model grid & $16\times16=\claim{guide.geo.ncell}$ cells of about 1\,km, cell centres on the domain edges \\
+Terrain grid & $150\times150$ cells of 100\,m \\
+Wind-model grid & $64\times64$ cells (WindNinja library), computed on a 90\,m UTM mesh \\
+Reference point & 7.2906\,°N, 80.6337\,°E (the city-centre coordinate, also used for the CEA station) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.96\linewidth]{fig02_1}
+\caption{Terrain of the domain (SRTM, 100\,m, with hillshade), the 16$\times$16 model grid, OSM rivers and places, and
+the two monitors inside the domain. The CEA station is drawn at the city-centre coordinate; its exact siting is not
+documented in the public record.}\label{fig:domain}
+\end{figure}
+
+\begin{pitfall}{the station position is a constant, not a survey}
+The regulatory station is placed at 7.2906\,°N, 80.6337\,°E, which is the project's city-centre constant. The public
+feed does not give the station's surveyed coordinates. At 1\,km resolution the cell is probably right; at the 100\,m
+scale of the terrain it may not be. The coordinates are one of the questions for the CEA data agreement.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{The terrain of Kandy}
+
+Within the domain, elevation runs from \claim{guide.geo.elev_min}\,m along the Mahaweli valley to \claim{guide.geo.elev_max}\,m
+on the Hantana range: \claim{guide.geo.relief}\,m of relief. Half the domain lies below \claim{guide.geo.elev_median}\,m.
+The main features, all visible in Figure~\ref{fig:domain}:
+
+\begin{itemize}
+\item \textbf{The basin floor} along the Mahaweli river, which loops around the city from the south-west to the north.
+\item \textbf{The Hantana ridge} to the south and south-south-west (bearing 175--195° from the centre, 5--7\,km away),
+the highest ground in the domain.
+\item \textbf{An open corridor} to the west-north-west and north-west (230--320°), along which air can move in and out of
+the basin (gotcha \#10).
+\item \textbf{Katugastota} to the north, on the river where it leaves the basin, which the wind model identifies as the
+sink of the nocturnal drainage flow (Part~\ref{part:met}).
+\end{itemize}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig02_2}
+\caption{West--east and south--north terrain sections through the CEA station. The dashed line is the valley floor plus
+the 300\,m ridge-height scale used by the confinement factor.}\label{fig:sections}
+\end{figure}
+
+% ==================================================================================================
+\subsection{Describing terrain with numbers}
+
+\subsubsection{Slope and aspect}
+
+On a metric grid with spacing $\Delta$, the elevation gradient is $(\partial z/\partial x,\partial z/\partial y)$,
+estimated by differences between neighbours. The \textbf{slope} is $\theta=\arctan\sqrt{(\partial_x z)^2+(\partial_y z)^2}$
+and the \textbf{aspect} is the compass direction the slope faces.
+
+\subsubsection{Hillshade}
+
+The shaded relief behind the maps is the brightness of the ground under a sun at azimuth $A$ and elevation $\alpha$:
+\[
+H=\cos(90^\circ-\alpha)\cos\theta+\sin(90^\circ-\alpha)\sin\theta\cos(A-\text{aspect}).
+\]
+
+\begin{worked}{the brightness of one slope}
+Sun from the north-west ($A=315^\circ$) at $\alpha=45^\circ$; a 20° slope facing north-west.
+
+\step{1. Terms.} $\cos45^\circ\cos20^\circ=0.664$; $\sin45^\circ\sin20^\circ\cos0^\circ=0.242$.
+
+\step{2. Brightness.} $H=0.906$: bright. The same slope facing south-east has $\cos180^\circ=-1$ and $H=0.422$: in shadow.
+\end{worked}
+
+\subsubsection{Height above the valley floor}
+
+What matters for pollution is not absolute elevation but how far a place sits above the local floor, because cold, still
+air pools on the floor at night (Part~\ref{part:met}). The project estimates the floor at each point as the
+\emph{minimum} elevation within a radius $r$, and the height above it as $\Delta z_r=z-\min_r z$. Three radii are
+combined so that both small hollows and the whole basin count:
+\[
+\Delta z=0.5\,\Delta z_{500\,\mathrm m}+0.3\,\Delta z_{1000\,\mathrm m}+0.2\,\Delta z_{2000\,\mathrm m}.
+\]
+This is a form of \textbf{topographic position index} (TPI).
+
+\begin{worked}{height above the floor at one point}
+A point at 620\,m. The lowest ground within 500\,m is 520\,m, within 1000\,m 505\,m, within 2000\,m 480\,m.
+
+\step{1. Components.} $\Delta z_{500}=100$, $\Delta z_{1000}=115$, $\Delta z_{2000}=140$\,m.
+
+\step{2. Weighted.} $0.5\times100+0.3\times115+0.2\times140=112.5$\,m.
+
+\step{3. Reading.} The point is about a hundred metres above the pool of night air. On the 1\,km model grid the largest
+value is \claim{guide.geo.dz_max}\,m.
+\end{worked}
+
+\subsubsection{Sky-view factor}
+
+The \textbf{sky-view factor} (SVF) is the fraction of the sky visible from a point, from 1 on a flat plain to near 0 in a
+deep gully. It is computed by scanning the horizon in 16 directions out to 2\,km and averaging $\cos^2$ of the horizon
+angle. Low SVF means less radiative cooling and more shelter. In Kandy, height above the floor carries most of the
+terrain signal, and SVF is kept as a diagnostic.
+
+% ==================================================================================================
+\subsection{From terrain to the model's spatial layers}
+
+Three layers on the 1\,km grid carry the geography into the field (Figure~\ref{fig:layers}).
+
+\begin{enumerate}
+\item \textbf{Height above the floor, $\Delta z$}, from the previous section, averaged to the grid.
+\item \textbf{Confinement, $c$}: the standardised (z-scored) negative of $\Delta z$, clipped at $\pm2.5$ standard
+deviations and re-centred to mean zero. Low cells score positive (more confined), high cells negative.
+\item \textbf{The emission proxy, $S_{\text{emit}}$}: the 2019--2023 mean of the van Donkelaar satellite surface on the
+grid, divided by its mean so that it averages 1. It ranges from \claim{guide.geo.semit_min} to
+\claim{guide.geo.semit_max}: a weak contrast of about $\pm10$\,\%.
+\end{enumerate}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig02_3}
+\caption{The model's spatial layers on the 1\,km grid: (a) height above the valley floor, (b) confinement score, (c) the
+emission proxy. The star marks the city-centre coordinate.}\label{fig:layers}
+\end{figure}
+
+The confinement factor is $M=1+\kappa\,w(\mathrm{BLH})\,c$ with $\kappa=\claim{guide.geo.kappa}$ and a weight
+$w=\mathrm{clip}\big((H_{\text{ridge}}-\mathrm{BLH})/H_{\text{ridge}},0,1\big)$, $H_{\text{ridge}}=\claim{guide.geo.hridge}$\,m,
+which switches confinement on only when the mixing layer is shallower than the ridge scale. The local pattern is then
+$P=S_{\text{emit}}M$ divided by its hourly mean over the grid (Part~\ref{part:model}).
+
+\begin{worked}{confinement at the CEA cell}
+The cell containing the city-centre coordinate has $\Delta z=115$\,m against a grid mean of 79\,m (standard deviation
+70\,m).
+
+\step{1. Score.} $c=-(115-79)/70=-0.54$ (the stored value is $-0.54$).
+
+\step{2. On a calm night}, BLH below 300\,m, $w=1$: $M=1+0.15\times(-0.54)=0.92$.
+
+\step{3. Reading.} The station's cell is \emph{less} confined than the grid average, so the confinement factor lowers it
+slightly at night. This is why varying $\kappa$ barely moves the station metrics (F.142): the station is not in the most
+confined cells, and it cannot test the confinement prior.
+\end{worked}
+
+\begin{keyidea}{a proxy for a shape, not an inventory}
+$S_{\text{emit}}$ and $M$ set only the \emph{shape} of the local increment, never its size: the size comes from the
+temporal anchor, which is pinned to the observed level. The emission proxy is a hypothesis about where local
+pollution concentrates, not a measured source map (gotcha \#59).
+\end{keyidea}
+
+% ==================================================================================================
+\subsection{Where people are: exposure geography}
+
+An area mean treats every square kilometre equally, but people are not spread evenly. The project weights the field by
+where people spend their time: at home (WorldPop residential population, weight 0.65 of the day), at work (VIIRS night
+lights as a proxy for commercial activity, 0.27) and commuting on congested roads (the traffic surface, 0.08, with a
+commuting enhancement factor of 1.5 applied in the code). The population-weighted, time-weighted exposure is
+\claim{exposure.uplift_pct}\,\% above the area mean (Part~\ref{part:health}); the pitfall below explains how much of that
+is assumption. Because the pattern itself is assumed, this uplift is an assumed-pattern quantity.
+
+\begin{pitfall}{a citation that says the opposite}
+The exposure code cites \textcite{Hudda2013} for its in-vehicle factor of 1.5. That paper measured the ratio of
+concentrations \emph{inside} vehicles to those on the road outside, and found it between nearly 0 and 1 with windows
+closed: cabins are cleaner than the road, not dirtier. A factor above 1 can be defended for roadway air relative to the
+urban background, but not from this source. And the factor matters: recomputed on the 2019--2023 mean field, the uplift
+is \claim{thy.expo.uplift_with}\,\% with it and \claim{thy.expo.uplift_without}\,\% without it, so most of the reported uplift comes from this one assumed number, not from
+where people live (F.148, found while writing this guide). Quote the uplift as "about 2--6\,\%, depending on an assumed
+commuting enhancement".
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Choosing places by geography}
+
+\begin{pitfall}{selecting data by a city's name}
+One script chose the regional satellite tile with \texttt{if city == "medellin"}. When a second American city was added,
+its latitude fell inside the Asian tile's range, the longitude selection came back empty, and the failure surfaced six
+steps later as an unrelated array-reshape error (gotcha \#67). Select tiles from the city's own coordinates and make the
+selector fail loudly on an empty result.
+\end{pitfall}
+
+\begin{pitfall}{a "city" feature that describes the monitors}
+A static geography feature was computed as the mean of 60 predictors over each city's monitoring sites. Monitors are not
+a random sample of a city: they sit where roads and buildings are densest, and a third of them were the held-out
+stations used to score the model. A feature meant to describe a city must be computable without monitors, so it is now
+sampled at random points in the city's GHSL urban centre (gotcha \#99).
+\end{pitfall}
+
+\begin{aside}{Search by box, not by radius}
+The OpenAQ API caps radius searches at 25\,km. Searching a city by radius therefore silently truncates large networks;
+the project searches by bounding box instead (gotcha \#36).
+\end{aside}
+
+% ==================================================================================================
+\subsection{Check yourself}
+\begin{enumerate}
+\item Why is a degree of longitude shorter than a degree of latitude away from the equator? Give the factor at Kandy.
+\item Why must slopes be computed on a projected grid? Which projection does the project use?
+\item Name four ways of changing a raster's resolution and say when each is appropriate.
+\item What goes wrong if a north-up array is paired with ascending latitudes?
+\item Describe the Hantana ridge and the open corridor in bearings.
+\item Define height above the valley floor as the project computes it. Why three radii?
+\item How does the confinement factor depend on the mixing height?
+\item Why is the CEA station unable to test the confinement prior?
+\end{enumerate}
+
+\subsection{Practice problems}
+
+\begin{problem}{2.1 (degrees)}
+How many kilometres east--west is $0.1^\circ$ of longitude at 7.3\,°N and at 45\,°N?
+\end{problem}
+
+\begin{problem}{2.2 (area weighting)}
+A 0.1° inventory cell overlaps the domain by 40\,\% in latitude and 70\,\% in longitude and holds 300\,t\,yr$^{-1}$. How
+much does it contribute, in tonnes per year and in g\,s$^{-1}$?
+\end{problem}
+
+\begin{problem}{2.3 (height above floor)}
+A cell at 700\,m has minima of 560, 530 and 500\,m within 500, 1000 and 2000\,m. Compute $\Delta z$.
+\end{problem}
+
+\begin{problem}{2.4 (confinement)}
+With $\kappa=0.15$, $H_{\text{ridge}}=300$\,m and $c=+1.0$, find $M$ for BLH = 100, 200, 300 and 600\,m.
+\end{problem}
+
+\begin{problem}{2.5 (hillshade)}
+Sun at azimuth 315°, elevation 45°. Find the brightness of a 30° slope facing north-east (aspect 45°).
+\end{problem}
+
+\begin{problem}{2.6 (block mean)}
+A $4\times4$ fine grid holds the values 1--16 row by row. Give the $2\times2$ block-mean grid, and check that the overall
+mean is preserved.
+\end{problem}
+
+\subsection{Solutions}
+
+\textbf{2.1.} $11.132\cos7.3^\circ=11.04$\,km; $11.132\cos45^\circ=7.87$\,km.
+
+\textbf{2.2.} $300\times0.4\times0.7=84$\,t\,yr$^{-1}$, which is $84\times10^6/(3.156\times10^7)=2.7$\,g\,s$^{-1}$.
+
+\textbf{2.3.} $0.5\times140+0.3\times170+0.2\times200=70+51+40=161$\,m.
+
+\textbf{2.4.} $w=(300-\mathrm{BLH})/300$ clipped: $w=0.67,0.33,0,0$, so $M=1.10,1.05,1.00,1.00$.
+
+\textbf{2.5.} $\cos45^\circ\cos30^\circ+\sin45^\circ\sin30^\circ\cos(315^\circ-45^\circ)=0.612+0.354\times0=0.61$.
+
+\textbf{2.6.} Blocks: $(1,2,5,6)\to3.5$; $(3,4,7,8)\to5.5$; $(9,10,13,14)\to11.5$; $(11,12,15,16)\to13.5$. Mean of the
+blocks $=8.5$, the mean of 1--16.

@@ -27,17 +27,13 @@ PY = ROOT / "kandy_pm25" / ".venv" / "Scripts" / "python.exe"
 TOKEN = re.compile(r"\\claim\{([^}]+)\}")
 
 
+sys.path.insert(0, str(ROOT / "#writing" / "build"))
+import numfmt                                                  # noqa: E402  (the thesis's own formatter)
+
+
 def fmt(row: dict) -> str:
-    v, dp = row["value"], row.get("dp")
-    if isinstance(v, bool) or not isinstance(v, (int, float)):
-        return str(v)
-    if isinstance(v, int) or (dp is None and float(v).is_integer() and abs(v) >= 100):
-        s = f"{int(round(v)):,}" if abs(v) >= 10_000 else f"{int(round(v))}"
-    elif dp is not None:
-        s = f"{v:.{dp}f}"
-    else:
-        s = f"{v}"
-    return s.replace("-", "\u2212")
+    """Format a claim exactly as the thesis does (numfmt.fmt: significant-figure-aware decimals, true minus)."""
+    return numfmt.fmt(row["value"], row.get("dp"), thousands=True)
 
 
 def substitute(text: str, claims: dict, used: set, missing: set) -> str:

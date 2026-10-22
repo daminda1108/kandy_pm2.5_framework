@@ -1,0 +1,319 @@
+\guidepart{Meteorology of Kandy}\label{part:met}
+
+\partsources{\texttt{inference\_grid\_\{y\}\_s12451.parquet} (ERA5 and ERA5-Land drivers); \texttt{download\_era5\_blh\_hourly.py},
+\texttt{download\_kandy\_era5\_t925\_v3.py}, \texttt{gee\_export\_tier\_c.py}; \texttt{build\_windninja\_library.py},
+\texttt{decomp/terrain\_transport.py}; IMERG in \texttt{tier\_c/gpm\_imerg/}; gotchas \#44, \#60, \#63; ENS\,4222 Part~6;
+\textcite{Whiteman2000}, \textcite{Hersbach2020}.}
+
+Pollution is emitted by people but arranged by the weather. The same emissions give a clean afternoon and a polluted
+night, a clean monsoon and a hazy inter-monsoon. This Part describes Kandy's weather from the scale of the seasons down
+to the scale of a single valley night, defines the quantities the model reads (mixing height, wind, temperature,
+humidity, stability, rain), and says where each enters the reconstruction.
+
+\begin{sixsentences}
+Kandy has a humid tropical highland climate: a mean temperature of \claim{guide.met.t2m_mean}\,°C, mean relative humidity
+of \claim{guide.met.rh_mean}\,\% and about \claim{guide.met.rain_annual}\,mm of rain a year, falling on half of all days.
+The year has four seasons set by the monsoon---a first inter-monsoon (March--April), the south-west monsoon
+(May--September), a second inter-monsoon (October--November) and the north-east monsoon (December--February)---and
+PM\textsubscript{2.5} is highest in the calm, dry first inter-monsoon and lowest in the windy, wet south-west monsoon.
+Each day the sun builds a mixed layer about \claim{guide.met.blh_mid_median}\,m deep by early afternoon, which collapses
+to about \claim{guide.met.blh_night_median}\,m at night, when a temperature inversion caps the valley. On calm nights cold
+air drains down the slopes into the valley floor, which a diagnostic wind model reproduces and the reanalysis does not
+resolve. The reanalysis variables enter the model in four places: as predictors of the temporal anchor, as the switch of
+the confinement factor, as the air-mass classes of the background, and in the physics checks. Rainfall comes from
+satellite estimates (IMERG), because the reanalysis rain over-estimates Kandy's by about a factor of two.
+\end{sixsentences}
+
+% ==================================================================================================
+\subsection{The climate in numbers}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l l X}
+\toprule
+Quantity & Value (2019--2023) & Source \\
+\midrule
+Mean 2\,m temperature & \claim{guide.met.t2m_mean}\,°C & ERA5-Land at the domain \\
+Mean relative humidity & \claim{guide.met.rh_mean}\,\% & ERA5-Land $T$ and $T_d$, Magnus formula \\
+Mean 10\,m wind speed & \claim{guide.met.ws_mean}\,m\,s$^{-1}$ & ERA5-Land \\
+Median mixing height, 12--15\,h & \claim{guide.met.blh_mid_median}\,m & ERA5 \\
+Median mixing height, 00--04\,h & \claim{guide.met.blh_night_median}\,m & ERA5 \\
+Annual rainfall & \claim{guide.met.rain_annual}\,mm & GPM IMERG V07 \\
+Wettest / driest month (mean) & \claim{guide.met.rain_wettest_mm} / \claim{guide.met.rain_driest_mm}\,mm & GPM IMERG V07 \\
+Days with at least 1\,mm & \claim{guide.met.wet_days_pct}\,\% & GPM IMERG V07 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ==================================================================================================
+\subsection{The seasons}
+
+Sri Lanka's seasons are set by the annual migration of the tropical rain belt and the reversal of the monsoon winds.
+The Department of Meteorology recognises four \parencite{Dayananda2010}:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l l X}
+\toprule
+Season & Months & Character at Kandy \\
+\midrule
+First inter-monsoon (IM1) & Mar--Apr & weak, variable winds; afternoon thunderstorms; driest air in March \\
+South-west monsoon (SW) & May--Sep & steady south-westerlies from the Indian Ocean; the strongest winds of the year \\
+Second inter-monsoon (IM2) & Oct--Nov & convective rain over the whole island; the wettest months \\
+North-east monsoon (NE) & Dec--Feb & north-easterlies from the Bay of Bengal and the Indian subcontinent \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Figure~\ref{fig:season} shows the cycle. PM\textsubscript{2.5} at the regulatory station peaks in March, when winds are
+weakest and the night layer shallowest, and is lowest in the south-west monsoon, when clean marine air is driven across
+the island at the highest wind speeds of the year. The north-east monsoon brings air from the subcontinent, which raises
+the regional background (Part~\ref{part:model}).
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig03_1}
+\caption{The seasonal cycle, 2019--2023: (a) IMERG monthly rain, (b) ERA5 mixing height at midday and at night, (c) 10\,m
+wind speed, (d) PM\textsubscript{2.5} at the CEA station. Shading: south-west monsoon (teal) and north-east monsoon (amber);
+IM1 and IM2 are the inter-monsoons.}\label{fig:season}
+\end{figure}
+
+\begin{keyidea}{Kandy has no burning season}
+Unlike northern South-East Asia, Kandy's March peak is not caused by seasonal agricultural burning. It coincides with the
+calmest, most stable weather of the year and with air arriving from the subcontinent; the season is meteorological and
+transboundary (gotcha \#16).
+\end{keyidea}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig03_3}
+\caption{Wind roses for the three monsoon regimes (ERA5-Land 10\,m wind at the domain, weighted by speed). Bars point to
+the direction the wind blows from.}\label{fig:roses}
+\end{figure}
+
+% ==================================================================================================
+\subsection{The atmospheric boundary layer}
+
+The lowest kilometre or two of the atmosphere, the part that feels the ground, is the \textbf{boundary layer}. Its depth
+sets the volume into which local emissions are diluted (Part~\ref{part:physics}). It goes through a daily cycle:
+
+\begin{enumerate}
+\item \textbf{Morning.} The sun heats the ground; warm air rises in thermals and erodes the night-time inversion from
+below. Pollutants trapped above the night layer are mixed back down to the surface (\emph{fumigation}).
+\item \textbf{Afternoon.} A well-mixed \textbf{convective boundary layer} reaches its maximum depth, about a kilometre at
+Kandy; concentrations at the ground are lowest.
+\item \textbf{Evening.} The ground cools by radiation, a stable \textbf{surface inversion} forms, and turbulence collapses
+within an hour or two. The old mixed layer becomes a \textbf{residual layer} aloft, disconnected from the ground.
+\item \textbf{Night.} Emissions accumulate in a shallow stable layer of a few hundred metres or less.
+\end{enumerate}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig03_2}
+\caption{The daily cycle by season: (a) ERA5 mixing height, (b) 10\,m wind, (c) 2\,m temperature, (d) the inversion index
+of Section~\ref{sec:stability} (positive = stable).}\label{fig:diurnal-met}
+\end{figure}
+
+\subsubsection{How the reanalysis defines the mixing height}
+
+ERA5's boundary-layer height is a model diagnostic, not a measurement: the height at which the bulk Richardson number, a
+ratio of buoyant suppression to wind-shear production of turbulence computed from the surface upward, first exceeds a
+critical value \parencite{Hersbach2020}. It is a grid-box value on a 31\,km grid. Over a basin with \claim{guide.geo.relief}\,m
+of relief it describes the regional layer, not the shallow pool of air on the valley floor---which is exactly what the
+physics test of Part~\ref{part:physics} found.
+
+% ==================================================================================================
+\subsection{Stability and temperature inversions}\label{sec:stability}
+
+Air rising without exchanging heat cools at the \textbf{dry adiabatic lapse rate}, $\Gamma_d=g/c_p\approx9.8$\,K\,km$^{-1}$.
+If the real atmosphere cools more slowly than this with height, a displaced parcel finds itself colder and denser than its
+surroundings and sinks back: the layer is \textbf{stable}. If temperature \emph{rises} with height, it is an
+\textbf{inversion}, the most stable case, and vertical mixing nearly stops.
+
+The \textbf{potential temperature} $\theta=T(p_0/p)^{R/c_p}$, with $p_0=1000$\,hPa and $R/c_p=0.286$, removes the
+adiabatic cooling: in a well-mixed layer $\theta$ is constant with height, and $\theta$ increasing with height means stable.
+The project's inversion index is a simple version computed from the reanalysis:
+\[
+\Delta\theta\approx T_{925}-T_{2\,\mathrm m}+\Gamma_d\,\Delta z ,\qquad \Delta z\approx260\ \mathrm m,
+\]
+the difference between the temperature at the 925\,hPa level (about 760\,m above sea level) and at 2\,m (the station is at
+about 500\,m), corrected for the dry-adiabatic cooling over the height between them. Its median is \claim{thy.s.dth_night}\,K
+at night and \claim{thy.s.dth_midday}\,K at midday (Figure~\ref{fig:diurnal-met}d).
+
+\begin{worked}{an inversion index from two temperatures}
+At 03\,h: $T_{925}=291.2$\,K, $T_{2\,\mathrm m}=290.0$\,K. At 14\,h: $T_{925}=292.0$\,K, $T_{2\,\mathrm m}=297.5$\,K.
+
+\step{1. Adiabatic correction.} $\Gamma_d\Delta z=0.0098\times260=2.5$\,K.
+
+\step{2. Night.} $291.2-290.0+2.5=+3.7$\,K: air aloft is potentially warmer, a stable inversion.
+
+\step{3. Afternoon.} $292.0-297.5+2.5=-3.0$\,K: the surface is heated, the layer unstable and mixing.
+
+\step{4. Use.} Experiment S (F.144) found this index explains the station's excess better than the mixing height does.
+\end{worked}
+
+% ==================================================================================================
+\subsection{Winds in a valley}
+
+Over flat ground the wind near the surface is the large-scale wind slowed by friction. In a valley, terrain adds its own
+circulation \parencite{Whiteman2000}:
+
+\begin{itemize}
+\item \textbf{Upslope (anabatic) winds} by day: heated slopes warm the air in contact with them, which rises along the slope.
+\item \textbf{Downslope (katabatic) winds} at night: slopes cool, the chilled air is denser, and it drains down into the
+valley floor, where it forms a \textbf{cold-air pool}.
+\item \textbf{Channelling}: the regional wind is steered along the valley axis and blocked by ridges.
+\end{itemize}
+
+The project computes terrain-adjusted winds with \textbf{WindNinja}, a mass-consistent diagnostic wind model: given a
+regional wind and the terrain, it finds the nearest wind field that conserves mass over the terrain, with an option for
+diurnal slope flows. A library of 16 directions, two speeds (1 and 4\,m\,s$^{-1}$) and two regimes (13\,h day, 03\,h night)
+was run once on a 90\,m UTM mesh and is interpolated as needed (Figure~\ref{fig:windninja}). It shows the nocturnal drainage
+converging on the river north of the centre, towards Katugastota.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig03_4}
+\caption{WindNinja winds over the terrain for a 1\,m\,s$^{-1}$ south-westerly: day regime (left) and night regime with slope
+flows (right). Arrows every fourth grid point.}\label{fig:windninja}
+\end{figure}
+
+\begin{aside}{Where the wind model is used}
+WindNinja winds drove a terrain-aware transport factor in earlier versions of the field. That factor was removed from the
+delivered field because no record could test it and it worsened rank agreement in the analogue cities (F.128); it is kept
+as a scenario. What survives is the qualitative lesson: night drainage concentrates and moves the valley's air in ways a
+31\,km reanalysis cannot see.
+\end{aside}
+
+% ==================================================================================================
+\subsection{Ventilation}\label{sec:vent}
+
+A useful single number for how fast a place is cleaned is the \textbf{ventilation index}, the product of mixing height and
+wind speed, $\mathrm{VI}=H\,u$ (m$^2$\,s$^{-1}$): the volume of air per second, per metre of width, that carries pollution
+away. Its inverse enters the box model of Part~\ref{part:physics}.
+
+\begin{worked}{ventilation by day and by night}
+\step{1. Midday.} $H=\claim{guide.met.blh_mid_median}$\,m, $u=2.2$\,m\,s$^{-1}$: $\mathrm{VI}\approx2\,150$\,m$^2$\,s$^{-1}$.
+
+\step{2. Night.} $H=\claim{guide.met.blh_night_median}$\,m, $u=1.3$\,m\,s$^{-1}$: $\mathrm{VI}\approx220$\,m$^2$\,s$^{-1}$.
+
+\step{3. Ratio.} The night is ventilated about ten times less well. If emissions were constant, the night would be about
+ten times more polluted---the prediction that the regulatory station contradicts (F.144).
+\end{worked}
+
+% ==================================================================================================
+\subsection{Humidity}
+
+The air holds more water vapour the warmer it is. The saturation vapour pressure follows the Magnus formula (ENS\,4222
+Part~6),
+\[
+e_s(T)=6.112\exp\!\left(\frac{17.62\,T}{243.12+T}\right)\ \mathrm{hPa}\quad(T\ \text{in °C}),
+\]
+and the relative humidity is $\mathrm{RH}=100\,e_s(T_d)/e_s(T)$, where the dew point $T_d$ is the temperature at which the
+air would saturate. Kandy's mean RH of \claim{guide.met.rh_mean}\,\% matters directly for PM\textsubscript{2.5}: particles
+grow by taking up water, which inflates optical sensors and satellite optical depth (Parts~\ref{part:rs},
+\ref{part:meas} and~\ref{part:physics}).
+
+% ==================================================================================================
+\subsection{Rain, and which product to trust}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l X}
+\toprule
+Product & Behaviour at Kandy \\
+\midrule
+GPM IMERG V07 (satellite, 0.1°, 30\,min) & 2019--2023 mean \claim{guide.met.rain_annual}\,mm\,yr$^{-1}$, within about 1\,\% of the Department of Meteorology station at Katugastota (2108\,mm, the project's rain arbitration): adopted \\
+ERA5-Land total precipitation (0.1°, hourly) & accumulated since 00\,UTC and must be de-accumulated; even then about twice the gauge: rejected \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{pitfall}{rain that is stored as a running total}
+On Earth Engine, ERA5-Land \texttt{total\_precipitation} is the rain accumulated since 00\,UTC, not the rain in each hour.
+Summing it hour by hour gives about twelve times the true rainfall. The hourly amount is the difference between successive
+hours within each UTC day, with the 00\,UTC value taken as it is (gotcha \#60). And IMERG reports a \emph{rate} (mm per hour)
+on half-hourly steps, so an hour's rain is the mean of its two rates, not their sum (gotcha \#63).
+\end{pitfall}
+
+\begin{pitfall}{checking a product against the wrong reference}
+The project record once gave the Medellín floor gauge as about 2000\,mm; it is 1500--1800. And a valley-floor gauge is a
+point, while IMERG is an area mean, so a ratio above 1 there is expected, not an error (gotcha \#63). Verify a reference,
+and its geometry, before it decides which product ships.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Which meteorology enters the model, and where}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{>{\raggedright}p{3.2cm} l X}
+\toprule
+Variable & Product & Where it enters \\
+\midrule
+Mixing height & ERA5 & anchor predictor; confinement switch $w(\mathrm{BLH})$ (Part~\ref{part:model}) \\
+10\,m wind, temperature, dew point, rain, solar radiation & ERA5-Land & anchor predictors (Part~\ref{part:ml}) \\
+925\,hPa temperature & ERA5 & anchor predictor (pre-dawn stability); inversion index \\
+850\,hPa winds & ERA5 & back-trajectories that class the background's air mass as marine or continental \\
+Terrain winds & WindNinja & scenario only \\
+Rain & IMERG & physics checks (Part~\ref{part:physics}); public payload \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{pitfall}{"ERA5" is two products}
+Most surface variables in the anchor (wind, temperature, dew point, rain, radiation) come from \textbf{ERA5-Land} on Earth
+Engine at 0.1°; the mixing height and the 925\,hPa temperature come from \textbf{ERA5} itself through the Copernicus data
+store, because Earth Engine does not carry them. Writing "ERA5" for both hides a factor of 2.5 in resolution and a
+different land model.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Check yourself}
+\begin{enumerate}
+\item Name the four seasons with their months, and say when PM\textsubscript{2.5} peaks and why.
+\item Describe the daily cycle of the boundary layer and define the residual layer and fumigation.
+\item Why is ERA5's mixing height not the depth of the valley-floor night layer?
+\item Define potential temperature. What sign of the inversion index means stable?
+\item Explain katabatic flow and the cold-air pool.
+\item Define the ventilation index and estimate its night/day ratio at Kandy.
+\item Why does the project use IMERG rather than ERA5-Land for rain? Give two traps in handling either.
+\end{enumerate}
+
+\subsection{Practice problems}
+
+\begin{problem}{3.1 (potential temperature)}
+Air at 925\,hPa has $T=291$\,K. Compute $\theta$. Air at 1000\,hPa has $T=296$\,K. Which is potentially warmer, and is the
+layer between them stable?
+\end{problem}
+
+\begin{problem}{3.2 (wind direction)}
+A wind has components $u=-1.5$\,m\,s$^{-1}$ (towards the west) and $v=-1.5$ (towards the south). Give its speed and the
+direction it blows \emph{from}.
+\end{problem}
+
+\begin{problem}{3.3 (de-accumulation)}
+Hourly ERA5-Land accumulated rain for one UTC day reads 0, 0, 1.2, 1.2, 3.0, 3.5 mm at hours 00--05. Give the hourly
+amounts.
+\end{problem}
+
+\begin{problem}{3.4 (relative humidity)}
+$T=26$\,°C and $T_d=22$\,°C. Find RH.
+\end{problem}
+
+\begin{problem}{3.5 (ventilation)}
+On an inter-monsoon night $H=90$\,m and $u=0.8$\,m\,s$^{-1}$. Compare its ventilation index with the midday value of
+Section~\ref{sec:vent}.
+\end{problem}
+
+\begin{problem}{3.6 (IMERG)}
+Two half-hourly IMERG rates are 4.0 and 2.0\,mm\,h$^{-1}$. How much rain fell in the hour?
+\end{problem}
+
+\subsection{Solutions}
+
+\textbf{3.1.} $\theta_{925}=291\times(1000/925)^{0.286}=291\times1.0225=297.5$\,K; $\theta_{1000}=296$\,K. The upper air is
+potentially warmer by 1.5\,K, so $\theta$ increases with height: stable.
+
+\textbf{3.2.} Speed $\sqrt{1.5^2+1.5^2}=2.1$\,m\,s$^{-1}$. It blows towards the south-west, so it comes \emph{from} the
+north-east: $\mathrm{atan2}(-u,-v)=\mathrm{atan2}(1.5,1.5)=45^\circ$.
+
+\textbf{3.3.} 0, 0, 1.2, 0, 1.8, 0.5\,mm (the 00\,h value as it is, then successive differences).
+
+\textbf{3.4.} $e_s(26)=33.6$\,hPa, $e_s(22)=26.4$\,hPa; RH $=79\,\%$.
+
+\textbf{3.5.} $90\times0.8=72$\,m$^2$\,s$^{-1}$, about 30 times less than the midday $\approx2\,150$.
+
+\textbf{3.6.} The mean of the rates over the hour: $(4.0+2.0)/2=3.0$\,mm.

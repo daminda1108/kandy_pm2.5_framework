@@ -1,0 +1,184 @@
+\guidepart{Health, standards and communication}\label{part:health}
+
+\partsources{\texttt{decomp/exposure\_weighting.py} (F.148); the public explorer (\texttt{kandy\_webapp}); thesis wording rules in
+\texttt{CONTEXT.md}; \textcite{WHO2021AQG}, \textcite{SriLankaGazette2008}, \textcite{EPA2024AQI}; ENS\,4222 Part~9.}
+
+A reconstruction of PM\textsubscript{2.5} is made for a purpose: to say how much fine particulate matter people in Kandy breathe,
+how that compares with what is considered safe, and how sure the answer is. This Part explains the yardsticks---guidelines,
+standards and air-quality indices---how the field is turned into exposure, and how its results and their uncertainty are worded
+for readers who will not read the methods.
+
+\begin{sixsentences}
+Guidelines (WHO 2021: 5\,µg\,m$^{-3}$ annual, 15 for 24 hours) are health-based targets without legal force; standards (Sri Lanka:
+25 annual, 50 for 24 hours) are legally binding limits set after weighing cost and feasibility. Kandy's annual basin means of
+\claim{kandy.mean_min}--\claim{kandy.mean_max}\,µg\,m$^{-3}$ are within the national standard and \claim{kandy.who_min}--\claim{kandy.who_max}
+times the WHO guideline, and the regulatory station exceeded the WHO 24-hour guideline on \claim{thy.t6.set1.who15_pct}--\claim{thy.t6.set2.who15_pct}\,\%
+of days. An air-quality index turns a concentration into a category on a common scale by linear interpolation between breakpoints,
+and the US index's PM\textsubscript{2.5} breakpoints were lowered in 2024. Exposure weights the field by where people spend their
+time; most of the project's reported uplift over the area mean comes from one assumed factor, so it is quoted as a range. A
+health-burden number was withdrawn: the method is described but no number is claimed. Communication follows fixed wording rules so
+that the strength of each statement matches its evidence.
+\end{sixsentences}
+
+% ==================================================================================================
+\subsection{Guidelines and standards}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l c c X}
+\toprule
+PM\textsubscript{2.5} & annual & 24-hour & Nature \\
+\midrule
+WHO guideline (2021) & 5 & 15 & health-based, no legal force \parencite{WHO2021AQG} \\
+Sri Lanka standard (2008) & 25 & 50 & legally binding; 24-h mean needs at least 18 hourly values \parencite{SriLankaGazette2008} \\
+US national standard (2024) & 9 & 35 & binding in the US; also anchors the US AQI \parencite{EPA2024AQI} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The WHO also sets \textbf{interim targets}, intermediate steps for places far above the guideline: for annual PM\textsubscript{2.5}
+35, 25, 15 and 10\,µg\,m$^{-3}$ before the guideline of 5, and for 24-hour PM\textsubscript{2.5} 75, 50, 37.5 and 25 before 15. The
+24-hour values are defined as the 99th percentile of daily means, which allows three to four exceedance days a year
+(WHO 2021, Table 0.1). Kandy's annual means straddle the third annual interim target of 15: below it in the cleanest
+year, above it in the others.
+
+\begin{keyidea}{averaging time is part of the standard}
+A standard is a concentration \emph{and} an averaging time \emph{and} a rule for how often it may be exceeded. Comparing an hourly value
+with an annual guideline, or an annual mean with a 24-hour standard, is meaningless.
+\end{keyidea}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig14_1}
+\caption{Daily PM\textsubscript{2.5} at the CEA station with its 30-day mean, the WHO and Sri Lankan 24-hour values, the WHO annual
+guideline and the 2024 US AQI categories.}\label{fig:standards}
+\end{figure}
+
+\begin{worked}{Kandy against the yardsticks}
+\step{1. Annual means.} The basin's annual means range from \claim{kandy.mean_min} to \claim{kandy.mean_max}\,µg\,m$^{-3}$ (2019--2023).
+
+\step{2. Against WHO.} $13.6/5=2.7$ and $16.8/5=3.4$ times the guideline.
+
+\step{3. Against the national standard.} Below 25 in every year.
+
+\step{4. Days.} At the station, the WHO 24-hour value was exceeded on \claim{thy.t6.set1.who15_pct}\,\% of complete days in 2019--mid-2021
+and \claim{thy.t6.set2.who15_pct}\,\% in 2022--2023; the national 24-hour standard on \claim{thy.t6.set1.sl50} and
+\claim{thy.t6.set2.sl50} days (Figure~\ref{fig:standards}).
+
+\step{5. Uncertainty.} With $\beta$ at the ends of its interval, the lowest annual mean is still \claim{ceabeta.who_lo} times the
+WHO guideline: the conclusion "well above the guideline" does not depend on the level calibration.
+\end{worked}
+
+% ==================================================================================================
+\subsection{Air-quality indices}
+
+An index converts a concentration to a number on a common scale with named categories, so that different pollutants can be reported
+together and the public can read them. Within each category, the index is interpolated linearly between breakpoints:
+\[
+I=\frac{I_{hi}-I_{lo}}{C_{hi}-C_{lo}}\,(C-C_{lo})+I_{lo} .
+\]
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l l X}
+\toprule
+US AQI & 24-h PM\textsubscript{2.5} (µg\,m$^{-3}$) & Category \\
+\midrule
+0--50 & 0.0--9.0 & Good \\
+51--100 & 9.1--35.4 & Moderate \\
+101--150 & 35.5--55.4 & Unhealthy for sensitive groups \\
+151--200 & 55.5--125.4 & Unhealthy \\
+201--300 & 125.5--225.4 & Very unhealthy \\
+301+ & 225.5+ & Hazardous \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{worked}{an index value}
+A daily mean of 20\,µg\,m$^{-3}$ lies in the Moderate band.
+
+\step{1.} $I=\frac{100-51}{35.4-9.1}(20-9.1)+51=1.863\times10.9+51=71$.
+
+\step{2.} The 2024 revision moved the Good/Moderate boundary from 12.0 to 9.0, so the same day would have scored differently before
+May 2024: always state which version of an index is used.
+\end{worked}
+
+% ==================================================================================================
+\subsection{From concentration to exposure}
+
+An area mean weights every square kilometre equally; exposure should weight places by the people in them and the time they spend
+there. The project's dynamic exposure combines home (residential population, 65\,\% of the day), work (night lights, 27\,\%) and
+commuting (the traffic surface, 8\,\%, times an assumed enhancement of 1.5). Its uplift over the area mean is
+\claim{thy.expo.uplift_with}\,\% with the enhancement and \claim{thy.expo.uplift_without}\,\% without it (F.148), and the
+enhancement's cited source does not support it (Part~\ref{part:geo}). Because the spatial pattern itself is a prior, every exposure
+contrast is an assumed-pattern quantity.
+
+\begin{pitfall}{a burden number that was withdrawn}
+Earlier drafts quoted annual deaths attributable to PM\textsubscript{2.5} in Kandy and how many were avoidable. Those numbers combined
+a level that has since been recalibrated, a population that did not match the domain, and baseline mortality rates that had not been
+retrieved for Kandy. They were withdrawn: the thesis describes the method and claims no number. A burden estimate needs its own
+inputs checked, not just a concentration.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Saying what the evidence supports}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{>{\raggedright}p{5.2cm} X}
+\toprule
+Say & Not \\
+\midrule
+"consistency anchors" for records that also calibrate & "validation" \\
+"comparable to a scaled reanalysis day to day" & "the field adds day-to-day skill" \\
+"local fraction about 0.5, within the measured 0.36--0.53" & "half the pollution is from local sources" \\
+"the spatial pattern is an assumed prior" & "the map shows hotspots" \\
+"2019--2023" & any result for 2024--2026 \\
+"exploratory" for unregistered tests & "confirmed" \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsubsection{Communicating uncertainty}
+
+The public explorer shows the 90\,\% interval beside every value and labels the spatial pattern as modelled, not measured. In text,
+an interval is given with every estimate that has one; a range is given where only a range is defensible (the exposure uplift); and
+what the interval omits is named (Part~\ref{part:uncert}).
+
+\begin{viva}{"is Kandy's air unhealthy?"}
+Answer at the right averaging time and with the right yardstick. Annual means of 13.6--16.8\,µg\,m$^{-3}$ are within Sri Lanka's legal
+standard and about three times the WHO guideline, a conclusion that holds across the uncertainty of the level calibration. Daily values
+exceed the WHO 24-hour guideline on roughly half of days and the national standard on a handful. Within the city the model cannot yet
+say which neighbourhoods are worst.
+\end{viva}
+
+% ==================================================================================================
+\subsection{Check yourself}
+\begin{enumerate}
+\item Distinguish a guideline from a standard, and give both values for PM\textsubscript{2.5} in Sri Lanka.
+\item Why is the averaging time part of a standard?
+\item State the AQI interpolation formula and compute the index for 40\,µg\,m$^{-3}$.
+\item How is dynamic exposure computed, and why is the uplift quoted as a range?
+\item Why was the burden estimate withdrawn?
+\item Give three wording rules and the reason for each.
+\end{enumerate}
+
+\subsection{Practice problems}
+
+\begin{problem}{14.1 (AQI)}
+Compute the 2024 US AQI for daily means of 8, 30 and 60\,µg\,m$^{-3}$.
+\end{problem}
+
+\begin{problem}{14.2 (multiples)}
+An annual mean is 17.4\,µg\,m$^{-3}$. Express it against the WHO guideline, the Sri Lankan standard and the WHO interim targets.
+\end{problem}
+
+\begin{problem}{14.3 (exceedance)}
+A station has 250 complete days, of which 158 exceed 15\,µg\,m$^{-3}$. Give the percentage and a rough 95\,\% interval, assuming an
+effective sample size of 60 because of autocorrelation.
+\end{problem}
+
+\subsection{Solutions}
+
+\textbf{14.1.} 8: $\frac{50}{9.0}\times8=44$ (Good). 30: $\frac{49}{26.3}(30-9.1)+51=90$ (Moderate). 60:
+$\frac{49}{69.9}(60-55.5)+151=154$ (Unhealthy).
+
+\textbf{14.2.} $17.4/5=3.5$ times WHO; below the national 25; between interim target 3 (15) and interim target 2 (25).
+
+\textbf{14.3.} $158/250=63\,\%$; SE $\approx\sqrt{0.63\times0.37/60}=0.062$; about 51--75\,\%.

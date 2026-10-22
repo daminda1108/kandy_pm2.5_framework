@@ -6972,3 +6972,15 @@ ambient. Recomputed on the 2019–2023 mean delivered field (`additive_v3`), the
 *population weighting raises exposure by about 2 %; an assumed commuting enhancement raises it to about 6 %.* Thesis and
 summary wording citing "+6 % because people concentrate in the core" should be revised; production unchanged pending a
 sourced factor.
+
+## F.149 — 🟡 documentation corrections found while writing the research guide (2026-10-22)
+
+(a) The deployed anchor's interval is a **Mondrian split-conformal** adjustment on the lag-free leave-one-month-out
+residuals (cells: calendar month × five hour bands, ≥ 25 cases, global fallback), not "CV+ Mondrian"; CV+ belonged to the
+retired lagged blend (`blend_v3.py`). (b) The hour bands are taken from the **UTC** hour (`predict_T_anchor_v3.py:107,152`),
+consistently at fit and prediction, so calibration holds within each cell but a band labelled 06–09 covers 11:30–15:30
+local. (c) Most ERA5 surface drivers of T(t) (u10, v10, t2m, d2m, tp, ssr) are **ERA5-Land** (0.1°, Earth Engine); only
+BLH and t925 are ERA5 (CDS). (d) ε0 is **3.065** (`additive_v3_eps.json`); 3.69 and 2.573 in older text are stale.
+(e) `partition.f_lo/f_hi` (0.49–0.525) are the range **across years**; the cap-choice range is 0.447–0.518 (F.137).
+(f) Within-cell representativeness: observed/modelled **10.3× (panel), 66.6× (Kandy)** (`srep.ratio_*`), not 2.6–17×.
+No result changes.

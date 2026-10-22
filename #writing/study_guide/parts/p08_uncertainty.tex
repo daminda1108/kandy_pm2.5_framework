@@ -171,7 +171,16 @@ guarantee exact rather than approximate.
 \textbf{CV+} \parencite{Barber2021} uses cross-validation residuals instead of a single split, so every case
 contributes. \textbf{Mondrian} conformal computes $\hat s$ separately within groups (for example, by sensor or
 by hour band), so each group is calibrated on its own residuals: coverage then holds within each group, not only
-on average. The Stage A v3 anchor uses CV+ Mondrian conformal on its leave-one-month-out residuals.
+on average. The deployed anchor uses a Mondrian split-conformal adjustment: its cells are calendar month $\times$
+five hour-of-day bands, its scores are the one-sided misses $q_{0.05}-y$ and $y-q_{0.95}$ on the leave-one-month-out
+predictions, and a cell with fewer than 25 cases falls back to the global value. True CV+ was used only by the retired
+lagged blend.
+
+\begin{pitfall}{hour bands in the wrong clock}
+The anchor's conformal cells take the hour of day from the UTC timestamp, so a band labelled 06--09 covers 11:30--15:30
+local time. The cells are still a valid partition---calibration holds within each---but they do not mean what their labels
+say, and they do not line up with the local rush hours (found by the code review behind this guide).
+\end{pitfall}
 
 \begin{pitfall}{exchangeability is the whole guarantee}
 Air-quality series are autocorrelated, seasonal and drift between years. Calibrating on 2019--2021 and predicting
@@ -291,7 +300,7 @@ any point inside it, because concentrations vary within the cell (a roadside ver
 \]
 An interval calibrated against a point is therefore too wide for a cell mean, and an interval sized for a cell mean
 is too narrow at a point. The widening factor was fitted at a point, so the delivered interval is conservative for
-cell means; part of what $k$ absorbs is this term, which the project's own estimate understated several times over
+cell means; part of what $k$ absorbs is this term, which the project's own estimator understated by a factor of ten or more (F.106, Part~\ref{part:meas})
 when it was identified independently from co-located instruments.
 
 % ==================================================================================================
@@ -302,7 +311,8 @@ through a fixed band. It omits the uncertainty of:
 
 \begin{itemize}
 \item the confinement strength $\kappa$ (a prior no record constrains, F.142);
-\item the local fraction $f$ (measured between \claim{partition.f_lo} and \claim{partition.f_hi} across cap choices);
+\item the local fraction $f$ (\claim{partition.f} in the model, \claim{partition.f_lo}--\claim{partition.f_hi} from year to
+year, and \claim{lfs.e1min.f}--\claim{lfs.e2.co_p5.f} by two measurement routes at the station);
 \item the emission proxy that shapes the map;
 \item the low-cost sensors' calibration slope.
 \end{itemize}

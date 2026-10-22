@@ -1,0 +1,273 @@
+\guidepart{Measurement and calibration}\label{part:meas}
+
+\partsources{\texttt{data/calibrate\_fect.py}; \texttt{features/build\_dataset\_v3\_hourly.py};
+\texttt{pull\_cea\_kandy\_aqms.py}; \texttt{kandy\_cea\_attribution.py} (F.131); F.106, F.143, F.147; gotchas \#37, \#38,
+\#45, \#49, \#106; \textcite{Barkjohn2021}, \textcite{Duvall2021}, \textcite{SriLankaGazette2008}.}
+
+Every number in the project is ultimately compared with something an instrument recorded. This Part explains how
+PM\textsubscript{2.5} is measured, why the cheap sensors that dominate Kandy's record need correcting, how that correction
+is made and checked, what quality control removes, and how far a measurement at one point can speak for a square
+kilometre.
+
+\begin{sixsentences}
+The reference method for PM\textsubscript{2.5} weighs particles collected on a filter at controlled humidity; continuous
+monitors such as beta-attenuation instruments are approved equivalents, and Sri Lanka's standard accepts either. Low-cost
+sensors instead count light scattered by particles and convert counts to mass with fixed assumptions, so they read high
+in humid air, when particles swell with water. A calibration maps sensor readings to reference values; the project uses
+the US-wide Barkjohn correction with a constant humidity of 80\,\%, which an experiment showed works better at the
+regulatory station than the hourly-humidity version. Quality control removes hours where the sensor's two channels
+disagree, values outside a physical range and missing data, and daily means require enough hours to be meaningful. A
+corrected sensor and the regulatory station eight kilometres apart agree closely day to day
+($r=\claim{ceaatt.r.akurana}$, \claim{ceaatt.pct.akurana}\,\%), which is the evidence that the sensor correction is
+sound. A point measurement is not a cell mean: the spread between instruments inside one cell is the representativeness
+error, and it is ten or more times larger than the model assumed.
+\end{sixsentences}
+
+% ==================================================================================================
+\subsection{The reference: weighing particles}
+
+The \textbf{gravimetric} method draws a known volume of air through a size-selective inlet that removes particles larger
+than 2.5\,µm, collects the rest on a filter, and weighs the filter before and after in a room held at fixed temperature
+and humidity. Concentration is mass divided by volume (ENS\,4222 Part~9). It is accurate but gives only one value per
+filter, usually per day.
+
+\textbf{Continuous} monitors give hourly values. A \textbf{beta-attenuation monitor} (BAM) passes beta radiation through
+the collected particles and infers mass from the attenuation; a \textbf{TEOM} weighs particles on an oscillating element
+from the change in its frequency. Regulators approve such instruments as equivalent to the gravimetric reference. The Sri
+Lankan standard specifies "hi-volume sampling and gravimetric or beta attenuation" for PM\textsubscript{2.5}
+\parencite{SriLankaGazette2008}.
+
+\begin{pitfall}{a reference whose method is not documented}
+The CEA station is treated as the project's reference, but the public record does not say which instrument it uses. A
+gazette-compliant method is likely; it is not confirmed, and it is one of the questions for the data agreement. Its
+status as a "reference" is therefore an assumption, stated as such.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Low-cost optical sensors}
+
+A low-cost sensor such as the Plantower unit inside a PurpleAir monitor draws air past a laser and counts the flashes of
+scattered light, sorting particles into size bins by the brightness of each flash. To report mass it assumes a particle
+density and refractive index, and it reports two versions: \texttt{cf\_1} and \texttt{ATM}. Each PurpleAir unit holds two
+identical sensors (channels A and B), so a disagreement between channels flags a fault.
+
+Two physical effects make the raw reading wrong:
+\begin{enumerate}
+\item \textbf{Humidity.} Soluble particles take up water and grow (Figure~\ref{fig:growth}a). The sensor counts the wet
+particles but converts with a dry density, so it over-reads, increasingly so above about 70\,\% relative humidity---and
+Kandy's mean is \claim{guide.met.rh_mean}\,\%.
+\item \textbf{Composition and size.} Fixed assumptions about refractive index and density hold for some aerosols and not
+others; dust and smoke are read differently.
+\end{enumerate}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig05_1}
+\caption{(a) Wet-to-dry particle volume under $\kappa$-Köhler growth for three hygroscopicities. (b) The Barkjohn correction:
+corrected PM\textsubscript{2.5} against the raw PurpleAir reading at three humidities.}\label{fig:growth}
+\end{figure}
+
+% ==================================================================================================
+\subsection{Calibration}
+
+\subsubsection{The general idea}
+
+A calibration fits the relation between sensor readings $x$ and co-located reference values $y$, usually linear:
+$y=a+b\,x$, possibly with other predictors. Applied to new readings, it converts sensor units to reference units. A
+calibration fitted on one set of conditions (season, aerosol type, humidity range) may not transfer to another, which is
+why the US EPA asks for collocation over at least 30 days at each of two sites before a sensor is evaluated
+\parencite{Duvall2021}.
+
+\subsubsection{The correction the project uses}
+
+\textcite{Barkjohn2021} fitted PurpleAir data against reference monitors across the United States:
+\[
+\mathrm{PM}_{2.5}=0.524\,\mathrm{PA}_{\mathrm{cf\_1}}-0.0862\,\mathrm{RH}+5.75 .
+\]
+The slope below 1 removes the sensor's general over-reading, and the negative humidity term removes the extra
+over-reading in humid air.
+
+\begin{worked}{correcting one hour}
+A sensor reads $\mathrm{PA}_{\mathrm{cf\_1}}=40$\,µg\,m$^{-3}$.
+
+\step{1. At RH 80\,\%.} $0.524\times40-0.0862\times80+5.75=20.96-6.90+5.75=19.8$\,µg\,m$^{-3}$.
+
+\step{2. At RH 60\,\%.} $20.96-5.17+5.75=21.5$\,µg\,m$^{-3}$.
+
+\step{3. Reading.} The correction halves the raw value. Using a constant 80\,\% instead of the hour's humidity changes
+the label by $0.0862\times\Delta\mathrm{RH}$: about 1.7\,µg\,m$^{-3}$ for a 20-point difference in humidity.
+\end{worked}
+
+\begin{keyidea}{constant humidity, by test rather than by default}
+The project applies the correction with a constant RH of 80\,\%, the climatological mean. Rebuilding the whole temporal
+anchor with the hourly humidity, which is physically more faithful, made it track the regulatory station \emph{worse}:
+paired daily error +\claim{rhx.paired.mean} [+\claim{rhx.paired.lo}, +\claim{rhx.paired.hi}] (F.143). So the constant is
+kept, for a measured reason.
+\end{keyidea}
+
+\begin{pitfall}{a correction transcribed slightly wrong}
+The project's code writes the correction as $0.524\,\mathrm{cf\_1}-0.0852\,\mathrm{RH}+5.72$; the paper gives 0.0862 and
+5.75. With the humidity held at 80\,\% the difference is a uniform +0.05\,µg\,m$^{-3}$ on every hour, which the per-sensor
+offset and the level re-anchoring absorb exactly, so the delivered field is unaffected (F.147). Found by checking the code
+against the paper while writing this guide: check transcribed constants against the source.
+\end{pitfall}
+
+\subsubsection{Calibrations in other cities}
+
+Low-cost sensors in the cross-city panels are calibrated per sensor against a co-located reference: AirGradient units, for
+example, over-read by 30--40\,\%, and each is corrected as $(\text{raw}-a)/b$ with its own fitted slope and intercept;
+sensors whose calibration correlation is below 0.5 are dropped (gotcha \#37). Reference and low-cost records are also
+given different error variances when they are combined (gotcha \#38).
+
+% ==================================================================================================
+\subsection{Quality control}
+
+Each PurpleAir hour carries a bitmask of flags. An hour is used only if it has none of the fault flags:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l X}
+\toprule
+Flag & Condition \\
+\midrule
+channel disagreement & the A and B sensors differ by more than 50\,\% \\
+range & the value lies outside a physical range \\
+missing & no reading \\
+high humidity & informational only; kept, because the correction handles humidity \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Daily means are formed only from days with enough hours: the Sri Lankan gazette requires 18 hourly values for a 24-hour
+mean \parencite{SriLankaGazette2008}, and the project applies the same rule. Checked on the held-out station days, using
+the gazette rule instead of the station's own served daily file changes the correlation by less than 0.01 (F.146).
+
+\begin{pitfall}{instrument artefacts hiding in a mean}
+At the regulatory station, ozone at 04:00 is anomalously high in the 2019--2021 record---a daily calibration check is the
+likely cause---and the live feed reports PM\textsubscript{10} as a constant 985 for long stretches, a sensor fault (F.146).
+Neither affects PM\textsubscript{2.5}, but both would corrupt a naive average. Look at the hour-by-hour medians of each
+species before trusting a mean.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Does the corrected sensor agree with the reference?}
+
+The FECT Akurana sensor and the regulatory station are about 8\,km apart. On the \claim{ceaatt.days} days both report a
+complete day, the corrected sensor averages \claim{ceaatt.mean.akurana}\,µg\,m$^{-3}$, \claim{ceaatt.pct.akurana}\,\% from
+the station, and the two correlate at $r=\claim{ceaatt.r.akurana}$ (Figure~\ref{fig:fect-cea}).
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.62\linewidth]{fig05_2}
+\caption{Daily PM\textsubscript{2.5} from the corrected FECT Akurana sensor against the CEA station on shared complete
+days. Dashed: perfect agreement.}\label{fig:fect-cea}
+\end{figure}
+
+\begin{keyidea}{what this comparison settles}
+It confirms the sensor correction: two independent instruments agree within a few per cent. It therefore locates the
+level excess of the first delivered field---about a quarter above the station---in the satellite level used to anchor the
+anchor, not in the sensors (F.131). It does not test the spatial pattern: two points eight kilometres apart agree because
+most day-to-day variation is regional.
+\end{keyidea}
+
+% ==================================================================================================
+\subsection{Errors in measurements, and what they do to statistics}
+
+Two kinds of error behave differently. \textbf{Classical error}: the measurement scatters around the truth,
+$x=x^{*}+u$. \textbf{Berkson error}: the truth scatters around an assigned value, as when everyone in a cell is assigned the
+cell mean.
+
+\begin{worked}{regression dilution}
+Regress $y$ on a predictor measured with classical error, $x=x^{*}+u$, where $\mathrm{Var}(x^{*})=16$ and
+$\mathrm{Var}(u)=4$.
+
+\step{1. Attenuation factor.} $\lambda=\mathrm{Var}(x^{*})/(\mathrm{Var}(x^{*})+\mathrm{Var}(u))=16/20=0.8$.
+
+\step{2. Effect.} A true slope of 1.0 is estimated as 0.8: noise in the predictor flattens the fitted line.
+
+\step{3. Consequence.} A calibration slope fitted with a noisy reference on the $x$ axis is biased toward zero; the
+direction of the regression matters.
+\end{worked}
+
+% ==================================================================================================
+\subsection{A point is not a cell: representativeness}
+
+A monitor measures air at one inlet; the model estimates the mean of a square kilometre. Even a perfect model differs from
+any point inside its cell, because concentration varies within the cell---near a road, behind a building, on a slope. This
+\textbf{representativeness error} can be measured directly where several instruments share one model cell: their spread is
+the within-cell variability. Across \claim{srep.panel_cells} such cells in \claim{srep.panel_cities} cities the median
+within-cell coefficient of variation was \claim{srep.panel_cv}, and at Kandy, from a transect with
+\claim{srep.kandy_sites} sites in \claim{srep.kandy_cells} cells, \claim{srep.kandy_cv} (a lower bound, because some sites
+were censored). The model's own estimator implied \claim{srep.model_cv} at the same places: the observed within-cell
+variability is \claim{srep.ratio_panel} times the modelled one on the panel and \claim{srep.ratio_kandy} times at Kandy
+(F.106). Within-cell structure at Kandy is large and sub-kilometre: a 2004--06 roadside transect found
+PM\textsubscript{10} falling by more than an order of magnitude within a few hundred metres of a busy road (F.68).
+
+\begin{keyidea}{what representativeness means for checks}
+A model cell compared with a point should differ by the representativeness error even if the model is right. The project
+therefore sizes its interval for a point (Part~\ref{part:uncert}), treats point comparisons of the level as approximate, and
+does not claim a spatial pattern below the scale of its cells.
+\end{keyidea}
+
+% ==================================================================================================
+\subsection{The Kandy records, instrument by instrument}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l l X}
+\toprule
+Record & Instrument & Handling \\
+\midrule
+FECT 12451, 33495 & PurpleAir (Plantower), dual channel & PurpleAir API (not OpenAQ, gotcha \#45); Barkjohn with RH 80; QC bitmask; per-sensor offsets in the anchor \\
+CEA AAQMS & regulatory monitor, method undocumented & public AirShare endpoint; stamps in UTC to Aug 2025, local after (gotcha \#106); served daily file \\
+NBRO & research monitor, instrument undocumented & daily values digitised from a published figure; level checks only \\
+Attanayake & low-cost sensor with its own calibration & published annual mean; level check only \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ==================================================================================================
+\subsection{Check yourself}
+\begin{enumerate}
+\item Describe the gravimetric reference method and two continuous equivalents.
+\item Why do optical sensors over-read in humid air? Which way does the Barkjohn humidity term act?
+\item Why does the project use a constant humidity in the correction?
+\item List the QC flags and the daily completeness rule.
+\item What does the FECT--CEA comparison confirm, and what can it not test?
+\item Distinguish classical from Berkson error and explain regression dilution.
+\item What is representativeness error, and how was it measured?
+\end{enumerate}
+
+\subsection{Practice problems}
+
+\begin{problem}{5.1 (correction)}
+Correct a reading of 60\,µg\,m$^{-3}$ at RH 90\,\% and at RH 70\,\%.
+\end{problem}
+
+\begin{problem}{5.2 (sensor-specific calibration)}
+A sensor's calibration against a reference is $\text{raw}=1.34\,\text{ref}+2.0$. Correct a raw reading of 30.
+\end{problem}
+
+\begin{problem}{5.3 (dilution)}
+A reference with error variance 9 is used as the predictor for a sensor with true signal variance 27. What fraction of the
+true slope does the fitted slope recover?
+\end{problem}
+
+\begin{problem}{5.4 (gazette rule)}
+A day has 17 valid hours averaging 25\,µg\,m$^{-3}$. Is it a valid 24-hour mean under the gazette? Would it exceed the
+national 24-hour standard if valid?
+\end{problem}
+
+\begin{problem}{5.5 (representativeness)}
+Model error for a cell mean has standard deviation 5\,µg\,m$^{-3}$ and within-cell variability has coefficient of variation
+0.3 at a cell mean of 20. What is the standard deviation of the point-minus-cell difference?
+\end{problem}
+
+\subsection{Solutions}
+
+\textbf{5.1.} RH 90: $31.44-7.76+5.75=29.4$; RH 70: $31.44-6.03+5.75=31.2$\,µg\,m$^{-3}$.
+
+\textbf{5.2.} $\text{ref}=(30-2.0)/1.34=20.9$\,µg\,m$^{-3}$.
+
+\textbf{5.3.} $27/(27+9)=0.75$.
+
+\textbf{5.4.} No: 18 hourly values are required. If it were valid, 25 is below the 24-hour standard of 50 but above the WHO
+guideline of 15.
+
+\textbf{5.5.} Within-cell standard deviation $0.3\times20=6$; total $\sqrt{5^2+6^2}=7.8$\,µg\,m$^{-3}$.

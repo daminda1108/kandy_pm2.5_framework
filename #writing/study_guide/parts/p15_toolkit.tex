@@ -1,0 +1,269 @@
+\guidepart{Toolkit}\label{part:toolkit}
+
+This Part has no new material. It collects, for quick reference and revision, the formulas, the numbers that may be quoted, the
+numbers that must not be, a map from each idea to the code and ledger entry that holds it, a glossary, and a bank of viva
+questions with the shape of a good answer.
+
+% ==================================================================================================
+\subsection{Formula sheet}
+
+\begin{center}\small
+\begin{longtable}{>{\raggedright}p{3.6cm} >{\raggedright}p{7.6cm} l}
+\toprule
+Quantity & Formula & Part \\
+\midrule
+\endhead
+Degree of longitude & $111.32\cos\varphi$ km & \ref{part:geo} \\
+Height above floor & $\Delta z=0.5\Delta z_{500}+0.3\Delta z_{1000}+0.2\Delta z_{2000}$ & \ref{part:geo} \\
+Confinement & $M=1+\kappa\,w\,c$, $w=\mathrm{clip}((H_r-\mathrm{BLH})/H_r,0,1)$ & \ref{part:geo} \\
+Magnus & $e_s=6.112\exp\big(17.62T/(243.12+T)\big)$ hPa; $\mathrm{RH}=100\,e_s(T_d)/e_s(T)$ & \ref{part:met} \\
+Potential temperature & $\theta=T(1000/p)^{0.286}$ & \ref{part:met} \\
+Inversion index & $\Delta\theta=T_{925}-T_{2\mathrm m}+0.0098\,\Delta z$ & \ref{part:met} \\
+Ventilation index & $\mathrm{VI}=H\,u$ & \ref{part:met} \\
+Optical depth & $\tau=\int\sigma_{\mathrm{ext}}\,dz$; $I/I_0=e^{-\tau}$ & \ref{part:rs} \\
+AOD to PM & $\mathrm{AOD}\approx\alpha\,f(\mathrm{RH})\,\mathrm{PM}\,H$, $f=(1-\mathrm{RH})^{-\gamma}$ & \ref{part:rs}, \ref{part:physics} \\
+Geostationary view & $\cos\gamma=\cos\varphi\cos\Delta\lambda$; $\tan\mathrm{VZA}=R_s\sin\gamma/(R_s\cos\gamma-R_e)$ & \ref{part:rs} \\
+Barkjohn & $\mathrm{PM}=0.524\,\mathrm{PA_{cf1}}-0.0862\,\mathrm{RH}+5.75$ & \ref{part:meas} \\
+$\kappa$-Köhler & $V_{\mathrm{wet}}/V_{\mathrm{dry}}=1+\kappa\,a_w/(1-a_w)$ & \ref{part:meas} \\
+Regression dilution & $\lambda=\sigma^2_{x^*}/(\sigma^2_{x^*}+\sigma^2_u)$ & \ref{part:meas} \\
+Bias, MAE, RMSE & $\bar e$, $\overline{|e|}$, $\sqrt{\overline{e^2}}$ & \ref{part:stats} \\
+MSE decomposition & $\bar e^2+s_m^2+s_o^2-2rs_ms_o$ & \ref{part:stats} \\
+Effective size & $n_{\mathrm{eff}}=n(1-\rho)/(1+\rho)$ & \ref{part:stats} \\
+Fisher $z$ & $z=\operatorname{artanh}r$, SE $=1/\sqrt{n-3}$ & \ref{part:stats} \\
+Sample size for $r$ & $n\approx\big((z_{\alpha/2}+z_\beta)/\operatorname{artanh}r\big)^2+3$ & \ref{part:stats} \\
+Holm & reject $H_{(k)}$ while $p_{(k)}\le\alpha/(m-k+1)$ & \ref{part:stats} \\
+Boosting & $F_m=F_{m-1}+\nu h_m$ & \ref{part:ml} \\
+Pinball loss & $\tau(y-q)$ if $y\ge q$; $(1-\tau)(q-y)$ otherwise & \ref{part:ml}, \ref{part:uncert} \\
+Split conformal & $\hat s=$ $\lceil(n+1)(1-\alpha)\rceil$-th smallest score & \ref{part:uncert} \\
+Interval score & $(u-l)+\tfrac2\alpha(l-y)\mathbf 1_{y<l}+\tfrac2\alpha(y-u)\mathbf 1_{y>u}$ & \ref{part:uncert} \\
+Widening & $q'_{05}=q_{50}-k(q_{50}-q_{05})$, $q'_{95}=q_{50}+k(q_{95}-q_{50})$ & \ref{part:uncert} \\
+Semivariogram & $\gamma(h)=\tfrac12\mathbb E[(Z(s)-Z(s+h))^2]$ & \ref{part:spatial} \\
+IDW & $\hat Z=\sum d_i^{-p}Z_i/\sum d_i^{-p}$ & \ref{part:spatial} \\
+Urban box & $C=C_{\mathrm{in}}+E\tau/V$, $C-C_{\mathrm{in}}=E/(uHW)$ & \ref{part:physics} \\
+First-order decay & $m(t)=m_\infty+(m_0-m_\infty)e^{-t/\tau}$ & \ref{part:physics} \\
+The field & $\mathrm{PM}=B+\max(T-B,0)P+\min(T-B,0)+\varepsilon(P-1)$ & \ref{part:model} \\
+Texture weight & $\varepsilon=\max\big(0,\varepsilon_0-\max(T-B,0)\big)$ & \ref{part:model} \\
+Local fraction & $f=1-\overline B/\overline T$ & \ref{part:model} \\
+Coherence cap & $B\le0.98\,\min_{\mathrm{day}}T$ & \ref{part:model} \\
+Re-anchoring & $T_q=(q+\mathrm{VanD}-\overline{q_{50}})\,\beta$ & \ref{part:model} \\
+AQI & $I=\frac{I_{hi}-I_{lo}}{C_{hi}-C_{lo}}(C-C_{lo})+I_{lo}$ & \ref{part:health} \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+% ==================================================================================================
+\subsection{Numbers you may quote}
+
+\begin{center}\small
+\begin{longtable}{>{\raggedright}p{6.4cm} l >{\raggedright\arraybackslash}p{2.4cm}}
+\toprule
+Quantity & Value & Source \\
+\midrule
+\endhead
+Annual basin mean, 2019--2023 & \claim{kandy.mean_min}--\claim{kandy.mean_max}\,µg\,m$^{-3}$ & F.132 \\
+Multiple of WHO annual guideline & \claim{kandy.who_min}--\claim{kandy.who_max} & F.132 \\
+Level factor $\beta$ & \claim{ceabeta.beta} [\claim{ceabeta.lo}, \claim{ceabeta.hi}] & F.132 \\
+Held-out level vs CEA & \claim{cea.del.held_out_2022_2023.bias_pct}\,\% & F.132 \\
+Held-out daily $r$ / within-month $r$ & \claim{ceabase.field.r} / \claim{ceabase.field.anom_r} & F.139 \\
+Paired advantage vs scaled CAMS & \claim{ceabase.vs_cams.mean} [\claim{ceabase.vs_cams.lo}, \claim{ceabase.vs_cams.hi}] & F.139 \\
+Hourly 90\,\% interval, held out & \claim{ceaiv.held.coverage}\,\% (above 35: \claim{ceaiv.held.above35.coverage}\,\%) & F.137, F.140 \\
+Widening factor & \claim{iw.k} & F.137 \\
+Local fraction $f$ & \claim{partition.f}; measured \claim{lfs.e1min.f}--\claim{lfs.e2.co_p5.f} & F.43, F.134 \\
+Lag-free anchor, LOMO R$^2$ & \claim{v2.tanchor.lagfree.r2} & Stage A v3 \\
+Ten-city seasonal $r$ & \claim{scorecard.seasonal_r_lo}--\claim{scorecard.seasonal_r_hi} & scorecard \\
+Station read on the day ($k=2$) & \claim{v2.review.k.day2.median}\,\% daily error reduction & F.124 \\
+Deployed rung, reconstruction & \claim{v2.km.reco.unio.gK2_rmse.median}\,\% [\claim{v2.km.reco.unio.gK2_rmse.lo}, \claim{v2.km.reco.unio.gK2_rmse.hi}] & F.125 \\
+Cities crossing after Holm & \claim{v2.curve.full.holm_crossing} of \claim{panel.spatial_curve} & F.124 \\
+Exposure uplift & \claim{thy.expo.uplift_without}--\claim{thy.expo.uplift_with}\,\% (assumption-dependent) & F.148 \\
+Box ventilation, night/midday & predicted \claim{thy.t1.vent_ratio}, observed \claim{thy.t1.obs_E_ratio} & F.144 \\
+Registered predictions & \claim{guide.reg.held} held, \claim{guide.reg.refuted} refuted of \claim{guide.reg.predictions} & register \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+% ==================================================================================================
+\subsection{Numbers you must not quote}
+
+\begin{center}\small
+\begin{longtable}{>{\raggedright}p{6.2cm} >{\raggedright\arraybackslash}p{5.6cm}}
+\toprule
+Retired & Use instead \\
+\midrule
+\endhead
+T(t) R$^2$ 0.581 (the lagged nowcaster) & lag-free \claim{v2.tanchor.lagfree.r2} \\
+$f$ = 0.244, 0.4828, 0.479, 0.483 & \claim{partition.f}, within the measured range \\
+Basin means 17.0--21.0 (unscaled satellite level) & \claim{kandy.mean_min}--\claim{kandy.mean_max} \\
+"The field adds day-to-day skill" & comparable to scaled CAMS \\
+2024--2026 as a result & not supported (\claim{ceaext.all.bias_pct}\,\%) \\
+"Kandy is about 90\,\% vehicular" & traffic dominates the timing, a minority of the mass \\
+"The background outranks the first two stations" & like for like, equal (F.124) \\
+"15 of 23 cities cross the raster" & \claim{v2.curve.full.holm_crossing} after Holm \\
+Spatial CV R$^2$ 0.911 & never report \\
+Burden: deaths per year & withdrawn \\
+Dispersion as a working component & removed (F.128) \\
+"The interval covers 90\,\%" & \claim{ceaiv.held.coverage}\,\% held out; fails on episodes \\
+"Deliberate siting beats convenience" & paired \claim{site.paired_median} \\
+Any hand-typed registration count & the generated register \\
+Exposure uplift "+6\,\% because people live in the core" & \claim{thy.expo.uplift_without}--\claim{thy.expo.uplift_with}\,\%, mostly an assumed factor \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+% ==================================================================================================
+\subsection{Where everything lives}
+
+\begin{center}\small
+\begin{longtable}{>{\raggedright}p{3.4cm} >{\raggedright}p{5.6cm} l l}
+\toprule
+Concept & Code & Ledger & Part \\
+\midrule
+\endhead
+Domain and grid & \texttt{config.py} \texttt{KANDY\_PINN\_BBOX} & --- & \ref{part:geo} \\
+Terrain layers & \texttt{build\_kandy\_terrain\_tpi\_svf.py} & --- & \ref{part:geo} \\
+Confinement $M$ & \texttt{decomp/build\_m\_confinement.py} & F.142 & \ref{part:geo} \\
+Emission proxy & \texttt{decomp/build\_s\_emit.py} & --- & \ref{part:geo} \\
+Exposure & \texttt{decomp/exposure\_weighting.py} & F.148 & \ref{part:health} \\
+Meteorology drivers & \texttt{gee\_export\_tier\_c.py}, \texttt{download\_era5\_blh\_hourly.py} & --- & \ref{part:met} \\
+Wind library & \texttt{build\_windninja\_library.py} & F.128 & \ref{part:met} \\
+Satellite level & \texttt{features/vandonkelaar.py} & F.132 & \ref{part:rs} \\
+Level factor & \texttt{kandy\_cea\_level\_calibration.py} & F.132 & \ref{part:rs} \\
+Sensor labels & \texttt{data/calibrate\_fect.py} & F.143, F.147 & \ref{part:meas} \\
+CEA record & \texttt{pull\_cea\_kandy\_aqms.py} & F.130 & \ref{part:meas} \\
+Training dataset & \texttt{features/build\_dataset\_v3\_hourly.py} & --- & \ref{part:ml} \\
+Anchor learner & \texttt{models/train\_lgbm\_v3.py}, \texttt{predict\_T\_anchor\_v3.py} & --- & \ref{part:ml} \\
+Sharpening & \texttt{scripts/sharpen\_T\_diurnal.py} & F.137 & \ref{part:model} \\
+Background & \texttt{scripts/build\_additive\_field\_v2.py} & F.43 & \ref{part:model} \\
+Field assembly & \texttt{build\_additive\_field\_v2.py}, \texttt{\_v3.py} & F.10, F.47 & \ref{part:model} \\
+Interval width & \texttt{kandy\_interval\_widen\_fit.py} & F.137 & \ref{part:uncert} \\
+Interval checks & \texttt{kandy\_cea\_interval\_check.py}, \texttt{\_by\_level.py} & F.136, F.140 & \ref{part:uncert} \\
+Station tournament & \texttt{kandy\_cea\_baseline\_tournament.py} & F.139 & \ref{part:valid} \\
+Ladder & \texttt{src/modular/budgets.py}, \texttt{ladder\_v2\_review*.py} & F.124 & \ref{part:valid} \\
+Deployed rung & ladder run of F.125 & F.125 & \ref{part:valid} \\
+Spatial tests & \texttt{spatial\_tournament.py}, \texttt{spatial\_curve\_*} & F.105, F.124 & \ref{part:spatial} \\
+Physics tests & \texttt{theory\_tests\_2026\_10\_22.py}, \texttt{exp\_physics\_2026\_10\_22.py} & F.144--F.146 & \ref{part:physics} \\
+Claims & \texttt{scripts/build\_claims.py} & --- & \ref{part:eng} \\
+Schemas & \texttt{src/modular/schemas.py} & --- & \ref{part:eng} \\
+This guide & \texttt{\#writing/study\_guide/build.py} & --- & --- \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+% ==================================================================================================
+\subsection{Glossary}
+
+\begin{description}[style=nextline,leftmargin=1.2em,itemsep=0.4em]
+\item[Anchor, $T(t)$] the basin-mean PM\textsubscript{2.5} each hour; the field averages to it exactly.
+\item[Background, $B(t)$] the regional concentration the basin's air would have without local emissions.
+\item[Budget] the set of data streams a method may use; the rungs of the ladder.
+\item[Claims register] the generated store of every number quoted in any document.
+\item[Coherence cap] the rule that the background never exceeds the anchor's lowest hour of the day.
+\item[Conformal calibration] adjusting an interval with held-out residuals so that it attains its nominal coverage.
+\item[Coverage] the fraction of held-out observations inside an interval.
+\item[Increment] the anchor minus the background; the part shaped by the local pattern.
+\item[Leakage] information about the answer reaching the predictors or the choices of a method.
+\item[Local fraction, $f$] one minus the background's share of the basin mean.
+\item[Nowcaster] a model that uses recent observations of its target; it cannot run without a sensor.
+\item[Pattern, $P$] the unit-mean spatial distribution of the local increment.
+\item[Representativeness error] the difference between a point measurement and the mean of its cell.
+\item[Sharpening] rescaling the anchor's hourly and monthly profiles to the observed ones.
+\item[T-lock] the guarantee that the field's basin mean equals the anchor every hour.
+\end{description}
+
+% ==================================================================================================
+\subsection{Viva question bank}
+
+\begin{viva}{1. What exactly have you produced?}
+An hourly, 1\,km reconstruction of PM\textsubscript{2.5} for the Kandy basin, 2019--2023, as a central value with a 90\,\% interval:
+a regional background plus a local increment, distributed by an assumed pattern. Its basin mean is checked; its pattern is a prior.
+\end{viva}
+
+\begin{viva}{2. Why not just interpolate the monitors?}
+There are not enough: two low-cost sensors and one regulatory station. Interpolation needs a network; across 23 cities even 3--8
+stations did not rank neighbourhoods usefully (Part~\ref{part:spatial}).
+\end{viva}
+
+\begin{viva}{3. What is your evidence that the level is right?}
+On 250 held-out days the regulatory station and the field agree to within a few per cent. The factor that sets the level was fitted
+on the station's earlier record and checked on the later one, and an independent low-cost sensor agrees with the station to 5\,\%.
+\end{viva}
+
+\begin{viva}{4. Does your model beat a reanalysis?}
+No, not day to day: by the rule written before the test, it is comparable to a scaled CAMS. That is reported as the result.
+\end{viva}
+
+\begin{viva}{5. Why is $f$ 0.505 and not something else?}
+The coherence cap sets it. Two independent measurements at the station give 0.36 (a lower bound) and 0.53; the model sits at the
+upper end. It is not a source share (Part~\ref{part:physics}).
+\end{viva}
+
+\begin{viva}{6. Why lag-free?}
+A model using yesterday's measurement needs a sensor where and when it predicts. The field needs every cell and every hour, including
+years before the sensors (Part~\ref{part:ml}).
+\end{viva}
+
+\begin{viva}{7. Your interval is 87\,\%---good enough?}
+Pooled, yes. Conditionally, it is too narrow on episodes and in the south-west monsoon, and it omits several uncertainties; all of this
+is reported (Part~\ref{part:uncert}).
+\end{viva}
+
+\begin{viva}{8. Why are your nights clean when theory says they should be dirty?}
+Because the reanalysis mixing layer is not the valley floor's layer; the station's clean nights match documented drainage flows. The
+anchor follows the station; the confinement prior is not tested by it (Part~\ref{part:physics}).
+\end{viva}
+
+\begin{viva}{9. What was your biggest mistake, and how was it caught?}
+Pick one with a lesson: the registered ordering that compared unlike arms (F.124), caught by an external review and answered by
+computation; or the satellite level a quarter too high, caught by obtaining the regulatory record (F.130).
+\end{viva}
+
+\begin{viva}{10. What would you do with more resources?}
+A collocation of several sensors with the regulatory station, then a network across the basin from floor to ridge, with a rural
+background site: the measurement that would test the map, designed in the continuation programme.
+\end{viva}
+
+\begin{viva}{11. How do you know your numbers in the thesis are current?}
+Every number is a token resolved from a generated register; the build refuses on drift or unknown tokens, and figures are rebuilt
+under a provenance tracer (Part~\ref{part:eng}).
+\end{viva}
+
+\begin{viva}{12. Is Kandy's air safe?}
+Annual means are within the national standard and about three times the WHO guideline; the WHO 24-hour value is exceeded on about half
+of days (Part~\ref{part:health}).
+\end{viva}
+
+% ==================================================================================================
+\subsection{A mixed practice paper}
+
+\begin{problem}{A (statistics)}
+Two methods' daily squared errors are paired on 250 days with mean difference $-16.3$ and lag-1 autocorrelation of the differences
+0.5. Explain how you would put an interval on the mean and why a simple $t$-interval is too narrow.
+\end{problem}
+
+\begin{problem}{B (physics)}
+With $E=30$\,g\,s$^{-1}$, $W=15$\,km, $u=1$\,m\,s$^{-1}$ and $H=200$\,m, find the box-model excess. If the station shows an excess
+of 3\,µg\,m$^{-3}$ at that hour, give two physical reasons.
+\end{problem}
+
+\begin{problem}{C (model)}
+$B=8$, $T=16$, $P=1.25$, $\varepsilon_0=3.06$. Find the cell value. Then $T=9$: find it again.
+\end{problem}
+
+\begin{problem}{D (uncertainty)}
+An interval misses 12\,\% of hours above and 2\,\% below on episodes. Diagnose and propose a correction that does not use the
+episode hours themselves.
+\end{problem}
+
+\subsection{Solutions to the practice paper}
+
+\textbf{A.} Use a moving-block bootstrap over days (blocks of about a week) or an effective-sample-size correction; with
+$\rho=0.5$, $n_{\mathrm{eff}}\approx250/3\approx83$, so the standard error is $\sqrt3\approx1.7$ times the naive one.
+
+\textbf{B.} $30/(1\times200\times15\,000)=10$\,µg\,m$^{-3}$. Reasons: drainage flows flush or lift the floor's layer; the reanalysis
+mixing height is not the layer the station sits in; emissions at night are lower than the daily mean.
+
+\textbf{C.} $T=16$: increment 8 $>\varepsilon_0$, so $\varepsilon=0$ and $\mathrm{PM}=8+8\times1.25=18$. $T=9$: increment 1,
+$\varepsilon=2.06$, $\mathrm{PM}=8+1.25+2.06\times0.25=9.8$.
+
+\textbf{D.} One-sided misses above on high hours: the interval is too narrow in the upper tail and possibly centred low on episodes.
+Widen the upper side as a function of a \emph{predicted} quantity (the model's own $q_{50}$ or season), fitted on calibration years,
+not on the observed episode hours.

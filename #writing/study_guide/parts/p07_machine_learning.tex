@@ -1,0 +1,318 @@
+\guidepart{Machine learning}\label{part:ml}
+
+\partsources{\texttt{models/train\_lgbm\_v3.py}, \texttt{models/predict\_T\_anchor\_v3.py}, \texttt{models/blend\_v3.py};
+\texttt{features/build\_dataset\_v3\_hourly.py}; \texttt{results/models/stage1\_v3/lgbm\_lagfree\_*.txt}; gotchas \#9, \#68,
+\#73, \#76, \#83, \#93, \#97, \#99; \textcite{KoenkerBassett1978}.}
+
+The temporal anchor $T(t)$---the basin-mean PM\textsubscript{2.5} in every hour---is the one component of the model that is
+learned from data by a machine-learning algorithm. This Part builds the ideas needed to understand it: what supervised
+learning is, why flexible models overfit, how decision trees and gradient boosting work, how the project's model is set
+up, how it is validated without fooling itself, and why several more fashionable approaches were tried and retired.
+
+\begin{sixsentences}
+Supervised learning fits a function from predictors to a target using examples, and its enemy is overfitting: a flexible
+model memorises its training data and fails on new data, so skill is only ever measured on data the model did not see.
+Gradient boosting builds a strong predictor from hundreds of small decision trees, each fitted to the errors left by the
+ones before, and LightGBM is a fast implementation; trained on the pinball loss, it predicts quantiles instead of means.
+The project's anchor is three such models (5th, 50th and 95th percentiles) trained on the two low-cost sensors, predicting
+the departure of PM\textsubscript{2.5} from a reanalysis prior using 35 predictors that would exist for any city: changes in
+reanalysis composition, meteorology, satellite retrievals and the calendar. It deliberately uses no past observations of
+PM\textsubscript{2.5}, because a model that reads yesterday's measurement is a nowcaster that cannot run where or when there is
+no sensor---which is why its honest skill, R$^2$ \claim{v2.tanchor.lagfree.r2} in leave-one-month-out testing, is lower than
+the \claim{v2.tanchor.lagged_blend.r2} of the lagged version. Validation splits by month (or by city), never at random,
+because neighbouring hours are near-copies of each other. Leakage---information about the answer reaching the
+predictors---is the most dangerous error in the project's history, and the rule against it is that every predictor must
+exist for a place with no local observations.
+\end{sixsentences}
+
+% ==================================================================================================
+\subsection{Supervised learning}
+
+Given examples $(\mathbf x_i,y_i)$---predictors and a target---supervised learning chooses a function $\hat f$ so that
+$\hat f(\mathbf x)$ is close to $y$, by minimising a \textbf{loss} averaged over the examples. Squared loss gives the
+conditional mean, absolute loss the median, pinball loss any quantile (Part~\ref{part:uncert}).
+
+\subsubsection{Overfitting and the bias--variance trade-off}
+
+A model's expected error on new data splits into three parts:
+\[
+\mathbb E\big[(y-\hat f(\mathbf x))^2\big]=\underbrace{\big(\mathbb E\hat f-f\big)^2}_{\text{bias}^2}+
+\underbrace{\mathrm{Var}(\hat f)}_{\text{variance}}+\underbrace{\sigma^2}_{\text{noise}} .
+\]
+A rigid model (a straight line) has high bias; a very flexible one (a deep tree) has high variance: it changes a great deal
+with the training sample because it fits its noise. Flexibility must be limited---by the depth of trees, the number of
+leaves, the minimum data in a leaf, the learning rate---and the right amount is judged only on held-out data.
+
+\begin{keyidea}{skill is measured on data the model did not see}
+Training error always falls as a model grows. Only error on held-out data says how the model will do on a new hour or a new
+city. Every skill number in this guide is out-of-sample, and the guide says which sample was held out.
+\end{keyidea}
+
+% ==================================================================================================
+\subsection{Decision trees}
+
+A regression tree splits the predictor space into rectangles by asking a sequence of yes/no questions ("is the mixing height
+below 300\,m?") and predicts a constant---the mean of the training targets---in each final rectangle (\emph{leaf}). Each
+split is chosen greedily to reduce the squared error most. Trees handle non-linearity and interactions automatically and do
+not care about the units or scaling of predictors, but a single deep tree is unstable and a single shallow one crude.
+
+\begin{pitfall}{trees cannot extrapolate}
+A tree predicts averages of training values, so it never predicts beyond the range it was trained on. An ensemble of trees
+inherits this: the driver-anchored extension years almost lost the hours above 55\,µg\,m$^{-3}$ until the tail was corrected
+by quantile mapping (gotcha \#76).
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Ensembles: bagging and boosting}
+
+\textbf{Bagging} (as in random forests) averages many deep trees, each grown on a bootstrap resample of the data, to cancel
+their variance. \textbf{Boosting} adds many \emph{shallow} trees one after another, each fitted to what the current ensemble
+still gets wrong, and shrinks each contribution by a learning rate $\nu$:
+\[
+F_m(\mathbf x)=F_{m-1}(\mathbf x)+\nu\,h_m(\mathbf x),
+\]
+where $h_m$ is a tree fitted to the negative gradient of the loss at $F_{m-1}$ (for squared loss, the residuals). Figure~\ref{fig:boost}
+shows the idea.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig07_1}
+\caption{Gradient boosting on synthetic data: the fit after 1, 10 and 200 depth-2 trees with learning rate 0.1.}\label{fig:boost}
+\end{figure}
+
+\begin{worked}{one boosting step by hand (invented numbers)}
+Targets $y=(10,14,30)$; start from the mean, $F_0=18$.
+
+\step{1. Residuals.} $(-8,-4,+12)$.
+
+\step{2. A one-split tree} separating the third point predicts $-6$ for the first two and $+12$ for the third.
+
+\step{3. Update with $\nu=0.1$.} $F_1=(18-0.6,\;18-0.6,\;18+1.2)=(17.4,17.4,19.2)$.
+
+\step{4. Reading.} Each step moves only a tenth of the way; hundreds of steps, each correcting the last, add up to a flexible
+fit that is much harder to overfit than one big step.
+\end{worked}
+
+\subsubsection{Boosting a quantile}
+
+For the pinball loss at level $\tau$, the negative gradient at a prediction $q$ is $\tau$ if $y>q$ and $\tau-1$ if $y<q$. Each
+new tree pushes predictions up where observations lie above them and down where they lie below, with weights $\tau$ and
+$1-\tau$, until a fraction $\tau$ lies below: the ensemble converges on the $\tau$-quantile \parencite{KoenkerBassett1978}.
+
+% ==================================================================================================
+\subsection{LightGBM and the project's anchor}
+
+LightGBM grows trees \emph{leaf-wise} (always splitting the leaf that reduces the loss most) and bins each predictor into a
+histogram, which makes it fast on hundreds of thousands of rows. The anchor uses three independent LightGBM models, one per
+quantile ($\tau=0.05,0.50,0.95$), with these settings, fixed in the code:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l l X}
+\toprule
+Setting & Value & What it controls \\
+\midrule
+objective & quantile, $\tau\in\{0.05,0.5,0.95\}$ & which quantity is learned \\
+learning rate & 0.05 & size of each step \\
+number of trees & 600 & total steps \\
+leaves per tree & 63 & flexibility of each tree \\
+minimum rows in a leaf & 20 & guards against fitting single hours \\
+feature / bagging fraction & 0.85 / 0.85 (every 5 rounds) & randomness that decorrelates trees \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+After prediction the three quantiles are sorted so that $q_{0.05}\le q_{0.5}\le q_{0.95}$ (independent models can cross).
+
+\subsubsection{What it predicts: a departure from a prior}
+
+The target is not PM\textsubscript{2.5} itself but its departure from a \textbf{prior} built from the reanalysis,
+\[
+r=\mathrm{PM}_{2.5}-c_{\text{prior}},\qquad c_{\text{prior}}=\rho\,\mathrm{GEOS\text{-}CF}+b_{\text{sensor}},
+\]
+with $\rho=0.536$ and a constant offset per sensor. The prediction is $\hat{\mathrm{PM}}=c_{\text{prior}}+\hat r$. Learning a
+departure lets the trees concentrate on what the reanalysis gets wrong, and it gives a sensible answer where the predictors
+are unusual: the prior.
+
+\subsubsection{The predictors}
+
+The 35 predictors fall into groups, all of which exist for any city on Earth:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l X}
+\toprule
+Group & Predictors \\
+\midrule
+Reanalysis composition & GEOS-CF change over 1\,h and 3\,h, departure from its 24\,h mean, staleness; raw CAMS and its staleness \\
+Meteorology & mixing height; 10\,m wind (components, speed, direction); 2\,m temperature and dew point and their difference; rain; solar radiation; 925\,hPa temperature; pre-dawn inversion of the previous night \\
+Satellite & MAIAC AOD and hours since retrieval; TROPOMI NO$_2$, hours since retrieval, ratio to mixing height \\
+Calendar and sun & sine and cosine of hour, day of week and day of year; solar zenith angle; daylight phase \\
+Site & sensor identity, latitude, longitude, elevation \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+GEOS-CF's PM\textsubscript{2.5} \emph{level} is deliberately excluded---only its changes enter---because the level comes from the
+satellite surface (Part~\ref{part:rs}). Figure~\ref{fig:importance} shows which predictors the median model relies on.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig07_2}
+\caption{Share of total split gain of the 15 most-used predictors in the deployed median booster.}\label{fig:importance}
+\end{figure}
+
+\begin{pitfall}{reading too much into feature importance}
+Split gain measures how much the trees used a predictor, not how much the predictor causes PM\textsubscript{2.5}. Correlated
+predictors share credit arbitrarily (solar radiation and the hour-of-day terms carry overlapping information), and predictors
+with many distinct values get more chances to be split on. Use importance to see what the model leans on, never as evidence of
+a mechanism.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Why the anchor uses no past observations}
+
+A model given last hour's measured PM\textsubscript{2.5} scores far better: the lagged blend reached R$^2$
+\claim{v2.tanchor.lagged_blend.r2}, and simply repeating the last hour's value already explains most of the hour-to-hour
+variance. But such a model is a \textbf{nowcaster}: it needs a working sensor in the place and the hour it predicts. It cannot
+run for a 1\,km cell with no sensor, for years before the sensors existed, or for the long gaps in the sensors' records. The
+anchor is therefore \textbf{lag-free}: pooled leave-one-month-out R$^2$ \claim{v2.tanchor.lagfree.r2}, RMSE
+\claim{v2.tanchor.lagfree.rmse}\,µg\,m$^{-3}$, 90\,\% coverage before calibration \claim{v2.tanchor.lagfree.cov90}.
+
+\begin{pitfall}{quoting the nowcaster's skill for the deployed model}
+For months the project's headline temporal skill was the lagged blend's 0.581. The deployed anchor is the lag-free model;
+0.581 describes a different model that is not used to make the field. And the stored blend column is already the absolute
+prediction---adding the prior back, as the residual design suggests, gives R$^2=-3.56$ (gotcha \#83). Check which model and
+which column a number belongs to.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Validating without fooling yourself}
+
+\subsubsection{Why not random splits}
+
+Hourly data are strongly autocorrelated (Part~\ref{part:stats}). With a random split, the hour after each test hour is in the
+training set, and the model "predicts" it from its near-copy. The estimated skill is then a property of the split, not the
+model. Figure~\ref{fig:cv} shows the alternatives.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig07_3}
+\caption{Validation designs: random folds leak through autocorrelation; holding out whole months removes most of it; holding out
+whole cities tests transfer to a new place.}\label{fig:cv}
+\end{figure}
+
+The anchor is validated by leaving out one sensor-month at a time (60 folds, 53 of them non-empty): the model is fitted on all
+other sensor-months and scored on the one left out. Cross-city methods leave out whole cities, or whole networks of cities
+(Part~\ref{part:valid}).
+
+\begin{pitfall}{a spatial score of 0.911 that meant nothing}
+An early spatial cross-validation reported R$^2=0.911$. A naive baseline that ignored the model scored 0.994 on the same split:
+the split let the model see near-duplicates of every test point. The number is never reported as spatial skill (gotcha \#9).
+Always compare a skill score with a baseline evaluated in exactly the same way.
+\end{pitfall}
+
+\subsubsection{Leakage}
+
+Leakage is any path by which information about the answer reaches the predictors.
+
+\begin{pitfall}{a descriptor computed from the target's own outcome}
+A method that chose "donor" cities by similarity scored 0.860, partly because one similarity feature was the amplitude of the
+target city's own diurnal cycle. The prediction never saw the target's observations---but the choice of donors did. Removing
+that feature cut the gain to +0.017 (gotcha \#73). The rule since then: a predictor or descriptor is admissible only if it would
+exist for a target with no local observations.
+\end{pitfall}
+
+\begin{pitfall}{scoring a model against its own training record}
+The anchor is trained on the two FECT sensors and its amplitude is sharpened to them, so its agreement with them (seasonal
+correlation 0.976) is an in-sample fit. The sensorless version scores 0.78 on the same record (gotcha \#68). Before quoting any
+improvement, establish for each model whether the scoring data were used to build it.
+\end{pitfall}
+
+\subsubsection{Randomness}
+
+Several choices inside a learning pipeline are random: which stations are held out, the bootstrap resamples, a learner's seed
+(which also sets LightGBM's early-stopping split on large data). A result from one random draw is one sample of a distribution.
+In the cross-city work a single seed moved a headline gain from 11 to 23\,\%; effects are now averaged over 20 or more draws
+before cities are bootstrapped (gotcha \#97).
+
+% ==================================================================================================
+\subsection{What comes after the learner}
+
+The raw quantile predictions are not yet the anchor. Three deterministic steps follow, each described where it belongs:
+\begin{enumerate}
+\item \textbf{Conformal adjustment} of the interval, per month and hour band, on cross-validated residuals (Part~\ref{part:uncert}).
+\item \textbf{Re-anchoring} each year to $\beta$ times the satellite level (Parts~\ref{part:rs} and~\ref{part:model}).
+\item \textbf{Sharpening}: the learner damps the daily and seasonal swings (regression to the mean, Part~\ref{part:stats}), so
+its hour-of-day and month profiles are rescaled to the observed ones, with the annual mean held fixed (Part~\ref{part:model}).
+\end{enumerate}
+
+% ==================================================================================================
+\subsection{Approaches that were tried and retired}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l X}
+\toprule
+Approach & Why it is not in the delivered model \\
+\midrule
+Temporal Fusion Transformer & did not beat the boosted trees on held-out months \\
+Physics-informed neural networks (PINNs) & a methods study; cut in May 2026, spatial work never resumed \\
+ConvCNP (neural process) cross-city maps & zero-shot spatial maps with no way to check them at Kandy; superseded by the decomposition \\
+Graph neural networks & lose to simple inverse-distance weighting below about 0.16 sensors per square mile; Kandy has 0.023 \\
+TabPFN (a pretrained tabular transformer) & used only in cross-city tests; an unpinned package update silently changed the model (gotcha \#93) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{keyidea}{the binding constraint is information, not the algorithm}
+Across every comparison in the project, more elaborate learners did not recover information the data did not contain. With two
+sensors, the limit on spatial skill is the absence of spatial ground truth, and no architecture removes it (Part~\ref{part:spatial}).
+\end{keyidea}
+
+% ==================================================================================================
+\subsection{Check yourself}
+\begin{enumerate}
+\item State the bias--variance decomposition and say which hyperparameters control variance in a boosted model.
+\item Why can a tree ensemble not extrapolate, and how did that show up in the project?
+\item Describe one step of gradient boosting. What does the learning rate do?
+\item What is the gradient of the pinball loss, and why does boosting on it give a quantile?
+\item What is the anchor's target, and why a departure from a prior rather than PM\textsubscript{2.5} itself?
+\item Why is the anchor lag-free? Give its honest skill and the lagged model's.
+\item Why are random splits wrong for hourly data?
+\item State the admissibility rule and give an example of leakage it prevents.
+\end{enumerate}
+
+\subsection{Practice problems}
+
+\begin{problem}{7.1 (boosting)}
+Targets $(5,9,22)$, $F_0$ = their mean, learning rate 0.2, and a tree that predicts the mean residual of the first two points
+for both and the third point's residual for it. Give $F_1$.
+\end{problem}
+
+\begin{problem}{7.2 (R$^2$)}
+Observations $(10,20,30,40)$, predictions $(14,18,27,41)$. Compute R$^2=1-\mathrm{SSE}/\mathrm{SST}$.
+\end{problem}
+
+\begin{problem}{7.3 (quantile gradient)}
+For $\tau=0.95$ and current prediction 30, give the negative gradient for observations 25 and 36. Which direction does the next
+tree push the prediction for each?
+\end{problem}
+
+\begin{problem}{7.4 (prior)}
+GEOS-CF reads 40\,µg\,m$^{-3}$, $\rho=0.536$, the sensor offset is $-9.1$ and the model predicts a residual of $+3.2$. What is the
+predicted PM\textsubscript{2.5}?
+\end{problem}
+
+\begin{problem}{7.5 (leakage)}
+For each proposed predictor of a city's daily PM\textsubscript{2.5}, say whether it is admissible: (a) the reanalysis wind; (b) the
+city's mean observed PM\textsubscript{2.5} last year; (c) population density averaged at the monitor sites; (d) population density
+averaged at random points in the urban centre.
+\end{problem}
+
+\subsection{Solutions}
+
+\textbf{7.1.} $F_0=12$; residuals $(-7,-3,10)$; tree $(-5,-5,10)$; $F_1=12+0.2\times(-5,-5,10)=(11,11,14)$.
+
+\textbf{7.2.} SSE $=16+4+9+1=30$; SST $=225+25+25+225=500$; R$^2=1-30/500=0.94$.
+
+\textbf{7.3.} $y=25<30$: $\tau-1=-0.05$, pushes down slightly. $y=36>30$: $+0.95$, pushes up strongly.
+
+\textbf{7.4.} $c_{\text{prior}}=0.536\times40-9.1=12.3$; prediction $12.3+3.2=15.5$\,µg\,m$^{-3}$.
+
+\textbf{7.5.} (a) Yes. (b) No: it is the target's own observations. (c) No: it describes where the monitors are, not the city,
+and the held-out monitors are among them (gotcha \#99). (d) Yes.

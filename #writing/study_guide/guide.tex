@@ -15,16 +15,17 @@
 \vspace{6mm}
 {\color{gteal}\rule{\linewidth}{0.8pt}\par}
 \vspace{6mm}
-{\large Statistics, machine learning, uncertainty, remote sensing and the physical basis of an hourly
-1\,km reconstruction of fine particulate matter for Kandy, Sri Lanka, 2019--2023\par}
+{\large Geography, meteorology, remote sensing, measurement, statistics, machine learning, uncertainty, spatial modelling and
+the physical basis of an hourly 1\,km reconstruction of fine particulate matter for Kandy, Sri Lanka, 2019--2023\par}
 \vspace{18mm}
 {\sffamily\small\color{ggrey}
 A companion to the ENS\,4222 Atmospheric Chemistry study notes, written for the project's own methods.\\[2mm]
-Every number printed in this guide is read from the project's claims register at build time;\\
+Every project result printed here is read from the project's claims register when the guide is built;\\
+constants of the code and values from the project's record are quoted with their source;\\
 every figure is drawn by a script from the project's result files.\par}
 \vfill
-{\sffamily\small Daminda Alahakoon \quad·\quad Department of \ldots, University of Peradeniya\\[1mm]
-\color{ggrey} Build of \today. Parts 4, 6 and 8 complete; the remaining parts are listed in the road map.\par}
+{\sffamily\small Daminda Alahakoon \quad·\quad University of Peradeniya\\[1mm]
+\color{ggrey} Build of \today.\par}
 \end{titlepage}
 
 % ---------------------------------------------------------------- how to use
@@ -33,23 +34,23 @@ every figure is drawn by a script from the project's result files.\par}
 \markboth{How to use this guide}{}
 \addcontentsline{toc}{section}{How to use this guide}
 
-This guide explains the methods behind the Kandy PM\textsubscript{2.5} reconstruction from first principles.
-It is built the same way as the ENS\,4222 notes. Each Part opens with a box that states the whole Part in six
-sentences, then builds the ideas in order of difficulty: definitions first, then the simplest worked
-calculation, then the version the project actually uses, then the ways it goes wrong. Each Part ends with a
-\emph{Check yourself} list and a set of practice problems; full solutions follow the problems, so try each one
-before reading on.
+This guide explains the methods behind the Kandy PM\textsubscript{2.5} reconstruction from first principles. It is built the same
+way as the ENS\,4222 notes. Each Part opens with a box that states the whole Part in six sentences, then builds the ideas in order of
+difficulty: definitions first, then the simplest worked calculation, then the version the project actually uses, then the ways it
+goes wrong. Each Part ends with a \emph{Check yourself} list and a set of practice problems; full solutions follow the problems, so
+try each one before reading on. Part~\ref{part:toolkit} collects the formulas, the numbers that may and may not be quoted, a map of
+where everything lives in the code, a glossary and a viva question bank.
 
 The boxes have fixed meanings:
 
 \begin{worked}{a green box}
-A calculation carried out step by step, with every number and unit shown. Where the numbers come from the
-project they are the stored values; where they are invented to make a point, the box says so.
+A calculation carried out step by step, with every number and unit shown. Where the numbers come from the project they are the
+stored values; where they are invented to make a point, the box says so.
 \end{worked}
 
 \begin{pitfall}{a red box}
-A mistake that this project actually made, or nearly made, and how it was caught. Most are numbered gotchas in
-the project record; the number is given so you can find the full story.
+A mistake that this project actually made, or nearly made, and how it was caught. Most are numbered gotchas in the project record;
+the number is given so you can find the full story.
 \end{pitfall}
 
 \begin{viva}{an amber box}
@@ -60,10 +61,10 @@ A question an examiner could reasonably ask about the thesis, with the shape of 
 Where the idea lives in the code, or a connection to another Part.
 \end{aside}
 
-\textbf{Two rules run through the whole guide.} First, a number is only as good as the record it is checked
-against: a model scored against the data that trained it measures its own calibration, not its skill
-(Part~\ref{part:valid}). Second, every comparison between two methods is made on the \emph{same} cases and summarised as the
-typical within-case difference, never as a difference of two separate summaries (Part~\ref{part:stats}).
+\textbf{Two rules run through the whole guide.} First, a number is only as good as the record it is checked against: a model
+scored against the data that trained it measures its own calibration, not its skill (Part~\ref{part:valid}). Second, every
+comparison between two methods is made on the \emph{same} cases and summarised as the typical within-case difference, never as a
+difference of two separate summaries (Part~\ref{part:stats}).
 
 \clearpage
 \tableofcontents
@@ -74,28 +75,30 @@ typical within-case difference, never as a difference of two separate summaries 
 \markboth{Road map}{}
 \addcontentsline{toc}{section}{Road map}
 
-The Parts follow the order in which the reconstruction is built, from the quantity being estimated to the
-evidence that supports it. Parts marked \textbf{(written)} are in this build.
+The Parts follow the order in which the reconstruction is built, from the place and its air, through the instruments and the
+methods, to the model and the evidence. Figure~\ref{fig:pipeline} in Part~\ref{part:data} shows the same order as a diagram.
 
 \begin{center}
 \small
 \begin{tabularx}{\linewidth}{>{\bfseries}l X l}
 \toprule
-Part & Content & Status \\
+Part & Content & Field \\
 \midrule
-1 & The question and the data: PM\textsubscript{2.5} as a quantity, the records, time zones and units & planned \\
-2 & Remote sensing: aerosol optical depth, satellite surfaces, reanalyses, rainfall products, viewing geometry & planned \\
-3 & Measurement and calibration: reference monitors, low-cost optical sensors, humidity correction & planned \\
-4 & \textbf{Statistics for environmental records} & \textbf{written} \\
-5 & Machine learning: gradient boosting, quantile loss, cross-validation designs, leakage & planned \\
-6 & \textbf{Uncertainty: intervals, coverage and conformal calibration} & \textbf{written} \\
-7 & Spatial statistics: interpolation, kriging, land-use regression, representativeness & planned \\
-8 & \textbf{The physical basis of the model} (the bridge to ENS\,4222) & \textbf{written} \\
-9 & The model: background, anchor, local pattern and the additive decomposition & planned \\
-10 & Validation design: independence, transfer, the information ladder, registration & planned \\
-11 & Data engineering and reproducibility: schemas, the claims register, provenance & planned \\
-12 & Health, standards and communication & planned \\
-13 & Toolkit: formula sheet, key numbers, retired numbers, viva question bank & planned \\
+1 & The question and the data: PM\textsubscript{2.5} as a quantity, the records and their roles, time and units & foundations \\
+2 & Geography and geospatial foundations: coordinates, rasters and vectors, terrain, the grid, exposure geography & geography, GIS \\
+3 & Meteorology of Kandy: seasons, the boundary layer, stability, valley winds, ventilation, humidity, rain & meteorology \\
+4 & Remote sensing and reanalysis: AOD, satellite surfaces, reanalyses, viewing geometry, Earth Engine & remote sensing \\
+5 & Measurement and calibration: reference methods, low-cost sensors, correction, QC, representativeness & measurement \\
+6 & Statistics for environmental records & statistics \\
+7 & Machine learning: boosting, quantile loss, the anchor, validation designs, leakage & machine learning \\
+8 & Uncertainty: intervals, coverage and conformal calibration & statistics \\
+9 & Spatial statistics and geospatial modelling: variograms, interpolation, LUR, the spatial evidence & geostatistics \\
+10 & The physical basis of the model: the bridge to ENS\,4222, with seven tests & atmospheric science \\
+11 & The model: the equation, the anchor, the background, the pattern, the rebuild chain & synthesis \\
+12 & Validation design: levels of evidence, the station, the ten cities, the ladder & evaluation \\
+13 & Data engineering and reproducibility & data science \\
+14 & Health, standards and communication & health, policy \\
+15 & Toolkit: formulas, key and retired numbers, where everything lives, glossary, viva bank & reference \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -103,12 +106,21 @@ Part & Content & Status \\
 \clearpage
 \pagenumbering{arabic}
 
-\setcounter{section}{3}
-\input{parts/p04_statistics}
-\setcounter{section}{5}
-\input{parts/p06_uncertainty}
-\setcounter{section}{7}
-\input{parts/p08_physical_basis}
+\input{parts/p01_question_data}
+\input{parts/p02_geography}
+\input{parts/p03_meteorology}
+\input{parts/p04_remote_sensing}
+\input{parts/p05_measurement}
+\input{parts/p06_statistics}
+\input{parts/p07_machine_learning}
+\input{parts/p08_uncertainty}
+\input{parts/p09_spatial}
+\input{parts/p10_physical_basis}
+\input{parts/p11_model}
+\input{parts/p12_validation}
+\input{parts/p13_engineering}
+\input{parts/p14_health}
+\input{parts/p15_toolkit}
 
 \clearpage
 \section*{References}

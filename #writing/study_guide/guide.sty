@@ -45,6 +45,11 @@
 \RequirePackage[hidelinks]{hyperref}
 \RequirePackage[style=authoryear,maxcitenames=2,uniquelist=false,backend=biber,doi=true,url=false,isbn=false]{biblatex}
 
+% ---------- line breaking: long file names and code paths --------------------------------
+\setlength{\emergencystretch}{2.5em}
+\DeclareRobustCommand{\_}{\ifmmode\text{\textunderscore}\else\textunderscore\allowbreak\fi}
+\pdfstringdefDisableCommands{\def\textsubscript#1{#1}\def\_{_}}
+
 % ---------- headings ---------------------------------------------------------------------
 \renewcommand{\thesection}{\arabic{section}}
 \titleformat{\section}[block]{\sffamily\bfseries\LARGE\color{gteal}}{Part~\thesection}{0.8em}{}[{\color{gteal!60}\titlerule[0.6pt]}]

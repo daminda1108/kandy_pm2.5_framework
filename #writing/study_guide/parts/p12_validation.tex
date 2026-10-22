@@ -1,0 +1,267 @@
+\guidepart{Validation design}\label{part:valid}
+
+\partsources{\texttt{\#writing/theses/a/validation\_design.md}; \texttt{src/modular/budgets.py}, \texttt{tiers.py};
+\texttt{kandy\_cea\_baseline\_tournament.py} (F.139); \texttt{ladder\_v2\_review.py}, \texttt{ladder\_v2\_review\_k.py} (F.124);
+the deployed-rung run (F.125); \texttt{docs/programme\_test\_register.md}; gotchas \#68, \#82, \#91, \#97, \#104;
+\textcite{Nosek2018}.}
+
+Validation asks a narrow question: what does each available record allow us to say about the field? This Part sets out the
+hierarchy of evidence, assigns every record and test to its place in it, and reports what each line of evidence found. The
+principle is the one stated in Part~\ref{part:data}: a record that helped build the field cannot be used to check it.
+
+\begin{sixsentences}
+Evidence comes in levels: an in-sample fit says only that a model was fitted; a held-out check on the same record says it
+generalises in time; a test in other places says the method transfers; a registered test says the analysis was not chosen after
+seeing the result. At Kandy only the regulatory station's record after June 2021 is both local and independent, and on it the
+field's level is within a few per cent, its day-to-day timing about as good as a scaled reanalysis, and its interval close to
+nominal except on episodes. Ten valley cities with dense networks test the construction with Kandy's information budget: seasonal
+cycles transfer almost perfectly, the daily cycle transfers where the cities resemble Kandy, the level to within a median
+\claim{scorecard.level_bias_median}\,\%, and the spatial ranking only weakly. Across a hundred cities, an information ladder
+measures what each kind of data is worth, and its main lesson is that a station is valuable when it is read on the day, not when it
+is merely used to recalibrate. Placed on that ladder, the deployed model does well where it reconstructs years it was trained
+around and is close to the generic model when it must forecast years it has not seen. Every comparison is paired, averaged over
+random designs, adjusted for multiple tests where needed, and listed in a generated register of predictions held and refuted.
+\end{sixsentences}
+
+% ==================================================================================================
+\subsection{The hierarchy of evidence}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l X l}
+\toprule
+Level & What it shows & Kandy example \\
+\midrule
+In-sample fit & the model was fitted & anchor against the FECT sensors \\
+Calibration & a parameter was set & $\beta$, daily cycle, interval width on CEA 2019--mid-2021 \\
+Held-out, same record & generalisation in time & CEA 2022--2023 \\
+Independent records & a check by another instrument & NBRO, Attanayake (level only) \\
+Transfer & the method works elsewhere & ten-city scorecard; the ladder \\
+Registered & the analysis was fixed in advance & OSF registrations of the ladder tests \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{keyidea}{a check measures only what it can see}
+A point record checks the level and timing at one point. A transfer test checks the procedure in other cities, not Kandy's error. A
+registered test guards the analysis against choices made after the fact, but not against comparing unlike things (Part~\ref{part:stats}).
+State, for each check, which question it answers.
+\end{keyidea}
+
+% ==================================================================================================
+\subsection{Line 1: the records at Kandy}
+
+\subsubsection{The regulatory station, held out}
+
+On the \claim{ceabase.days} held-out days (October 2022 to August 2023), the field's daily level is
+\claim{cea.del.held_out_2022_2023.bias_pct}\,\% from the station, its daily correlation \claim{ceabase.field.r} and its within-month
+correlation \claim{ceabase.field.anom_r}. Against baselines that used the same calibration window (F.139):
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l c c c}
+\toprule
+Arm & daily $r$ & within-month $r$ & RMSE \\
+\midrule
+delivered field & \claim{ceabase.field.r} & \claim{ceabase.field.anom_r} & \claim{ceabase.field.rmse} \\
+monthly climatology & \claim{ceabase.clim.r} & \claim{ceabase.clim.anom_r} & \claim{ceabase.clim.rmse} \\
+scaled GEOS-CF & \claim{ceabase.geoscf.r} & \claim{ceabase.geoscf.anom_r} & \claim{ceabase.geoscf.rmse} \\
+scaled CAMS & \claim{ceabase.cams.r} & \claim{ceabase.cams.anom_r} & \claim{ceabase.cams.rmse} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+By the rule written before scoring, the field's squared-error advantage had to exclude zero against both climatology and the best
+reanalysis arm to count as day-to-day skill. Against CAMS it was \claim{ceabase.vs_cams.mean} [\claim{ceabase.vs_cams.lo},
+\claim{ceabase.vs_cams.hi}]: the verdict is \emph{no day-to-day skill beyond the season}, and the field is described as tracking the
+station about as well as a scaled reanalysis. The interval and its conditional failures are in Part~\ref{part:uncert}.
+
+\subsubsection{The other records}
+
+NBRO's monitor (daily values digitised from a published figure) and the Attanayake low-cost site check the level only, each with its
+own caveats. The model reads \claim{nbro.diff_pct_2021}\,\% and \claim{nbro.diff_pct_2022}\,\% from NBRO's annual means and
+\claim{attan.diff_pct}\,\% from Attanayake's. Neither record documents its instrument fully, and neither is co-located with the
+station.
+
+% ==================================================================================================
+\subsection{Line 2: budget-matched transfer to ten valley cities}
+
+Ten valley and basin cities with dense networks were chosen for physical resemblance to Kandy. In each, the complete model was built
+with only what Kandy has---two anchor stations and the free inputs---and scored on the stations withheld. Four axes are scored
+separately and never combined:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l X}
+\toprule
+Axis & Result across the \claim{scorecard.cities} cities \\
+\midrule
+Seasonal cycle ($r$ of monthly means) & \claim{scorecard.seasonal_r_lo} to \claim{scorecard.seasonal_r_hi} \\
+Daily cycle ($r$ of hour-of-day means) & \claim{scorecard.diurnal_r_lo} to \claim{scorecard.diurnal_r_hi}; transfers in the deep tropics only \\
+Annual level & median bias \claim{scorecard.level_bias_median}\,\%, at most \claim{scorecard.level_bias_hi}\,\% \\
+Spatial rank (Spearman $\rho$) & median \claim{scorecard.spatial_rho_median} over \claim{scorecard.spatial_estimable} cities, at most \claim{scorecard.spatial_rho_hi} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{pitfall}{scoring a model that has seen thirty monitors}
+Scoring the model in a city with its full network measures a capability Kandy will never have. The reduction to Kandy's budget is what
+makes the test informative, and quoting full-network skill for Kandy is the commonest way this class of model is oversold.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Line 3: the information ladder}
+
+\subsubsection{Budgets}
+
+An \textbf{information budget} lists the data streams a method may use. The ladder orders budgets so that each admits everything the
+one below does, plus one stream:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l X}
+\toprule
+Rung & Admits \\
+\midrule
+Bud0 & sensorless: satellite level, reanalysis drivers, static geography \\
+Bud1 & plus two local stations (Kandy's budget) \\
+Bud2 & plus more stations (in the cross-city ladder, stations three to six) \\
+Bud3 & plus a regional network (the background estimated rather than imposed) \\
+Bud4 & plus a spatial network (a declared design assumption, tested and not supported) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{pitfall}{a rung that used less than it was allowed}
+Admissibility was first checked in one direction only: a tier could not use a stream its budget did not admit. Nothing stopped a tier
+quietly using \emph{less}. The scored sensorless rung used one of its three streams, which inflated every gain measured above it
+(gotcha \#82). The code now asserts coverage in both directions (\texttt{require} and \texttt{require\_covers}), and any deliberate
+omission is declared where it happens.
+\end{pitfall}
+
+\subsubsection{What a station is worth}
+
+The most important result of the ladder is shown in Figure~\ref{fig:stations}. Across \claim{panel.station_count} cities, $k$ stations
+read on the day being predicted cut daily error by \claim{v2.review.k.day1.median}\,\% ($k=1$), \claim{v2.review.k.day2.median}\,\%
+($k=2$) and \claim{v2.review.k.day5.median}\,\% ($k=5$). The same stations used only to recalibrate a sensorless model gain about
+\claim{v2.review.k.cal2.median}\,\% whatever $k$ is.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig12_1}
+\caption{Daily error reduction over the sensorless rung against the number of stations, read on the day (teal) or used only to
+recalibrate (amber); bands are 95\,\% two-level cluster bootstrap intervals.}\label{fig:stations}
+\end{figure}
+
+\begin{pitfall}{a registered ordering that was an artefact}
+The registered hypothesis "the regional background is worth more than the first two stations" passed every safeguard. It was still an
+artefact: in that comparison the background arm read its stations on the day while the stations arm used them only to recalibrate.
+Used the same way, the two were equal (F.124, gotcha \#104). Before registering a comparison, write down for every arm which data it
+sees and when.
+\end{pitfall}
+
+\subsubsection{The deployed model on the ladder}
+
+To validate the model actually deployed at Kandy, its anchor chain was added to the ladder as two rungs and scored on the same days,
+stations and random splits in \claim{v2.km.cities_scored} cities (Figure~\ref{fig:ladder}). With two stations used as at Kandy---for
+training, interval calibration and amplitude correction, never read on the day---the deployed chain reduced daily error by
+\claim{v2.km.reco.unio.gK2_rmse.median}\,\% [\claim{v2.km.reco.unio.gK2_rmse.lo}, \claim{v2.km.reco.unio.gK2_rmse.hi}] over the
+generic sensorless rung: \claim{v2.km.reco.unio.K2mBud0cal2_rmse.median} points more than the same two stations used only to recalibrate,
+and \claim{v2.km.reco.unio.L2samemK2_rmse.median} points short of reading them on the day. This is the reconstruction setting, in which
+the chain is trained around the years it reproduces; forecasting years it has not seen, its gain falls to
+\claim{v2.km.pros.unio.gK2_rmse.median}\,\% (F.125).
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig12_2}
+\caption{Daily error reduction over the generic sensorless rung for the sensorless chain, the same two stations used for
+recalibration, the deployed model and the two stations read on the day; 95\,\% intervals.}\label{fig:ladder}
+\end{figure}
+
+% ==================================================================================================
+\subsection{Line 4: physical consistency}
+
+The tests of Part~\ref{part:physics} form a fourth line: the background follows the regional oxidant, varies on the time scale of
+particle lifetimes and carries the rain washout; the box model's ventilation does not describe the valley floor; and the local excess
+holds several times the inventory's primary mass. They check the structure of the model against physics rather than against a monitor.
+
+% ==================================================================================================
+\subsection{How the analyses were protected}
+
+\begin{enumerate}
+\item \textbf{Pre-specification.} Registered tests were lodged on the Open Science Framework before scoring; every exploratory test at
+Kandy since F.139 has a specification committed before the script ran.
+\item \textbf{Pairing.} Every comparison is a median of within-unit differences (Part~\ref{part:stats}).
+\item \textbf{Averaging over random designs.} Per-city effects are averaged over 20 or more random splits and seeds before cities are
+bootstrapped (gotcha \#97).
+\item \textbf{Cluster bootstraps.} Cities in one country share weather and monitoring practice, so the bootstrap resamples clusters of
+cities.
+\item \textbf{Multiple testing.} Families of per-city tests are adjusted (Holm).
+\end{enumerate}
+
+\subsubsection{The test register}
+
+The project's register is generated from the registrations, never typed by hand. It currently lists \claim{guide.reg.registrations}
+registrations with \claim{guide.reg.predictions} predictions: \claim{guide.reg.held} held, \claim{guide.reg.refuted} refuted,
+\claim{guide.reg.not_tested} not tested and \claim{guide.reg.two_sided} two-sided or descriptive. Every other ledger entry is
+exploratory and is reported as description, not confirmation.
+
+% ==================================================================================================
+\subsection{What transfers to Kandy}
+
+\begin{itemize}
+\item The panels are cities that publish enough monitoring to be scored, which selects for income and institutional capacity; the
+places most like Kandy are the least able to appear.
+\item Only the ten-city panel was chosen for physical similarity, and it contains no coastal city. Few confirmation cities are tropical.
+\item What transfers is a \emph{procedure} shown to work in cities of Kandy's physical kind, and \emph{orderings} of data sources
+confirmed across many cities---not a number for Kandy's own error.
+\end{itemize}
+
+\begin{viva}{"how do you know your map is right?"}
+I do not know that the spatial pattern is right, and the thesis does not claim it: it is a labelled prior. What I can show: the basin
+mean is within a few per cent of an independent regulatory record on held-out days; its timing is as good as a scaled reanalysis; the
+construction recovers seasonal cycles and levels in ten analogue cities with Kandy's budget; and on a hundred-city ladder the deployed
+chain is worth about a third less error than the generic model when reconstructing. What would show the map is right is a network
+across the basin, and the continuation programme designs one.
+\end{viva}
+
+% ==================================================================================================
+\subsection{Check yourself}
+\begin{enumerate}
+\item Order the levels of evidence and give a Kandy example of each.
+\item What was the pre-written rule for day-to-day skill at the station, and what was the verdict?
+\item Why is the ten-city test budget-matched, and which axes transfer?
+\item Define an information budget and the five rungs.
+\item What is the difference between reading a station on the day and using it to recalibrate, and how large is it?
+\item Why was the registered ordering an artefact?
+\item What does the deployed rung show, and why does it differ between reconstruction and forecasting?
+\end{enumerate}
+
+\subsection{Practice problems}
+
+\begin{problem}{12.1 (roles)}
+Classify each as in-sample, calibration, held-out or independent: (a) FECT agreement in 2020; (b) CEA agreement in 2020; (c) CEA
+agreement in 2023; (d) NBRO's 2021 annual mean.
+\end{problem}
+
+\begin{problem}{12.2 (decision rule)}
+A baseline's paired squared-error advantage over the field is $-5$ [$-12$, $+2$] and climatology's is $-30$ [$-60$, $-4$] (negative
+means the field is better). Apply the rule of F.139.
+\end{problem}
+
+\begin{problem}{12.3 (budgets)}
+A proposed rung adds "the city's own daily PM\textsubscript{2.5} from last year" to Bud0. Is it a valid sensorless rung? Which rung
+does it belong to?
+\end{problem}
+
+\begin{problem}{12.4 (like for like)}
+Arm A uses two stations to recalibrate; arm B reads two stations on the day and also uses a regional background. Why can B minus A not
+measure the value of the background?
+\end{problem}
+
+\subsection{Solutions}
+
+\textbf{12.1.} (a) In-sample; (b) calibration; (c) held-out; (d) independent.
+
+\textbf{12.2.} Against climatology the field's advantage excludes zero; against the baseline it does not. By the rule, the field beats
+climatology but not the best reanalysis arm: "comparable to a scaled reanalysis".
+
+\textbf{12.3.} No: last year's observations are local measurements, so the rung is no longer sensorless. It belongs with the station
+rungs, as a form of calibration.
+
+\textbf{12.4.} B and A differ in two factors---how the stations are used and whether the background is added---so their difference mixes
+the two. Compare B with an arm that reads the same two stations on the day without the background.

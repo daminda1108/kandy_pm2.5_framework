@@ -1,0 +1,236 @@
+\guidepart{Spatial statistics and geospatial modelling}\label{part:spatial}
+
+\partsources{\texttt{spatial\_curve\_analysis.py}, \texttt{spatial\_tournament.py} (F.105), \texttt{build\_lur\_predictors.py},
+\texttt{lur\_fit.py}, \texttt{build\_static\_geo\_grid.py}; \texttt{decomp/terrain\_transport.py},
+\texttt{r2b\_dispersion\_benchmark.py} (F.128); \texttt{kandy\_cea\_uniform\_field.py} (F.140); F.61, F.106, F.119--F.124;
+gotchas \#9, \#95, \#99; \textcite{Wilks2011}.}
+
+A map needs two things: a value at the places that were measured, and a rule for the places that were not. Spatial
+statistics supplies the rules---interpolation from nearby measurements, regression on land use, models that combine
+both---and the means of judging them. This Part builds those methods, reports what they achieved in the project's
+cross-city tests, and explains why, at Kandy, the spatial pattern is a stated assumption rather than a measured result.
+
+\begin{sixsentences}
+Nearby places are more alike than distant ones, and the semivariogram measures how quickly that likeness decays with
+distance. Interpolation fills unmeasured places from measured ones: inverse-distance weighting by a simple rule, kriging by
+weights derived from the variogram, and geographically weighted regression by fitting a separate regression around each
+point. Land-use regression instead predicts concentration from what surrounds a place---roads, buildings, vegetation,
+population---so it can be applied where there are no monitors. Across \claim{tour.cities} cities scored by leaving each city
+out, no method ranked held-out stations reliably better than population density alone (median $\rho$ about 0.3), and with
+3--8 stations no method ranked neighbourhoods usefully. Kandy has one regulatory station, so its within-city pattern cannot be
+estimated from data: the delivered pattern is built from an emission proxy and a terrain confinement rule, both stated
+priors, and the one station shows it adds nothing detectable. Spatial skill at this scale is limited by information, not
+by the method, and six independent tests in the project point the same way.
+\end{sixsentences}
+
+% ==================================================================================================
+\subsection{Spatial autocorrelation and the variogram}
+
+"Everything is related to everything else, but near things are more related than distant things" (Tobler's first law of
+geography). For a variable $Z$ measured at locations $\mathbf s$, the \textbf{semivariogram}
+\[
+\gamma(h)=\tfrac12\,\mathbb E\big[(Z(\mathbf s)-Z(\mathbf s+\mathbf h))^2\big],\qquad h=|\mathbf h| ,
+\]
+is half the mean squared difference between values a distance $h$ apart. It is small for close pairs and levels off at the
+\textbf{sill} (the total variance) beyond the \textbf{range}; a non-zero value at $h\to0$, the \textbf{nugget}, is measurement
+noise plus variation at scales finer than the closest pair (Figure~\ref{fig:variogram}a). A common model is the exponential,
+$\gamma(h)=c_0+c_1\big(1-e^{-h/a}\big)$.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig09_1}
+\caption{(a) Empirical and fitted semivariogram; (b) inverse-distance weighting and ordinary kriging from nine stations,
+against the true field (synthetic illustration).}\label{fig:variogram}
+\end{figure}
+
+\begin{worked}{reading a variogram}
+An exponential model with nugget 1, partial sill 15 and range parameter $a=2$\,km.
+
+\step{1. At 1\,km.} $\gamma=1+15(1-e^{-0.5})=1+15\times0.39=6.9$.
+
+\step{2. At 6\,km.} $\gamma=1+15(1-e^{-3})=15.3$, 95\,\% of the sill of 16.
+
+\step{3. Reading.} Stations 6\,km apart are almost uncorrelated: one tells you little about the other. Kandy's domain is
+15\,km across.
+\end{worked}
+
+% ==================================================================================================
+\subsection{Interpolation}
+
+\subsubsection{Inverse-distance weighting}
+
+The estimate at $\mathbf s_0$ is a weighted mean of the stations, with weights falling as a power of distance:
+\[
+\hat Z(\mathbf s_0)=\frac{\sum_i w_i Z_i}{\sum_i w_i},\qquad w_i=d_i^{-p},\ p=2 .
+\]
+Simple and assumption-free; it never predicts outside the range of the stations, and it makes "bull's-eyes" around them.
+
+\begin{worked}{IDW from three stations}
+Stations at distances 1, 2 and 4\,km read 30, 20 and 10\,µg\,m$^{-3}$.
+
+\step{1. Weights.} $1/1^2=1$, $1/2^2=0.25$, $1/4^2=0.0625$; sum 1.3125.
+
+\step{2. Estimate.} $(30+5+0.625)/1.3125=27.1$\,µg\,m$^{-3}$, dominated by the nearest station.
+\end{worked}
+
+\subsubsection{Kriging}
+
+Ordinary kriging also forms a weighted mean, but chooses the weights to minimise the expected squared error given the
+variogram, subject to the weights summing to 1. The weights solve a linear system built from the variogram between all pairs
+of stations and between each station and the target. Kriging accounts for clustering (two stations close together share
+weight) and provides an error variance. \textbf{Regression kriging} first regresses on covariates and then kriges the
+residuals.
+
+\subsubsection{Geographically weighted regression}
+
+GWR fits a separate regression at every location, weighting nearby observations by a kernel (the project uses an adaptive
+bisquare kernel whose bandwidth is the number of neighbours, chosen by cross-validation). It lets relationships vary in space,
+at the cost of needing many stations; the project applies it only with at least 25.
+
+\begin{pitfall}{a library that parallelises inside your workers}
+The GWR library starts its own pool of processes by default. Run inside the project's own parallel workers on Kaggle, that pool
+crashed and left runs hanging for eleven hours. Setting the library to one process gave bit-identical results (gotcha \#95).
+Before parallelising, check every estimator for its own parallelism and pin it.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Land-use regression}
+
+Land-use regression (LUR) predicts concentration at a location from its surroundings: the length of each road class within
+buffers of 50 to 1000\,m, the distance to the nearest major road, built volume, population, vegetation, water and night lights
+within 100 to 2400\,m. The project assembled \claim{lur.predictors} such predictors for \claim{lur.total_stations} stations in
+\claim{lur.cities} cities. Because LUR needs no monitors at the prediction site, it is the natural way to map a city that has
+few---provided its relationships transfer.
+
+\begin{pitfall}{features that describe the monitors, not the city}
+A city-level feature averaged over its monitoring sites describes where monitors are placed---near roads and buildings---and a
+third of those sites were the ones used for scoring. Such a feature is not available for a city without monitors and leaks
+information about the scored sites. City features are now sampled at random points in the GHSL urban centre (gotcha \#99).
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Scoring a spatial prediction}
+
+Spatial skill is scored on stations the method did not use, by the rank correlation (Spearman's $\rho$) between predicted and
+observed station means, because the question is whether the map ranks clean and polluted places correctly. Two designs:
+\begin{itemize}
+\item \textbf{Leave one station out} within a city: how well a city's own network interpolates itself.
+\item \textbf{Leave one city out}: how well a method transfers to a city it has never seen, which is Kandy's situation.
+\end{itemize}
+
+\begin{pitfall}{a normalisation that saw the answer}
+Kriging once scored $\rho=-0.833$ in a leave-one-station-out test. Each city's values had been standardised using all its
+stations, including the one held out, so the training mean moved exactly opposite to the held-out value and the correlation
+was forced towards $-1$. Fitting the normalisation on the training stations only removed it (F.105). Every preprocessing step
+is part of the model and must be fitted without the held-out data.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{What the cross-city tests found}
+
+\subsubsection{The tournament}
+
+Seven families of method were scored by leaving each of \claim{tour.cities} cities out (\claim{tour.stations} stations), against
+a benchmark that ranks stations by population density alone (Figure~\ref{fig:tournament}). The benchmark's median $\rho$ was
+\claim{tour.benchmark}; the best family, a Gaussian process on covariates, matched it (\claim{tour.gp.rho}; paired advantage
+\claim{tour.gp.paired} [\claim{tour.gp.lo}, \claim{tour.gp.hi}]), and none beat it detectably. Within-city interpolators scored
+lower still: inverse-distance weighting \claim{tour.oracle_idw}, kriging \claim{tour.oracle_krige}.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig09_2}
+\caption{Median held-out rank correlation by method family, leaving each city out.}\label{fig:tournament}
+\end{figure}
+
+\subsubsection{How many stations does a map need?}
+
+The spatial learning curve asked, city by city, at how many stations kriging overtakes a free 1\,km satellite or built-up raster.
+After a Holm adjustment only \claim{v2.curve.full.holm_crossing} of \claim{panel.spatial_curve} cities crossed (F.124), and the
+detection limit for a per-city difference was \claim{v2.curve.full.mde_empirical} in $\rho$. A 1\,km satellite PM\textsubscript{2.5}
+product ranked neighbourhoods at a median $\rho$ of \claim{v2.curve.full.ghap.median}. Neither free products nor 3--8 stations rank
+neighbourhoods usefully.
+
+\begin{keyidea}{six lines of evidence for an information limit}
+The project tested the spatial question six independent ways, and each found the same ceiling:
+\begin{enumerate}
+\item the within-city signal is small (about $\pm10$\,\% at Kandy in the satellite surface);
+\item emission proxies do not rank measured concentrations reliably;
+\item a learned spatial pattern failed its registered test ($\rho\approx0.14$);
+\item a dynamic-transport signal was not learnable, because monitors sit on valley floors and do not sample the vertical gradient;
+\item satellite-imagery embeddings added nothing (F.111);
+\item a full land-use predictor set barely moved pooled rank skill (F.61).
+\end{enumerate}
+The limit is information---there is no spatial ground truth at Kandy---not the choice of method.
+\end{keyidea}
+
+% ==================================================================================================
+\subsection{Geospatial modelling at Kandy}
+
+\subsubsection{The assumed pattern}
+
+With one station, Kandy's pattern is constructed, not estimated: $P=S_{\text{emit}}M$, the satellite emission proxy times the
+terrain confinement factor (Part~\ref{part:geo}), normalised to mean 1 each hour. It is a hypothesis with two parts, each a
+prior: that local pollution follows the satellite's fine structure, and that low cells are more polluted when the mixing layer
+is shallow. Tested at the one station it can be tested at, the pattern lifts the station's cell \claim{ceauni.lift_pct}\,\% above
+the basin mean and improves nothing detectable (paired advantage \claim{ceauni.held.adv.mean}; F.140).
+
+\subsubsection{Physical transport, removed}
+
+Earlier versions added a transport factor from a terrain-aware advection--dispersion solver driven by the WindNinja winds
+(Part~\ref{part:met}), calibrated in ten monitored valleys. Scored there, it lowered rank agreement: the undispersed pattern
+scored a median $\rho$ of \claim{r2b.rho_S}, the dispersed one \claim{r2b.rho_C} (F.128). It was removed from the delivered field
+and kept as a scenario.
+
+\subsubsection{Scale and support}
+
+Every spatial statement is tied to a scale. The 1\,km cell averages away structure that is real at 100\,m---the roadside
+gradients of Part~\ref{part:meas}---and the answer to "is the core more polluted than the edge?" can change with the size and
+placement of the cells (the \emph{modifiable areal unit problem}). The project makes no claim about structure below its cells.
+
+\begin{viva}{"so is your map wrong?"}
+Say what the map is and is not. Its basin-mean time series is checked against the regulatory station. Its spatial pattern is an
+explicit prior, labelled as such, built from a satellite surface and terrain, and the one station that can test it finds it
+neither helps nor hurts. Six cross-city tests show that no available method or product would do better with the information Kandy
+has. The measurement that would test the map is a sensor network across the basin, which the continuation programme designs.
+\end{viva}
+
+% ==================================================================================================
+\subsection{Check yourself}
+\begin{enumerate}
+\item Define the semivariogram and its nugget, sill and range.
+\item Compare IDW and ordinary kriging. Which accounts for clustered stations?
+\item What is GWR, and why does it need many stations?
+\item What is land-use regression, and what makes a land-use predictor admissible?
+\item Why is Spearman's $\rho$ used to score maps?
+\item Summarise the tournament result and the station-count result.
+\item What is the delivered spatial pattern, and what is the evidence on it?
+\end{enumerate}
+
+\subsection{Practice problems}
+
+\begin{problem}{9.1 (variogram)}
+For an exponential variogram with nugget 2, partial sill 10 and $a=1.5$\,km, find $\gamma$ at 0.5, 1.5 and 4.5\,km.
+\end{problem}
+
+\begin{problem}{9.2 (IDW)}
+Stations at 0.5, 1.0 and 3.0\,km read 12, 18 and 30. Estimate the target with $p=2$ and with $p=1$.
+\end{problem}
+
+\begin{problem}{9.3 (semivariance by hand)}
+Three stations on a line at 0, 1 and 2\,km read 10, 14 and 22. Compute the empirical semivariance at lags 1 and 2\,km.
+\end{problem}
+
+\begin{problem}{9.4 (rank correlation)}
+Observed station means $(12,18,15,25)$, predicted $(14,16,17,22)$. Compute Spearman's $\rho$.
+\end{problem}
+
+\subsection{Solutions}
+
+\textbf{9.1.} $2+10(1-e^{-1/3})=4.8$; $2+10(1-e^{-1})=8.3$; $2+10(1-e^{-3})=11.5$.
+
+\textbf{9.2.} $p=2$: weights 4, 1, 0.111; $(48+18+3.33)/5.111=13.6$. $p=1$: weights 2, 1, 0.333;
+$(24+18+10)/3.333=15.6$.
+
+\textbf{9.3.} Lag 1: pairs $(10,14)$ and $(14,22)$: $\gamma=\tfrac12\cdot\tfrac{16+64}{2}=20$. Lag 2: pair $(10,22)$:
+$\gamma=\tfrac12\times144=72$.
+
+\textbf{9.4.} Ranks observed $(1,3,2,4)$, predicted $(1,2,3,4)$; $d=(0,1,-1,0)$, $\sum d^2=2$;
+$\rho=1-6\times2/(4\times15)=0.80$.

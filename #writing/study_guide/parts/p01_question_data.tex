@@ -1,0 +1,245 @@
+\guidepart{The question and the data}\label{part:data}
+
+\partsources{\texttt{CONTEXT.md}; \texttt{config.py}; \texttt{pull\_cea\_kandy\_aqms.py}; \texttt{calibrate\_fect.py};
+\texttt{build\_dataset\_v3\_hourly.py}; gotchas \#8, \#49, \#51, \#52, \#106; \textcite{DCS2012Census},
+\textcite{WorldBank2020KMTT}.}
+
+Every later Part answers some part of one question. This Part states the question, defines the quantity being
+estimated, lists every record the project has for Kandy and what each one is allowed to do, and sets out the
+conventions---units, time zones, averaging windows---without which none of the numbers can be read.
+
+\begin{sixsentences}
+The project reconstructs PM\textsubscript{2.5}, the mass concentration of particles smaller than 2.5\,µm, for every
+square kilometre of the Kandy basin and every hour from 2019 to 2023. Kandy has no spatially resolved monitoring:
+two low-cost sensors, one regulatory station that has existed since 2019, and a few published records. The
+reconstruction therefore combines free global products (a satellite surface, reanalyses, satellite swaths, terrain)
+with the few local records, and every local record is assigned exactly one role: to train, to calibrate, or to
+check. A record used to build the field cannot also check it, so the only independent test at Kandy is the
+regulatory station's record after June 2021. Concentrations are in µg\,m$^{-3}$, always paired with an averaging
+window, and every timestamp is converted to Sri Lanka time (UTC\,+5:30) before any daily or diurnal summary.
+Figure~\ref{fig:pipeline} is the map of the whole guide: inputs, three components, one field, four lines of evidence.
+\end{sixsentences}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.94\linewidth]{fig01_1}
+\caption{The reconstruction on one page. The bands give the Parts of this guide that treat each layer.}\label{fig:pipeline}
+\end{figure}
+
+% ==================================================================================================
+\subsection{The question}
+
+\begin{keyidea}{the research question}
+What was the PM\textsubscript{2.5} concentration in each 1\,km cell of the Kandy basin in each hour of 2019--2023,
+how certain is that estimate, and what evidence supports it---given that the city has almost no measurements of
+its own?
+\end{keyidea}
+
+The question has three parts, and each is answered by different Parts of this guide:
+
+\begin{enumerate}
+\item \textbf{The estimate} (Parts~\ref{part:ml}, \ref{part:physics} and~\ref{part:model}): a central value for every
+cell and hour.
+\item \textbf{Its uncertainty} (Part~\ref{part:uncert}): a 90\,\% interval, checked against observations.
+\item \textbf{Its evidence} (Parts~\ref{part:stats}, \ref{part:spatial}, \ref{part:physics} and~\ref{part:valid}): what
+each available record can and cannot confirm.
+\end{enumerate}
+
+\subsubsection{Why Kandy}
+
+Kandy is a city of \num{98828} residents within its municipal boundary \parencite{DCS2012Census}, into which nearly
+\num{389000} commuters travel on a working day \parencite{WorldBank2020KMTT}. It sits in a basin about
+\claim{guide.geo.relief}\,m deep (Part~\ref{part:geo}), and basins trap pollution under the shallow layers of calm
+nights (Part~\ref{part:met}). It is also a city with very little monitoring: at the start of the project the only
+continuous records were two low-cost sensors on a university campus and a regulatory station whose record had never
+been analysed.
+
+% ==================================================================================================
+\subsection{The quantity: PM\textsubscript{2.5}}
+
+\textbf{PM\textsubscript{2.5}} is the mass of particles with an aerodynamic diameter of 2.5\,µm or less, per cubic
+metre of air. The \emph{aerodynamic} diameter is the diameter of a unit-density sphere that settles at the same speed,
+so it is defined by how a particle behaves in air, not by its shape (ENS\,4222 Part~5).
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l X}
+\toprule
+Property & Value or convention in this project \\
+\midrule
+Unit & µg\,m$^{-3}$ (micrograms per cubic metre) \\
+Native resolution & 1\,km cells, hourly \\
+Domain & 15\,km $\times$ 15\,km centred on the city, \claim{guide.geo.ncell} cells (Part~\ref{part:geo}) \\
+Period & 2019--2023 (the extension to 2024--2026 exists but is not supported by the evidence) \\
+Reported values & central value (the median, $q_{0.5}$) and a 90\,\% interval ($q_{0.05}$ to $q_{0.95}$) \\
+Time reference & Sri Lanka Standard Time, UTC\,+5:30, no daylight saving \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{keyidea}{a concentration needs an averaging window}
+"Kandy's PM\textsubscript{2.5} is 17" means nothing until the window is named: an hour, a day, a year. Health
+guidelines are written for 24-hour and annual means (Part~\ref{part:health}), the model is hourly, and the regulatory
+station's served daily file is a daily mean. Every comparison in this guide states its window.
+\end{keyidea}
+
+% ==================================================================================================
+\subsection{The records at Kandy, and the one role each may play}
+
+Figure~\ref{fig:timeline} shows when each record exists. The table below gives its role. The rule that governs it is
+the most important rule in the project:
+
+\begin{keyidea}{a record that built the field cannot check it}
+If a record was used to train, calibrate or tune the model, the model's agreement with that record measures how well
+the model was fitted to it---not how good the model is (gotcha \#68). Each record is therefore assigned one role, in
+advance, and only records with the role "check" are evidence.
+\end{keyidea}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig01_2}
+\caption{When each Kandy record exists, computed from the stored records (FECT and CEA) or the published spans.
+Shading: the CEA fitting window (red) and the held-out window (green).}\label{fig:timeline}
+\end{figure}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{>{\raggedright}p{3.2cm} X >{\raggedright\arraybackslash}p{2.6cm}}
+\toprule
+Record & What it is & Role \\
+\midrule
+FECT Akurana (12451) & PurpleAir low-cost sensor, about 460\,m, north of the city, outside the domain & \textbf{train} the temporal anchor \\
+FECT Hantana (33495) & PurpleAir low-cost sensor, about 738\,m, on the southern slope & \textbf{train} \\
+CEA AAQMS, Jan 2019 -- Jun 2021 & regulatory station, city centre, \claim{cea.del.calibration_2019_2021H1.n} days & \textbf{calibrate} level, daily cycle, interval width \\
+CEA AAQMS, Oct 2022 -- Aug 2023 & same station, after a 16-month gap, \claim{ceabase.days} days & \textbf{check} (the only independent test at Kandy) \\
+NBRO monitor, 2021--22 & daily values digitised from a published figure & \textbf{check}, level only \\
+Attanayake low-cost site & published annual mean with its own calibration & \textbf{check}, level only \\
+KOALA / Senarathna, 2019 & valley-floor annual mean, about 24.5\,µg\,m$^{-3}$ & consistency anchor, never a check \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{pitfall}{"highland" sensors that were not}
+Early project documents placed the two FECT sensors at 1538 and 1698\,m and called them highland sites. Checked
+against the digital elevation model, Akurana is at about 460\,m and Hantana at about 738\,m: valley and suburban
+sites. The correct coordinates are now written at the point where the dataset is built (gotcha \#49). Always check a
+site's coordinates and elevation against a map before interpreting it.
+\end{pitfall}
+
+\begin{pitfall}{a floor point is not an area mean}
+The KOALA record is an annual mean at a single valley-floor point (about 24.5\,µg\,m$^{-3}$ in 2019). Forcing the
+basin \emph{mean} to that value doubled the floor's enhancement and roughly doubled the ridge concentrations
+(gotcha \#51). A point on the polluted floor is above the area mean, and the ridge below it. The level is anchored to
+an area product and then to the regulatory station (Part~\ref{part:model}).
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Time: one convention, enforced}
+
+Sri Lanka keeps UTC\,+5:30 all year. Global products (reanalyses, satellites) are stamped in UTC; local records may
+be either. A daily mean computed on UTC days runs from 05:30 to 05:30 local time and mixes two nights; a diurnal
+cycle read in the wrong zone is shifted by five and a half hours.
+
+\begin{worked}{the same instant in two clocks}
+\step{1. A UTC stamp.} 2019-01-03 10:30 UTC.
+
+\step{2. Local time.} $10{:}30+5{:}30=16{:}00$ SLST on the same day.
+
+\step{3. A UTC hour on a model grid.} Field hours are stamped on the UTC hour, so in local time they fall at
+\emph{half past}: 00:00 UTC is 05:30 local. Before matching a field hour to a station hour stamped on the local hour,
+floor one of them to the hour.
+\end{worked}
+
+\begin{pitfall}{a station whose clock was in UTC}
+Read as local time, the regulatory station's PM\textsubscript{2.5} cycle was anti-correlated with the model's
+($r=-0.66$) and peaked at "01". Ozone, which must peak in the early afternoon, peaked at "04--08". The manually
+uploaded archives were in UTC; adding 5\,h\,30\,min fixed both. The live feed from September 2025 is stamped in
+\emph{local} time, so the two parts of one record use different conventions (gotcha \#106). The pull script now writes
+a \texttt{t\_local} column and every analysis uses it. Rule: check one species with a known daily phase before
+reading any new diurnal cycle (Part~\ref{part:physics}).
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Units and conversions}
+
+Particles are reported as mass concentrations. Gases are often reported as mixing ratios (ppb, ppm). At 25\,°C and
+1\,atm the molar volume is 24.45\,L, and
+\[
+C\,[\mu\mathrm g\,\mathrm m^{-3}]=\mathrm{ppb}\times\frac{M\,[\mathrm g\,\mathrm{mol}^{-1}]}{24.45}.
+\]
+
+\begin{worked}{the Sri Lankan NO$_2$ standard in two units}
+The 2008 gazette gives the 24-hour NO$_2$ limit as 100\,µg\,m$^{-3}$ or 0.05\,ppm \parencite{SriLankaGazette2008}.
+
+\step{1. Convert.} $50\,\mathrm{ppb}\times46.01/24.45=94$\,µg\,m$^{-3}$.
+
+\step{2. Compare.} Close to 100: the gazette rounds, and the conversion assumes 25\,°C and sea-level pressure.
+
+\step{3. At Kandy.} At about 500\,m the pressure is about 6\,\% lower, so one ppb carries about 6\,\% less mass. A
+conversion should state the temperature and pressure it assumes.
+\end{worked}
+
+% ==================================================================================================
+\subsection{What counts as an input, and what is forbidden}
+
+An input is admissible only if it would exist for a city with \emph{no} local measurements. That rules out using the
+target's own observations, or anything derived from them, as a predictor (gotcha \#73), and it is why the temporal
+anchor is built without lagged observations (Part~\ref{part:ml}). The free inputs, each treated in its own Part, are:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l X l}
+\toprule
+Input & Role & Part \\
+\midrule
+van Donkelaar satellite surface & annual level; shape of the emission proxy & \ref{part:rs} \\
+GEOS-CF, CAMS reanalyses & composition prior and drivers; background shape & \ref{part:rs} \\
+ERA5, ERA5-Land & mixing height, wind, temperature, humidity, radiation & \ref{part:met} \\
+MAIAC AOD, TROPOMI NO$_2$ & satellite swaths as drivers & \ref{part:rs} \\
+SRTM terrain, OSM, the grid & confinement, geography, exposure weights & \ref{part:geo} \\
+GPM IMERG & rainfall (physics checks and public payload, not a model driver) & \ref{part:met} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ==================================================================================================
+\subsection{Check yourself}
+\begin{enumerate}
+\item State the research question in one sentence and name its three parts.
+\item Define PM\textsubscript{2.5}. What is an aerodynamic diameter?
+\item Which Kandy record is the only independent check, and why are the others not?
+\item Why is a valley-floor annual mean not a valid target for the basin mean?
+\item Convert 2023-03-01 22:00 UTC to Sri Lanka time. What date is it locally?
+\item What makes an input admissible?
+\end{enumerate}
+
+\subsection{Practice problems}
+
+\begin{problem}{1.1 (roles)}
+A colleague proposes validating the model against the FECT sensors over 2022. Explain why this is not a validation,
+and name what it does measure.
+\end{problem}
+
+\begin{problem}{1.2 (time zones)}
+A UTC daily mean is computed from 00:00 to 24:00 UTC. Which local hours does it cover? Why does this matter for a
+pollutant whose cycle peaks at 07:00 local?
+\end{problem}
+
+\begin{problem}{1.3 (units)}
+Convert the Sri Lankan 1-hour ozone limit of 0.10\,ppm to µg\,m$^{-3}$ at 25\,°C ($M=48.00$).
+\end{problem}
+
+\begin{problem}{1.4 (floor and area)}
+A basin has a floor occupying 30\,\% of its area at 24\,µg\,m$^{-3}$ and slopes occupying 70\,\% at 14. What is the
+area mean? By what factor would forcing the area mean to the floor value overstate the slopes?
+\end{problem}
+
+\subsection{Solutions}
+
+\textbf{1.1.} The FECT sensors train the anchor and set its seasonal and daily amplitude; agreement with them measures
+the fit to its own training target. It is an in-sample fit, useful as a sanity check of the fitting, not evidence of
+skill.
+
+\textbf{1.2.} 05:30 local to 05:30 the next day. Each such "day" contains two partial nights and splits the evening
+of one local day from its morning; daily means and day-to-day correlations are shifted, and the 07:00 peak falls in
+the first hours of the UTC day's local span.
+
+\textbf{1.3.} $100\,\mathrm{ppb}\times48.00/24.45=196$\,µg\,m$^{-3}$; the gazette prints 200.
+
+\textbf{1.4.} $0.3\times24+0.7\times14=17$\,µg\,m$^{-3}$. Forcing the mean to 24 scales the field by $24/17=1.41$, so
+the slopes would read $14\times1.41=19.8$ instead of 14, 41\,\% too high.

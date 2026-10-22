@@ -1,0 +1,293 @@
+\guidepart{Remote sensing and reanalysis}\label{part:rs}
+
+\partsources{\texttt{features/vandonkelaar.py}, \texttt{kandy\_cea\_level\_calibration.py} (F.132);
+\texttt{download\_geos\_cf\_kandy.py}, \texttt{ingest\_cams\_hourly\_v3.py}, \texttt{gee\_export\_tier\_c.py},
+\texttt{gee\_export\_v3\_kandy.py}, \texttt{gee\_export\_ghap\_kandy.py}; gotchas \#3, \#4, \#5, \#30, \#44, \#50, \#64, \#66,
+\#110; \textcite{vanDonkelaar2021}, \textcite{Hersbach2020}.}
+
+Kandy has one regulatory station, but satellites pass over it every day and global models compute its atmosphere every
+hour. This Part explains what those products measure, how a satellite's view of the whole air column is turned into a
+surface concentration, what a reanalysis is, which products the project uses and for what, and the practical traps of
+working with them.
+
+\begin{sixsentences}
+A passive satellite measures sunlight scattered back to space, from which a retrieval infers aerosol optical depth
+(AOD), the column-integrated light extinction by particles; it sees the ground only where there are no clouds, which at
+Kandy is a minority of days. Turning AOD into surface PM\textsubscript{2.5} needs a model of how particles are distributed
+in the vertical and how much water they hold; the van Donkelaar product does this with a chemical transport model and
+ground monitors, giving annual 1\,km surfaces that the project uses for the level and the spatial proxy. A reanalysis
+combines a forecast model with all available observations to give a complete, gridded history of the atmosphere; the
+project uses GEOS-CF and CAMS for composition and ERA5 and ERA5-Land for meteorology. Reanalysis composition captures the
+timing of regional pollution but not its level, so only its changes, not its values, enter the temporal anchor, and the
+satellite level is scaled to the regulatory station by a single fitted factor $\beta=\claim{ceabeta.beta}$. Geostationary
+sensors see a place many times a day, but only if it lies within their slant view; Kandy is too far from the GEMS
+satellite's sub-point to be usable. Most products come through Google Earth Engine, whose behaviour around dates, memory,
+scaling factors and exports is a frequent source of silent errors.
+\end{sixsentences}
+
+% ==================================================================================================
+\subsection{What a satellite measures}
+
+Satellites do not measure concentration. A \textbf{passive} radiometer measures the radiance reaching it in a set of
+wavelength bands; a \textbf{retrieval} algorithm then infers the atmospheric or surface property that would produce that
+radiance. Every retrieved quantity is therefore a model output with its own assumptions.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l X}
+\toprule
+Orbit & What it means for Kandy \\
+\midrule
+Polar, sun-synchronous & passes at fixed local times (MODIS Terra about 10:30, Aqua about 13:30, TROPOMI about 13:30); one or two views a day \\
+Geostationary & stays over one longitude and views its disc every hour or more often, but at a slant that grows with distance \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Resolution comes in four kinds, and improving one usually costs another: spatial (pixel size), temporal (revisit),
+spectral (number of bands) and radiometric (precision).
+
+% ==================================================================================================
+\subsection{Aerosol optical depth}
+
+Light crossing a layer of particles is attenuated by scattering and absorption (Beer--Lambert, ENS\,4222 Part~9). The
+\textbf{aerosol optical depth} is the extinction coefficient integrated over the whole column,
+\[
+\tau=\int_0^\infty \sigma_{\text{ext}}(z)\,dz ,\qquad \frac{I}{I_0}=e^{-\tau}\ \text{(vertical path)}.
+\]
+It is dimensionless. Clean air has $\tau$ below 0.1; heavy haze above 1.
+
+\begin{worked}{the optical depth of a uniform haze layer}
+A layer 1\,km deep holds particles with extinction coefficient $\sigma_{\text{ext}}=2.5\times10^{-4}$\,m$^{-1}$.
+
+\step{1. Integrate.} $\tau=2.5\times10^{-4}\times1000=0.25$.
+
+\step{2. Transmission.} $e^{-0.25}=0.78$: 22\,\% of the vertical beam is removed.
+
+\step{3. Link to mass.} With a mass extinction efficiency of 4\,m$^2$\,g$^{-1}$, $\sigma_{\text{ext}}=4\,\mathrm{m^2\,g^{-1}}\times C$,
+so $C=2.5\times10^{-4}/4=6.3\times10^{-5}$\,g\,m$^{-3}=63$\,µg\,m$^{-3}$---before any humidity correction.
+\end{worked}
+
+\subsubsection{MAIAC}
+
+The project uses \textbf{MAIAC} (Multi-Angle Implementation of Atmospheric Correction), product MCD19A2 collection 6.1:
+AOD at 550\,nm on a 1\,km grid from both MODIS instruments. Two traps: the stored integer must be multiplied by 0.001, and
+the product's native sinusoidal projection must be converted before averaging over a latitude--longitude box.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig04_2}
+\caption{Percentage of days in each month, 2019--2023, with a MAIAC AOD retrieval or a TROPOMI NO$_2$ retrieval over the
+domain. Shading: south-west monsoon.}\label{fig:sampling}
+\end{figure}
+
+Figure~\ref{fig:sampling} shows the main limitation. Clouds remove most days, and the south-west monsoon almost all of
+them. In the temporal anchor, AOD therefore enters with a companion variable, the hours since the last retrieval, so the
+model can learn how much to trust a stale value.
+
+% ==================================================================================================
+\subsection{From the column to the surface: the van Donkelaar surfaces}
+
+AOD counts every particle in the column; health depends on the ones near the ground. The two are linked by
+\[
+\mathrm{PM}_{2.5}^{\text{surface}}=\eta\times\mathrm{AOD},
+\]
+where the conversion factor $\eta$ depends on the vertical profile (a deep mixed layer spreads the same mass more
+thinly), on humidity (water inflates extinction) and on composition (ENS\,4222 Part~9; Part~\ref{part:physics}). The
+\textbf{van Donkelaar} product \parencite{vanDonkelaar2021} computes $\eta$ from the GEOS-Chem chemical transport model,
+applies it to AOD from several satellites, and then corrects the result statistically against ground monitors. The
+project uses version V6.GL02.04, annual means at 0.01° (about 1.1\,km).
+
+It enters the model twice:
+\begin{enumerate}
+\item \textbf{The level.} The anchor's annual mean is set to $\beta$ times the basin mean of the satellite surface
+(Part~\ref{part:model}).
+\item \textbf{The spatial proxy.} Its 2019--2023 mean, normalised to 1, is $S_{\text{emit}}$ (Part~\ref{part:geo}).
+\end{enumerate}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig04_1}
+\caption{The van Donkelaar basin mean and city cell, the scaled level $\beta\times$ basin mean, and the CEA station's
+annual mean of served days (open stars: partial years). Shading: the window in which $\beta$ was fitted.}\label{fig:level}
+\end{figure}
+
+\begin{worked}{fitting the level factor}
+On the \claim{ceabeta.days} station days of January 2019 to June 2021, the station averaged
+\claim{guide.beta.obs_mean}\,µg\,m$^{-3}$, and the field built with $\beta=1$ averaged \claim{guide.beta.model_mean} at the
+station's cell on the same days.
+
+\step{1. Ratio of means.} $\beta=15.9/19.8=0.80$.
+
+\step{2. Uncertainty.} Resampling whole months (a month-block bootstrap) gives [\claim{ceabeta.lo}, \claim{ceabeta.hi}].
+
+\step{3. Held out.} On 2022--2023, which played no part in the fit, the scaled field's level is
+\claim{cea.del.held_out_2022_2023.bias_pct}\,\% from the station.
+
+\step{4. Why multiplicative.} An additive shift of the same size made some quiet hours negative; scaling every quantile by
+$\beta$ cannot (F.132).
+\end{worked}
+
+\begin{pitfall}{a satellite level that was not the station's}
+Unscaled, the satellite level put the field about a quarter above the regulatory station on held-out days. Agreement with
+the two low-cost sensors had hidden this, because their correction (Part~\ref{part:meas}) had been tied to the same
+satellite level. A satellite surface is calibrated to the monitors its producers had; where there are none, its level is
+an extrapolation and must be checked against an independent instrument.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Reanalysis: the atmosphere reconstructed}
+
+A \textbf{reanalysis} runs a fixed version of a forecast model through the past, correcting it at every step with the
+observations then available (\emph{data assimilation}). The result is a complete, physically consistent, gridded history.
+Composition reanalyses do the same for aerosols and gases.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l l l X}
+\toprule
+Product & Grid & Step & Used for \\
+\midrule
+GEOS-CF (NASA) & 0.25° & 1\,h & changes in PM\textsubscript{2.5} as anchor predictors; daily shape of the background \\
+CAMS EAC4 (ECMWF) & 0.4° & 3\,h & raw PM\textsubscript{2.5} as an anchor predictor; a baseline in the station tests \\
+ERA5 (ECMWF) & 0.25° & 1\,h & mixing height, 925\,hPa temperature, upper winds \\
+ERA5-Land (ECMWF) & 0.1° & 1\,h & surface wind, temperature, dew point, radiation, rain \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig04_3}
+\caption{Daily PM\textsubscript{2.5} in 2019 from the raw reanalyses and at the CEA station.}\label{fig:reanalysis}
+\end{figure}
+
+Figure~\ref{fig:reanalysis} shows the typical behaviour: the reanalyses rise and fall with the station, because the
+regional weather that drives them is real, but they read far too high. On held-out days raw CAMS correlates with the
+station at $r=\claim{guide.ho.cams_raw.r}$ while reading \claim{guide.ho.cams_raw.bias}\,\% high.
+
+\begin{keyidea}{use the reanalysis for timing, not level}
+Because reanalysis levels are biased, the temporal anchor never sees GEOS-CF's PM\textsubscript{2.5} value itself. It sees
+the hour-to-hour change, the three-hour change and the departure from the last 24 hours; the level comes from the
+satellite surface and $\beta$. Scaled to the station on the calibration window, CAMS on its own tracks held-out days about
+as well as the full field (Part~\ref{part:valid}), which is the evidence that most day-to-day variation at Kandy is regional.
+\end{keyidea}
+
+\begin{pitfall}{units and servers}
+CAMS EAC4 particulate matter is stored in kg\,m$^{-3}$: multiply by $10^9$ for µg\,m$^{-3}$. It is served by the Atmosphere
+Data Store, not the Climate Data Store that serves ERA5 (gotcha \#3). GEOS-CF's variable \texttt{PM25\_RH35\_GCC} is
+PM\textsubscript{2.5} at a fixed 35\,\% relative humidity, not at ambient humidity.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Trace gases from space}
+
+TROPOMI on Sentinel-5P retrieves the tropospheric NO$_2$ column (mol\,m$^{-2}$) at about 13:30 local time, at about 5\,km
+resolution. NO$_2$ is short-lived (about a day) and emitted by combustion, so its column marks local sources; the anchor
+uses the column and its ratio to the mixing height. The Earth Engine level-3 product is already quality-filtered and has no
+\texttt{qa\_value} band (gotcha \#5).
+
+% ==================================================================================================
+\subsection{Independent products, used only as checks}
+
+\begin{itemize}
+\item \textbf{GHAP} (a second 1\,km satellite-and-machine-learning PM\textsubscript{2.5} product): a check on the level and the
+seasonal cycle, not an input. Its band is already in µg\,m$^{-3}$; applying the documented 0.1 scale divides it by ten
+(gotcha \#50). Across cities its rank skill for neighbourhoods is only $\rho\approx\claim{v2.curve.full.ghap.median}$.
+\item \textbf{VIIRS night lights}: an exposure weight and an independent check of the confinement pattern.
+\item \textbf{AlphaEarth embeddings}: 64-dimensional learned descriptors of satellite imagery, tested as a spatial predictor
+and found to add nothing detectable (F.111).
+\end{itemize}
+
+% ==================================================================================================
+\subsection{Geostationary sensors and viewing geometry}
+
+A geostationary satellite at longitude $\lambda_s$ views a point at latitude $\varphi$ and longitude $\lambda$ across a
+central angle $\gamma$, with
+\[
+\cos\gamma=\cos\varphi\cos(\lambda-\lambda_s),\qquad
+\tan(\mathrm{VZA})=\frac{R_s\sin\gamma}{R_s\cos\gamma-R_e},
+\]
+where $R_s=42\,164$\,km is the orbit radius and $R_e=6\,371$\,km the Earth's. The pixel footprint grows roughly as
+$1/\cos(\mathrm{VZA})$ along the view, and the air path lengthens, so retrievals degrade beyond about 60° (Figure~\ref{fig:vza}).
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig04_4}
+\caption{Viewing zenith angle from a geostationary satellite against longitude difference, for three latitudes, with Kandy,
+Chiang Mai and Xichang marked for GEMS at 128.2\,°E.}\label{fig:vza}
+\end{figure}
+
+\begin{worked}{why GEMS cannot see Kandy usefully}
+\step{1. Central angle.} $\cos\gamma=\cos7.29^\circ\cos(128.2^\circ-80.63^\circ)=0.992\times0.675=0.669$; $\gamma=48.0^\circ$.
+
+\step{2. Viewing angle.} $\tan\mathrm{VZA}=42\,164\times0.743/(42\,164\times0.669-6\,371)=1.43$; $\mathrm{VZA}=55.1^\circ$.
+
+\step{3. Footprint.} The AOD pixel grows to about 13\,km, so the 15\,km domain is about one pixel.
+
+\step{4. Time.} The instrument scans only during its daylight schedule, which overlaps Kandy's hours from 07:30 to 13:15:
+it misses the afternoon minimum, the evening peak and the whole night (gotcha \#66). Rejected in minutes, from geometry.
+\end{worked}
+
+% ==================================================================================================
+\subsection{Working with Google Earth Engine}
+
+\begin{pitfall}{five silent failures}
+\begin{enumerate}
+\item \textbf{End dates.} Date filters are exclusive at the end; a month must run to the first day of the next month, never
+to a hard-coded "31st" (gotcha \#4).
+\item \textbf{Latency.} A completed task does not mean data existed: GEOS-CF arrives two to three months late, and an
+export of an empty period completes successfully. Check the compute units it used (gotcha \#30).
+\item \textbf{Memory.} Hourly reductions over many years exceed the per-request memory; split by quarter or month and prove
+the chunks reproduce a stored file (gotchas \#44, \#110).
+\item \textbf{Scale factors.} Integer bands carry scale factors (MAIAC $\times0.001$) that some products have already applied
+(GHAP); read the catalogue entry.
+\item \textbf{Exports.} Drive allows several folders with the same name, and exports land in different ones; a downloader
+that takes the first match silently loses files (gotcha \#64).
+\end{enumerate}
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Check yourself}
+\begin{enumerate}
+\item Why is a satellite retrieval a model output? Name the four kinds of resolution.
+\item Define AOD and relate it to transmission.
+\item What three properties of the atmosphere set the AOD-to-PM conversion factor?
+\item Where does the van Donkelaar surface enter the model, and how is its level corrected?
+\item What is a reanalysis? Why are only changes of GEOS-CF used as predictors?
+\item Compute the GEMS viewing angle for a site at the equator 30° of longitude from the sub-satellite point.
+\item List three silent failures of Earth Engine workflows.
+\end{enumerate}
+
+\subsection{Practice problems}
+
+\begin{problem}{4.1 (optical depth)}
+A 600\,m layer has $\sigma_{\text{ext}}=5\times10^{-4}$\,m$^{-1}$ and the air above is clean. Find $\tau$ and the vertical
+transmission.
+\end{problem}
+
+\begin{problem}{4.2 (units)}
+A CAMS cell holds $2.1\times10^{-8}$\,kg\,m$^{-3}$ of PM\textsubscript{2.5}. Express it in µg\,m$^{-3}$.
+\end{problem}
+
+\begin{problem}{4.3 (level factor)}
+Over a calibration window a station averages 18.0 and a model 24.0\,µg\,m$^{-3}$. Find $\beta$. On a later day the model
+gives quantiles 10, 20 and 40. Give the scaled quantiles.
+\end{problem}
+
+\begin{problem}{4.4 (geometry)}
+For a satellite at 128.2\,°E, compute the viewing angle at 18.8\,°N, 98.98\,°E (Chiang Mai).
+\end{problem}
+
+\begin{problem}{4.5 (sampling)}
+A satellite retrieves on 8\,\% of days in a month. Roughly how many retrievals does a five-year record contain for that
+calendar month, and why does the anchor carry a "hours since retrieval" variable?
+\end{problem}
+
+\subsection{Solutions}
+
+\textbf{4.1.} $\tau=5\times10^{-4}\times600=0.30$; transmission $e^{-0.30}=0.74$.
+
+\textbf{4.2.} $2.1\times10^{-8}\times10^9=21$\,µg\,m$^{-3}$.
+
+\textbf{4.3.} $\beta=18/24=0.75$; quantiles 7.5, 15 and 30.
+
+\textbf{4.4.} $\cos\gamma=\cos18.8^\circ\cos29.2^\circ=0.947\times0.873=0.827$, $\gamma=34.2^\circ$;
+$\tan\mathrm{VZA}=42\,164\times0.562/(42\,164\times0.827-6\,371)=23\,700/28\,500=0.83$; $\mathrm{VZA}=39.8^\circ$, usable.
+
+\textbf{4.5.} About $0.08\times31\times5\approx12$ retrievals. Between them the stored value is carried forward, so the
+model needs to know how old it is: a retrieval from yesterday is informative, one from three weeks ago is not.

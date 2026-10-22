@@ -2569,6 +2569,29 @@ def theory_2026_10_22(c: Claims) -> None:
         c.add("thy.s.inv.hi", round(s["inversion"]["ci95"][0][1], 3), stat="95 % upper", source=f.name, ledger="F.144", n=None)
         c.add("thy.s.inv.r2", round(s["inversion"]["within_r2"], 3), stat="within-group R2, inversion", source=f.name, ledger="F.144", n=None)
         c.add("thy.s.vent.r2", round(s["vent"]["within_r2"], 3), stat="within-group R2, ventilation", source=f.name, ledger="F.144", n=None)
+        c.add("thy.s.dth_night", round(s["dtheta_median_night"], 1), stat="median inversion index 00-04 LT (K)", n=None,
+              source=f.name, ledger="F.144")
+        c.add("thy.s.dth_midday", round(s["dtheta_median_midday"], 1), stat="median inversion index 12-15 LT (K)", n=None,
+              source=f.name, ledger="F.144")
+    # F.148: exposure uplift with and without the assumed in-vehicle factor, on the 2019-2023 mean delivered field
+    try:
+        sys.path.insert(0, str(REPO))
+        from src.stage1_satml.decomp import exposure_weighting as ew
+        Z = []
+        for y in range(2019, 2024):
+            fz = pd.read_parquet(DEC / f"kandy_decomp_predictions_{y}_additive_v3.parquet", columns=["lat", "lon", "pm25_q50"])
+            la, lo = np.sort(fz.lat.unique()), np.sort(fz.lon.unique())
+            Z.append(fz.groupby(["lat", "lon"]).pm25_q50.mean().unstack("lon").reindex(index=la, columns=lo).values)
+        Zm = np.mean(Z, axis=0); wr, wa, wc = ew._microenv_weights(la, lo)
+        k0 = ew.K_INVEHICLE
+        for tag, k in (("with", k0), ("without", 1.0)):
+            ew.K_INVEHICLE = k
+            c.add(f"thy.expo.uplift_{tag}", round(100 * (ew.dynamic_exposure(Zm, wr, wa, wc) / Zm.mean() - 1), 1),
+                  stat=f"dynamic exposure uplift over area mean, in-vehicle factor {k} (%)", n=None,
+                  source="additive_v3 2019-2023 mean", ledger="F.148")
+        ew.K_INVEHICLE = k0
+    except Exception as exc:                                    # optional; never block the register
+        print("F.148 exposure claims skipped:", exc)
 
 
 def guide_2026_10_22(c: Claims) -> None:
@@ -2625,6 +2648,12 @@ def guide_2026_10_22(c: Claims) -> None:
           source="S_emit_kandy.npz", ledger="—")
     c.add("guide.geo.semit_max", round(float(s["S_emit"].max()), 3), stat="S_emit maximum (unit mean)", n=None,
           source="S_emit_kandy.npz", ledger="—")
+    bj = json.loads((REPO / "data" / "processed" / "stage1_v3" / "cea_level_beta.json").read_text())
+    c.add("guide.beta.obs_mean", round(float(bj["obs_mean"]), 1), stat="CEA mean over the beta window (ug m-3)",
+          n=bj["days"], source="cea_level_beta.json", ledger="F.132")
+    c.add("guide.beta.model_mean", round(float(bj["model_mean_beta1"]), 1),
+          stat="field at the station cell with beta = 1, same days (ug m-3)", n=bj["days"], source="cea_level_beta.json",
+          ledger="F.132")
     eps = json.loads((DEC / "additive_v3_eps.json").read_text())
     c.add("guide.model.eps0", round(float(eps["eps0"]), 2), stat="ventilated-hour floor eps0 (ug m-3)", n=None,
           source="additive_v3_eps.json", ledger="F.47")

@@ -1,0 +1,263 @@
+\guidepart{The model}\label{part:model}
+
+\partsources{\texttt{models/predict\_T\_anchor\_v3.py}; \texttt{scripts/sharpen\_T\_diurnal.py};
+\texttt{scripts/build\_additive\_field\_v2.py}, \texttt{build\_additive\_field\_v3.py}; \texttt{kandy\_interval\_widen\_fit.py};
+\texttt{decomp/build\_decomp\_map.py}; \texttt{kandy\_driver\_tier\_build.py}, \texttt{extension\_tail\_correction.py};
+ledger F.10, F.43, F.47, F.129, F.132, F.137; gotchas \#53, \#57, \#61, \#65, \#70, \#80, \#109; \textcite{Lenschow2001}.}
+
+This Part assembles the pieces of Parts~\ref{part:data}--\ref{part:physics} into the delivered field. It states the equation,
+explains each term and the order in which the terms are built, shows what the result looks like, and lists the invariants
+that are checked every time it is rebuilt.
+
+\begin{sixsentences}
+The field is $\mathrm{PM}=B+\max(T-B,0)\,P+\min(T-B,0)+\varepsilon(P-1)$: a regional background, plus the local increment
+above it distributed in space by a unit-mean pattern, plus a small mean-zero texture on ventilated hours. The anchor $T(t)$ is the
+basin-mean concentration, learned from the two sensors, re-anchored each year to $\beta$ times the satellite level, sharpened to
+the observed daily and seasonal cycles and widened to the regulatory station's spread. The background $B(t)$ is built from the
+satellite level, the reanalysis's daily shape and back-trajectory air-mass classes, and capped so that it never exceeds the
+anchor on any day; the local fraction $f=1-\overline B/\overline T$ is then \claim{partition.f}. Because $P$ averages to one, the
+basin mean of the field equals $T$ exactly every hour, which is what lets every check of $T$ be a check of the field's level.
+The result for 2019--2023 has annual basin means of \claim{partition.T_2021}--\claim{partition.T_2023}\,µg\,m$^{-3}$, a morning and
+an evening peak with clean nights, and a weak spatial contrast that is an explicit prior. Every rebuild runs from the head of the
+chain and is checked for conservation, reproducibility and agreement with the release code.
+\end{sixsentences}
+
+% ==================================================================================================
+\subsection{The equation, term by term}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l X l}
+\toprule
+Term & Meaning & Part \\
+\midrule
+$T(t)$ & basin-mean PM\textsubscript{2.5} each hour (with $q_{0.05}$, $q_{0.95}$) & \ref{part:ml}, this Part \\
+$B(t)$ & regional background each hour, the same everywhere in the basin & this Part \\
+$T-B$ & the local increment: what the basin adds above the regional air & \ref{part:physics} \\
+$P(x,y,t)$ & unit-mean spatial pattern, $S_{\text{emit}}M$ normalised each hour & \ref{part:geo} \\
+$\varepsilon(t)(P-1)$ & a bounded, mean-zero texture on hours with little increment & this Part \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsubsection{Why additive}
+
+An earlier form, $\mathrm{PM}=T\cdot S\cdot M$, multiplied the \emph{whole} concentration by the local pattern, including the
+transboundary background that arrives evenly from outside the basin. That made the regional part look locally structured. The
+additive form follows the urban-increment idea \parencite{Lenschow2001}: a city's concentration is the regional background plus a
+local increment, and only the increment is shaped by local sources and terrain.
+
+\subsubsection{Why the increment is split}
+
+If the increment is negative (the anchor below the background), multiplying it by a pattern that is high in the core makes the core
+\emph{cleaner} than the edge---the wrong sign. The delivered form applies the pattern only to the positive part,
+$\max(T-B,0)P$, and spreads a negative part evenly, $\min(T-B,0)$ (Figure~\ref{fig:split}). The basin mean is still exactly $T$.
+Since the background is capped (below), hours with $T<B$ are rare---at most \claim{partition.residual_b_gt_t_pct}\,\% of hours in a
+year---but the split guarantees the sign wherever they occur.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig11_3}
+\caption{A transect from edge to core: (a) when $T>B$ the increment is shaped by the pattern; (b) when $T<B$ the naive form (red)
+inverts the core, the split (slate) does not. Illustration with invented values.}\label{fig:split}
+\end{figure}
+
+\begin{worked}{the field in one cell, two hours}
+$B=10$\,µg\,m$^{-3}$; the cell has $P=1.3$.
+
+\step{1. Accumulation hour,} $T=18$: $\mathrm{PM}=10+8\times1.3=20.4$.
+
+\step{2. Ventilated hour,} $T=7$: $\mathrm{PM}=10+0+(-3)=7.0$, the same in every cell.
+
+\step{3. Conservation.} Averaged over the grid, $\overline P=1$, so the mean is $10+8=18$ and $7$: exactly $T$.
+\end{worked}
+
+\subsubsection{The ventilated-hour texture}
+
+With the split alone, hours with a small increment render perfectly flat, which real networks show they are not. The delivered
+field adds $\varepsilon(t)(P-1)$ with $\varepsilon(t)=\max\big(0,\varepsilon_0-\max(T-B,0)\big)$ and
+$\varepsilon_0=\claim{guide.model.eps0}$\,µg\,m$^{-3}$ (transferred from Medellín as a fraction of the mean increment). Because
+$\overline{P-1}=0$, it adds texture without changing the mean, and because it applies only where the increment is small, it cannot
+invert the core (F.47).
+
+% ==================================================================================================
+\subsection{The anchor $T(t)$: from learner to delivered series}
+
+\begin{enumerate}
+\item \textbf{Learn} three quantiles of the departure from the reanalysis prior (Part~\ref{part:ml}).
+\item \textbf{Calibrate} the interval by Mondrian split-conformal on cross-validated residuals (Part~\ref{part:uncert}).
+\item \textbf{Re-anchor} each year to $L=\beta\times$ the van Donkelaar basin mean: shift the median's annual mean to $L/\beta$,
+then multiply every quantile by $\beta=\claim{ceabeta.beta}$ (Part~\ref{part:rs}).
+\item \textbf{Sharpen}: multiply by hour-of-day and month factors that map the learner's damped climatology onto the observed one,
+including the regulatory station's hour factors fitted on 2019--mid-2021, then rescale so the annual mean is unchanged.
+\item \textbf{Widen} the interval about the median by $k=\claim{iw.k}$ (Part~\ref{part:uncert}).
+\end{enumerate}
+
+\begin{worked}{a sharpening factor (invented numbers)}
+The learner's mean at 07:00 is 1.45 times its daily mean; the observed mean at 07:00 is 1.83 times the observed daily mean.
+
+\step{1. Factor.} $k_{07}=1.83/1.45=1.26$.
+
+\step{2. Apply.} Every 07:00 value is multiplied by 1.26; other hours by their own factors.
+
+\step{3. Renormalise.} All factors are scaled together so that the annual mean is unchanged: sharpening redistributes within the
+day and year, it does not move the level.
+\end{worked}
+
+\begin{pitfall}{a step that is not safe to repeat}
+Sharpening factors are ratios of the \emph{current} climatology to the target, so sharpening an already-sharpened series moves it
+again. Re-running the step on its own output passed every gate---conservation, the level, the exporter's check---and differed from
+the release code's rebuild by up to 3.4\,µg\,m$^{-3}$. The output is now marked, and a second run refuses without a flag
+(gotcha \#109). After changing any step, rebuild from the head of the chain.
+\end{pitfall}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig11_4}
+\caption{Mean daily cycle on the held-out period, each series divided by its own mean: the CEA station, the field at its cell, the
+anchor, and the FECT training sensors (all years).}\label{fig:cycle}
+\end{figure}
+
+Figure~\ref{fig:cycle} shows the result. The low-cost sensors' cycle has nights above midday; the regulatory station's has clean
+nights and a sharp 07:00 peak; the refitted anchor follows the station.
+
+% ==================================================================================================
+\subsection{The background $B(t)$}
+
+\begin{enumerate}
+\item \textbf{Annual level.} $(1-f_{\text{prior}})\times L$, with a prior local share for each year.
+\item \textbf{Air-mass classes.} Back-trajectories on the 850\,hPa winds, every six hours, label air as marine (from the south-west,
+or from the Bay of Bengal in June--September) or continental. Marine hours take a fixed clean level; the continental level is
+solved so that the annual mean is kept.
+\item \textbf{Daily shape.} Within each class the level is modulated by the reanalysis's daily PM\textsubscript{2.5}, normalised to
+mean one, and rescaled to the annual mean.
+\item \textbf{Coherence cap.} On every day, $B\le(1-0.02)\times\min_{\text{day}}T$: the background may not exceed the lowest hour of
+the anchor that day (F.43).
+\end{enumerate}
+
+The cap is what sets the partition. A background above the lowest hour of the basin's own concentration is physically
+incoherent---the regional air cannot be dirtier than the cleanest hour of the place it fills---and enforcing it lowers the
+background until the local fraction is
+\[
+f=1-\frac{\overline B}{\overline T}=\claim{partition.f}\qquad(\text{from }\claim{partition.f_lo}\text{ to }\claim{partition.f_hi}\text{ across years}).
+\]
+
+\begin{worked}{the local fraction of one year}
+2023: $\overline T=\claim{partition.T_2023}$, $\overline B=\claim{partition.B_2023}$\,µg\,m$^{-3}$.
+
+\step{1.} $f=1-8.49/16.8=0.494$ (stored: \claim{partition.f_2023}).
+
+\step{2. Measured routes.} At the regulatory station, the excess over the cleanest regional town gives
+\claim{lfs.e1min.f} [\claim{lfs.e1min.lo}, \claim{lfs.e1min.hi}] (a lower bound) and the CO-tracer intercept gives
+\claim{lfs.e2.co_p5.f} [\claim{lfs.e2.co_p5.lo}, \claim{lfs.e2.co_p5.hi}] (F.134). The model sits at the upper end of the measured range.
+\end{worked}
+
+\begin{pitfall}{a daily background on the wrong day}
+The background's day is the UTC date, so its daily steps fall at 05:30 local time (visible in Figure~\ref{fig:day}), and the cap is
+evaluated on UTC days. It is a consistent convention inside the model, but a daily comparison of $B$ with a local-day record must
+convert first (Part~\ref{part:data}).
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{The pattern and the assembly}
+
+The pattern is $P=S_{\text{emit}}M/\overline{S_{\text{emit}}M}$ each hour (Part~\ref{part:geo}). The interval is widened before the
+split, and both quantiles go through the same formula, so the field carries $q_{0.05}$, $q_{0.50}$ and $q_{0.95}$ for every cell and
+hour, plus two background-bracket fields.
+
+\begin{pitfall}{never clip a stored field}
+Concentrations cannot be negative, so it is tempting to clip the stored field at zero. Downstream code (the public explorer) takes its
+anchors from the stored field's hourly mean; a clipped field no longer averages to the anchor it was built from, and the explorer's
+reconstruction failed its accuracy check on exactly those hours (gotcha \#65). Store raw values; clip only when rendering.
+\end{pitfall}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig11_1}
+\caption{Three held-out days at the station's cell: background, anchor, field and observations. The field over-predicts these
+morning peaks; on episode days it more often under-predicts, which is where its interval is too narrow
+(Part~\ref{part:uncert}).}\label{fig:day}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig11_2}
+\caption{The delivered field, 2019--2023: mean over all hours, 12--15\,h and 00--04\,h, on one colour scale. The star is the
+city-centre coordinate.}\label{fig:maps}
+\end{figure}
+
+% ==================================================================================================
+\subsection{The extension years, 2024--2026}
+
+The sensors' coverage after 2023 is too thin to train on, so a second model, trained to reproduce the locked 2019--2023 anchor from
+reanalysis drivers alone, extends the series. Its background inherits the locked months' $B/T$ ratio (gotcha \#61), and its damped
+episode tail is corrected by quantile mapping (gotcha \#76). Against the regulatory station its level is
+\claim{ceaext.all.bias_pct}\,\% off, so the extension is \emph{not supported}: only 2019--2023 is reported.
+
+% ==================================================================================================
+\subsection{The rebuild chain and its invariants}
+
+The order is fixed (gotcha \#53): predict the anchor; sharpen once; build the pattern; assemble the split field; add the
+ventilated-hour texture; refit the interval width if the anchor changed; then the exposure, figures and exports. After every rebuild:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l X}
+\toprule
+Check & Passes when \\
+\midrule
+T-lock (conservation) & the grid mean of the field equals $T$ every hour, to numerical precision \\
+Reproducibility & rebuilding from stored inputs reproduces the stored field exactly (gotcha \#80) \\
+Release parity & the standalone release code's rebuild matches the framework field (max difference 0) \\
+Exporter QA & the public explorer's client-side reconstruction matches the field to within 0.25\,µg\,m$^{-3}$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{pitfall}{a correction written to a derived file}
+A background correction was once applied directly to the background files. The next rebuild regenerated them from scratch and
+silently discarded it; nothing failed (gotcha \#70). A correction belongs inside the code that writes the file.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Check yourself}
+\begin{enumerate}
+\item Write the delivered equation and explain each term.
+\item Why is the model additive, and why is the increment split?
+\item What does the ventilated-hour texture do, and why can it not change the mean?
+\item List the five steps from learner to delivered anchor.
+\item Describe the background's construction and the coherence cap.
+\item Define the local fraction and give the model's value and the measured range.
+\item Why is the extension tier not reported?
+\item Name four invariants checked after every rebuild.
+\end{enumerate}
+
+\subsection{Practice problems}
+
+\begin{problem}{11.1 (the field)}
+$B=9$, $T=21$ and a cell with $P=0.85$. Find the cell's concentration. With $\varepsilon_0=3.06$, what is $\varepsilon$ this hour?
+\end{problem}
+
+\begin{problem}{11.2 (texture)}
+$B=12$, $T=13$, $\varepsilon_0=3.06$, and a cell with $P=1.4$. Find $\varepsilon$ and the cell's concentration.
+\end{problem}
+
+\begin{problem}{11.3 (re-anchoring)}
+In a year the learner's median averages 22.0, the satellite basin mean is 19.0 and $\beta=0.80$. An hour has quantiles 12, 20 and
+35. Give the re-anchored quantiles.
+\end{problem}
+
+\begin{problem}{11.4 (cap)}
+On a day the anchor's hourly values have a minimum of 9.0 and the uncapped background is 10.5. What is the capped background?
+\end{problem}
+
+\begin{problem}{11.5 (local fraction)}
+A year has $\overline T=15.2$ and $\overline B=7.77$. Compute $f$.
+\end{problem}
+
+\subsection{Solutions}
+
+\textbf{11.1.} $9+12\times0.85=19.2$. $\varepsilon=\max(0,3.06-12)=0$: no texture on a strong accumulation hour.
+
+\textbf{11.2.} Increment 1, so $\varepsilon=3.06-1=2.06$; $\mathrm{PM}=12+1\times1.4+0+2.06\times0.4=14.2$.
+
+\textbf{11.3.} Shift $=19.0-22.0=-3.0$; shifted $(9,17,32)$; times 0.80: $(7.2,13.6,25.6)$. The annual median mean becomes
+$19.0\times0.80=15.2$.
+
+\textbf{11.4.} $\min(10.5,\;0.98\times9.0)=8.82$.
+
+\textbf{11.5.} $1-7.77/15.2=0.489$ (stored for 2020: \claim{partition.f_2020}).
