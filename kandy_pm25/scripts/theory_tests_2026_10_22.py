@@ -142,8 +142,11 @@ def edgar_domain(year, sector):
             fx = (min(lon[j] + 0.05, BBOX["lon_max"]) - max(lon[j] - 0.05, BBOX["lon_min"])) / 0.1
             area = (0.1 * 111_320) * (0.1 * 111_320 * np.cos(np.radians(lat[i])))
             val = float(v.isel(lat=i, lon=j).values)
-            tot += val * area * fx * fy                     # kg/s if units are kg m-2 s-1
+            # v8.1 emi_nc files hold annual TONNES per cell (attr units="Tonnes"); older ones kg m-2 s-1
+            tot += val * fx * fy if units.lower().startswith("tonne") else val * area * fx * fy
     ds.close()
+    if units.lower().startswith("tonne"):
+        return dict(units=units, var=v.name, t_per_yr=tot, g_s=tot * 1e6 / 31_557_600)
     return dict(units=units, var=v.name, kg_s=tot, g_s=tot * 1000)
 
 
