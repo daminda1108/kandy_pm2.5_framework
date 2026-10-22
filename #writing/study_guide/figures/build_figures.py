@@ -4,7 +4,7 @@ Every figure is drawn from project result files (never typed numbers); vector PD
 figures/out/. Text in Libertinus Serif (the guide's body font), so figures and prose match. Exits non-zero if any
 figure fails (gotcha #108).
 
-Usage:  python build_figures.py [--only fig4_1 fig6_2 ...]
+Usage:  python build_figures.py [--only fig06_1 fig08_2 ...]
 """
 from __future__ import annotations
 
@@ -76,7 +76,7 @@ def tourn():
 
 
 # ── Part 4 ───────────────────────────────────────────────────────────────────────────────────
-def fig4_1():
+def fig06_1():
     """Distribution of CEA daily PM2.5: right skew, log-normal fit, mean vs median."""
     d = tourn().obs.dropna()
     fig, ax = plt.subplots(1, 2, figsize=(W2, 2.6))
@@ -94,10 +94,10 @@ def fig4_1():
     ax[1].plot(z, np.exp(-(z - mu) ** 2 / (2 * sd ** 2)) / (sd * np.sqrt(2 * np.pi)), color=AMBER, lw=1.6)
     ax[1].set_xlabel("ln(daily PM$_{2.5}$)"); ax[1].set_title("Log scale: near-symmetric")
     panel(ax[0], "a"); panel(ax[1], "b")
-    fig.tight_layout(); save(fig, "fig4_1")
+    fig.tight_layout(); save(fig, "fig06_1")
 
 
-def fig4_2():
+def fig06_2():
     """Correlation is not agreement: the field and a scaled reanalysis on held-out CEA days."""
     t = tourn()
     h = t[t.index > "2021-06-30"].dropna(subset=["obs", "field", "cams"])
@@ -113,7 +113,7 @@ def fig4_2():
         a.text(0.04, 0.96, f"r = {r:.2f}\nbias = {bias:+.0f} %\nn = {len(h)}", transform=a.transAxes, va="top", fontsize=9)
     ax[0].set_ylabel(f"model ({UG})")
     panel(ax[0], "a"); panel(ax[1], "b")
-    fig.tight_layout(); save(fig, "fig4_2")
+    fig.tight_layout(); save(fig, "fig06_2")
 
 
 def acf(x, maxlag):
@@ -122,7 +122,7 @@ def acf(x, maxlag):
     return np.array([1.0] + [np.nanmean(x[k:] * x[:-k]) / v for k in range(1, maxlag + 1)])
 
 
-def fig4_3():
+def fig06_3():
     """Autocorrelation of daily CEA anomalies and the effective sample size."""
     t = tourn().obs
     full = t.reindex(pd.date_range(t.index.min(), t.index.max(), freq="D"))
@@ -138,10 +138,10 @@ def fig4_3():
     ax.set_title("Daily anomalies at the CEA station remember yesterday")
     ax.text(0.98, 0.92, f"lag-1 ρ = {rho:.2f}\nn = {n} days\n$n_\\mathrm{{eff}}$ ≈ n(1−ρ)/(1+ρ) = {n * (1 - rho) / (1 + rho):.0f}",
             transform=ax.transAxes, ha="right", va="top", fontsize=9)
-    fig.tight_layout(); save(fig, "fig4_3")
+    fig.tight_layout(); save(fig, "fig06_3")
 
 
-def fig4_4():
+def fig06_4():
     """Bootstrap distribution of a paired difference: field vs scaled CAMS on held-out days."""
     import kandy_cea_baseline_tournament as bt
     t = tourn()
@@ -161,10 +161,10 @@ def fig4_4():
     ax.set_xlabel("mean paired squared-error difference, scaled CAMS − field (µg$^2$ m$^{-6}$)")
     ax.set_ylabel("density"); ax.legend(loc="upper left")
     ax.set_title("Positive would mean the field is better; the interval straddles zero")
-    fig.tight_layout(); save(fig, "fig4_4")
+    fig.tight_layout(); save(fig, "fig06_4")
 
 
-def fig4_5():
+def fig06_5():
     """Bonferroni and Holm thresholds on a sorted set of p-values (illustration)."""
     p = np.sort(np.array([0.001, 0.004, 0.005, 0.006, 0.030, 0.041, 0.06, 0.12, 0.35, 0.6]))
     m = len(p); k = np.arange(1, m + 1)
@@ -185,11 +185,11 @@ def fig4_5():
     ax.legend(loc="upper left", fontsize=8.5)
     ax.set_title(f"Ten tests: {(p <= 0.05).sum()} pass unadjusted, {rej.sum()} pass Holm, "
                  f"{(p <= 0.05 / m).sum()} pass Bonferroni")
-    fig.tight_layout(); save(fig, "fig4_5")
+    fig.tight_layout(); save(fig, "fig06_5")
 
 
 # ── Part 6 ───────────────────────────────────────────────────────────────────────────────────
-def fig6_1():
+def fig08_1():
     """Pinball (quantile) loss for three quantiles."""
     u = np.linspace(-3, 3, 400)
     fig, ax = plt.subplots(figsize=(W1, 2.5))
@@ -198,7 +198,7 @@ def fig6_1():
     ax.axvline(0, color=GREY, lw=0.6)
     ax.set_xlabel("residual  y − q̂  (observation minus predicted quantile)"); ax.set_ylabel("loss")
     ax.legend(); ax.set_title("Asymmetric penalties make a model learn a quantile")
-    fig.tight_layout(); save(fig, "fig6_1")
+    fig.tight_layout(); save(fig, "fig08_1")
 
 
 def cell_hourly(year):
@@ -213,7 +213,7 @@ def cell_hourly(year):
     return c[["pm25_q05", "pm25_q50", "pm25_q95"]]
 
 
-def fig6_2():
+def fig08_2():
     """One held-out fortnight at the CEA station: the delivered 90 % interval and the observations."""
     J = hourly()
     c = cell_hourly(2023)
@@ -231,10 +231,10 @@ def fig6_2():
     ax.set_ylabel(f"PM$_{{2.5}}$ ({UG})"); ax.legend(ncol=4, loc="upper left", fontsize=8.5)
     cov = inside[o.notna()].mean()
     ax.set_title(f"Held-out fortnight from {a:%d %b %Y}: {100 * cov:.0f} % of {o.notna().sum()} hours inside")
-    fig.autofmt_xdate(); fig.tight_layout(); save(fig, "fig6_2")
+    fig.autofmt_xdate(); fig.tight_layout(); save(fig, "fig08_2")
 
 
-def fig6_3():
+def fig08_3():
     """Where the misses fall: before and after the F.137 corrections, by season."""
     pre = json.load(open(DEC / "kandy_cea_interval_check_pre_f137.json"))["held_out_2021H2_2023"]
     post = json.load(open(DEC / "kandy_cea_interval_check.json"))["held_out_2021H2_2023"]
@@ -254,10 +254,10 @@ def fig6_3():
         a.set_xticks(x); a.set_xticklabels(["all"] + seas); a.set_title(lab)
     ax[0].set_ylabel("held-out hours missed (%)"); ax[1].legend(loc="upper right")
     panel(ax[0], "a"); panel(ax[1], "b")
-    fig.tight_layout(); save(fig, "fig6_3")
+    fig.tight_layout(); save(fig, "fig08_3")
 
 
-def fig6_4():
+def fig08_4():
     """Conditional coverage by observed level: honest on ordinary hours, too narrow on episodes."""
     b = json.load(open(DEC / "kandy_cea_interval_by_level.json"))
     q = b["by_obs_quintile"]
@@ -273,11 +273,11 @@ def fig6_4():
     ax.set_ylim(60, 100); ax.set_xticks(x); ax.set_xticklabels(labs, fontsize=8.5)
     ax.set_ylabel("held-out coverage (%)"); ax.legend(loc="lower left", fontsize=8.5)
     ax.set_title("Conditioning on the observed value locates the failure: episodes")
-    fig.tight_layout(); save(fig, "fig6_4")
+    fig.tight_layout(); save(fig, "fig08_4")
 
 
 # ── Part 8 ───────────────────────────────────────────────────────────────────────────────────
-def fig8_1():
+def fig10_1():
     """The two-box picture behind the additive decomposition."""
     fig, ax = plt.subplots(figsize=(W1, 3.0))
     ax.set_xlim(0, 10); ax.set_ylim(0, 5); ax.axis("off")
@@ -299,10 +299,10 @@ def fig8_1():
     ax.add_patch(FancyArrowPatch((5.2, 0.45), (5.2, 0.98), arrowstyle="-|>", mutation_scale=12, color=RED, lw=1.4))
     ax.text(5.35, 0.55, "local emission E", fontsize=9, color=RED)
     ax.text(0.6, 0.75, "C = B + E·τ / V ,   τ = L/u", fontsize=10)
-    fig.tight_layout(); save(fig, "fig8_1")
+    fig.tight_layout(); save(fig, "fig10_1")
 
 
-def fig8_2():
+def fig10_2():
     """Two time scales: the excess forgets within a day, the background over days."""
     J = hourly()
     full = pd.date_range(J.index.min(), J.index.max(), freq="h")
@@ -321,10 +321,10 @@ def fig8_2():
     for a in ax:
         a.text(0.97, 0.9, "1/e", transform=a.transAxes, ha="right", color=GREY, fontsize=9)
     panel(ax[0], "a"); panel(ax[1], "b")
-    fig.tight_layout(); save(fig, "fig8_2")
+    fig.tight_layout(); save(fig, "fig10_2")
 
 
-def fig8_3():
+def fig10_3():
     """Diurnal cycles at the CEA station, 2019–mid-2021: titration and odd oxygen."""
     J = hourly()
     d = J[J.set == "set1"].dropna(subset=["o3", "no2"]).copy()
@@ -345,10 +345,10 @@ def fig8_3():
     ax.annotate("04 h spike: likely the\ninstrument's daily check", xy=(4, p.ox[4]), xytext=(0.3, p.ox.max() * 0.98),
                 fontsize=8, color=SLATE, arrowprops=dict(arrowstyle="-", color=SLATE, lw=0.6))
     ax.set_title("Morning rush: O$_3$ titrated as NO$_2$ and PM$_{2.5}$ peak")
-    fig.tight_layout(); save(fig, "fig8_3")
+    fig.tight_layout(); save(fig, "fig10_3")
 
 
-def fig8_4():
+def fig10_4():
     """Box-model ventilation prediction vs the observed excess, by hour."""
     J = hourly().dropna(subset=["E", "vi"])
     p = J.groupby("hour").agg(E=("E", "mean"), inv=("vi", lambda v: (1 / v).mean()))
@@ -361,10 +361,10 @@ def fig8_4():
     ax.set_xlabel("hour of day (local)"); ax.set_ylabel(f"excess ({UG}), log scale")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=2, fontsize=8.5)
     ax.set_title("A shallow, calm ERA5 night should be the worst hour; it is the cleanest")
-    fig.tight_layout(); save(fig, "fig8_4")
+    fig.tight_layout(); save(fig, "fig10_4")
 
 
-def fig8_5():
+def fig10_5():
     """Wet removal: anomaly on rain days vs dry days, for the station, the field and the background."""
     t = json.load(open(DEC / "theory_tests_2026_10_22.json"))["t4_wet_removal"]
     lab = ["CEA station", "delivered field", "background B"]
@@ -377,10 +377,10 @@ def fig8_5():
     ax.axvline(0, color=GREY, lw=0.8)
     ax.set_yticks(y); ax.set_yticklabels(lab); ax.set_xlabel("wet-day minus dry-day anomaly (%), 95 % interval")
     ax.set_title(f"Rain ≥ 10 mm: {t['wet_days']} wet vs {t['dry_days']} dry days")
-    fig.tight_layout(); save(fig, "fig8_5")
+    fig.tight_layout(); save(fig, "fig10_5")
 
 
-def fig8_6():
+def fig10_6():
     """Column-to-surface: PM/AOD falls as humidity grows the particles."""
     J = hourly()
     cnt = J.dropna(subset=["pm2_5"]).groupby("day").pm2_5.count()
@@ -396,10 +396,10 @@ def fig8_6():
                                                    label=f"OLS slope {b[0]:.2f}  (theory: −γ)")
     ax.set_xlabel("ln[1/(1 − RH)]   (daytime ERA5 RH)"); ax.set_ylabel("ln(PM$_{2.5}$ / AOD)")
     ax.legend(loc="lower left"); ax.set_title(f"{len(D)} MAIAC days: wetter air, more extinction per unit mass")
-    fig.tight_layout(); save(fig, "fig8_6")
+    fig.tight_layout(); save(fig, "fig10_6")
 
 
-def fig8_7():
+def fig10_7():
     """Emission closure: box-implied local emission vs the EDGAR inventory."""
     t = json.load(open(DEC / "theory_tests_2026_10_22.json"))["t2_box_closure"]
     yrs = ["2019", "2022"]
@@ -418,7 +418,292 @@ def fig8_7():
         ax.text(x[i] + 0.2, e[i] + 4, f"road {tr[i]:.1f}", ha="center", fontsize=8, color=RED)
     ax.set_xticks(x); ax.set_xticklabels(yrs); ax.set_ylabel("PM$_{2.5}$ emission (g s$^{-1}$)")
     ax.legend(loc="upper left", bbox_to_anchor=(1.0, 1.0)); ax.set_title("The excess holds ~7× the inventory's primary mass")
-    fig.tight_layout(); save(fig, "fig8_7")
+    fig.tight_layout(); save(fig, "fig10_7")
+
+
+# ── Part 1 the question and the data ─────────────────────────────────────────────────────────
+def _box(ax, x, y, w, h, text, fc, ec, fs=8.5, bold=False):
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.12", fc=fc, ec=ec, lw=1.1))
+    ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=fs, fontweight="bold" if bold else "normal",
+            linespacing=1.25)
+
+
+def _arrow(ax, a, b, c=SLATE):
+    ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=10, color=c, lw=1.0))
+
+
+def fig01_1():
+    """The whole pipeline on one page: inputs, the three components, the field, the evidence."""
+    from matplotlib.patches import Rectangle
+    fig, ax = plt.subplots(figsize=(W1, 7.2))
+    ax.set_xlim(-0.75, 10); ax.set_ylim(0, 14.2); ax.axis("off")
+    bands = [(9.5, 14.1, "#F4F6F9", SLATE, "INPUTS · Parts 1–5"), (6.5, 9.1, "#EEF5F6", TEAL, "COMPONENTS · 7, 10, 11"),
+             (4.2, 6.1, "#FDF8EE", AMBER, "FIELD · 8, 11"), (1.4, 3.8, "#F1F7F2", GREEN, "EVIDENCE · 6, 9, 10, 12")]
+    for y0, y1, fc, ec, t in bands:
+        ax.add_patch(Rectangle((-0.7, y0), 10.7, y1 - y0, fc=fc, ec="none"))
+        ax.text(-0.38, (y0 + y1) / 2, t, fontsize=7.3, fontweight="bold", color=ec, rotation=90, ha="center", va="center")
+    inputs = [(0.15, "Satellite surface\nvan Donkelaar\n(annual, 1 km)"), (2.6, "Reanalysis\nGEOS-CF, CAMS,\nERA5, ERA5-Land"),
+              (5.05, "Satellite swaths\nMAIAC AOD,\nTROPOMI NO$_2$"), (7.5, "Terrain, geography\nSRTM DEM,\nOSM, 1 km grid")]
+    for x, t in inputs:
+        _box(ax, x, 11.55, 2.3, 1.95, t, "white", SLATE, fs=8)
+    _box(ax, 0.15, 9.7, 4.7, 1.5, "Two low-cost sensors (FECT)\ntraining labels, Barkjohn-corrected", "white", SLATE, fs=8)
+    _box(ax, 5.1, 9.7, 4.7, 1.5, "CEA regulatory station\nJan 2019 – Jun 2021 fits level, cycle, width;\nlater record held out",
+         "white", SLATE, fs=8)
+    comps = [(0.15, "T(t)  temporal anchor\nlag-free LightGBM quantiles,\nre-anchored × β, sharpened"),
+             (3.5, "B(t)  regional background\nlong-lived, capped;\nlocal fraction f ≈ 0.51"),
+             (6.85, "P(x,y,t)  local pattern\nS$_\\mathrm{emit}$ × M (confinement),\nunit mean")]
+    for x, t in comps:
+        _box(ax, x, 6.7, 3.0, 1.85, t, "white", TEAL, fs=8)
+    for x0 in (1.65, 5.0, 8.35):
+        _arrow(ax, (x0, 9.5), (x0, 8.6), TEAL)
+    _box(ax, 0.6, 4.35, 8.8, 1.3,
+         "PM = B + max(T−B, 0)·P + min(T−B, 0) + ε(P−1)\n1 km, hourly, 2019–2023, central value and 90 % interval",
+         "white", AMBER, fs=9, bold=True)
+    for x0 in (1.65, 5.0, 8.35):
+        _arrow(ax, (x0, 6.5), (x0, 5.7), AMBER)
+    ev = [(0.15, "Kandy records\nCEA held out,\nNBRO, Attanayake"), (2.6, "Ten-city transfer\nbudget-matched\nscorecard"),
+          (5.05, "Information ladder\n104 cities,\ndeployed rung"), (7.5, "Physics checks\nbox model, O$_x$,\nrain, emissions")]
+    for x, t in ev:
+        _box(ax, x, 1.55, 2.3, 1.75, t, "white", GREEN, fs=8)
+        _arrow(ax, (x + 1.15, 4.2), (x + 1.15, 3.35), GREEN)
+    _box(ax, 0.6, 0.15, 8.8, 0.95, "Engineering (Part 13): claims register, schemas, provenance, tests, release parity",
+         "white", GREY, fs=8.5)
+    fig.tight_layout(); save(fig, "fig01_1")
+
+
+def fig01_2():
+    """Which record covers which years (computed from the stored records)."""
+    import theory_tests_2026_10_22 as tt
+    d = pd.read_parquet(KP / "data" / "processed" / "stage1_v3" / "dataset_v3_hourly.parquet",
+                        columns=["datetime_utc", "sensor_id", "pm25_observed"]).dropna()
+    d["day"] = pd.to_datetime(d.datetime_utc, utc=True).dt.tz_convert("Asia/Colombo").dt.tz_localize(None).dt.floor("D")
+    cea = pd.read_csv(tt.CEA, parse_dates=["t_local"]).dropna(subset=["pm2_5"])
+    cea["day"] = cea.t_local.dt.floor("D")
+    rows = [("FECT Akurana (12451)", d[d.sensor_id == 12451].day.unique(), SLATE),
+            ("FECT Hantana (33495)", d[d.sensor_id == 33495].day.unique(), SLATE),
+            ("CEA AAQMS", cea.day.unique(), RED)]
+    spans = [("NBRO (digitised)", ("2021-01-01", "2022-12-31"), AMBER),
+             ("Attanayake LCS", ("2022-11-02", "2023-12-31"), AMBER),
+             ("KOALA / Senarathna", ("2019-01-01", "2019-12-31"), GREY),
+             ("delivered field", ("2019-01-01", "2023-12-31"), TEAL),
+             ("extension tier (unsupported)", ("2024-01-01", "2026-06-30"), "#9AB8BE")]
+    fig, ax = plt.subplots(figsize=(W1, 3.0))
+    n = len(rows) + len(spans)
+    for i, (lab, days, c) in enumerate(rows):
+        y = n - i
+        ax.scatter(pd.to_datetime(days), np.full(len(days), y), marker="|", s=40, color=c, lw=0.6)
+        ax.text(pd.Timestamp("2017-12-15"), y, lab, ha="right", va="center", fontsize=8.5)
+    for j, (lab, (a, b), c) in enumerate(spans):
+        y = n - len(rows) - j
+        ax.plot([pd.Timestamp(a), pd.Timestamp(b)], [y, y], lw=6, color=c, solid_capstyle="butt")
+        ax.text(pd.Timestamp("2017-12-15"), y, lab, ha="right", va="center", fontsize=8.5)
+    ax.axvspan(pd.Timestamp("2019-01-01"), pd.Timestamp("2021-07-01"), color=RED, alpha=0.06, lw=0)
+    ax.axvspan(pd.Timestamp("2022-10-01"), pd.Timestamp("2023-11-20"), color=GREEN, alpha=0.08, lw=0)
+    ax.text(pd.Timestamp("2020-03-15"), n + 0.8, "CEA: fitting window", ha="center", fontsize=8, color=RED)
+    ax.text(pd.Timestamp("2023-04-15"), n + 0.8, "CEA: held out", ha="center", fontsize=8, color=GREEN)
+    ax.set_xlim(pd.Timestamp("2018-01-01"), pd.Timestamp("2026-10-31")); ax.set_ylim(0.3, n + 1.3)
+    ax.set_yticks([]); ax.spines["left"].set_visible(False)
+    fig.tight_layout(); save(fig, "fig01_2")
+
+
+# ── Part 2 geography ─────────────────────────────────────────────────────────────────────────
+PIN = KP / "data" / "processed" / "pinn_inputs"
+OSM = DEC / "osm_kandy"
+SITES = {"CEA AAQMS": (7.2906, 80.6337), "FECT Hantana": (7.265, 80.625)}
+
+
+def elev():
+    z = np.load(PIN / "kandy_elev_grid_100m.npz")
+    return z["elev"], z["lat_grid"], z["lon_grid"]
+
+
+def hillshade(e, az=315, alt=45, dx=100.0):
+    gy, gx = np.gradient(e, dx)
+    slope = np.arctan(np.hypot(gx, gy)); aspect = np.arctan2(-gx, gy)
+    a, z = np.radians(az), np.radians(90 - alt)
+    return np.cos(z) * np.cos(slope) + np.sin(z) * np.sin(slope) * np.cos(a - aspect)
+
+
+def fig02_1():
+    """The Kandy domain: terrain, the 1 km model grid, rivers, places and monitors."""
+    import geopandas as gpd
+    e, la, lo = elev()
+    fig, ax = plt.subplots(figsize=(W1, 5.4))
+    ext = [lo.min(), lo.max(), la.min(), la.max()]
+    im = ax.imshow(e, origin="lower", extent=ext, cmap="gist_earth", vmin=350, vmax=1300, alpha=0.95)
+    ax.imshow(hillshade(e), origin="lower", extent=ext, cmap="gray", alpha=0.28)
+    m = np.load(DEC / "M_confinement_kandy.npz")
+    dlat, dlon = np.diff(m["lats"]).mean(), np.diff(m["lons"]).mean()
+    for v in np.r_[m["lats"] - dlat / 2, m["lats"][-1] + dlat / 2]:
+        ax.axhline(v, color="white", lw=0.35, alpha=0.7)
+    for v in np.r_[m["lons"] - dlon / 2, m["lons"][-1] + dlon / 2]:
+        ax.axvline(v, color="white", lw=0.35, alpha=0.7)
+    try:
+        gpd.read_file(OSM / "rivers.geojson").plot(ax=ax, color="#1f5fa8", lw=0.8)
+        pl = gpd.read_file(OSM / "places.geojson")
+        pl = pl[pl.place.isin(["town", "suburb", "city"])]
+        for _, r in pl.iterrows():
+            x, y = r.geometry.x, r.geometry.y
+            if ext[0] < x < ext[1] and ext[2] < y < ext[3]:
+                ax.text(x, y, r["name"], fontsize=6.5, color="black", ha="center", va="center",
+                        bbox=dict(boxstyle="round,pad=0.1", fc="white", ec="none", alpha=0.6))
+    except Exception:
+        pass
+    for k, (y, x) in SITES.items():
+        ax.plot(x, y, marker="*", ms=13, color=RED, mec="white", mew=0.8)
+        ax.text(x + 0.004, y - 0.006, k, fontsize=8, color=RED, fontweight="bold")
+    ax.set_xlim(ext[:2]); ax.set_ylim(ext[2:])
+    ax.set_xlabel("longitude (°E)"); ax.set_ylabel("latitude (°N)")
+    cb = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.02); cb.set_label("elevation (m a.s.l.)")
+    ax.set_title("The 15 × 15 km domain and its 16 × 16 grid of 1 km cells")
+    fig.tight_layout(); save(fig, "fig02_1")
+
+
+def fig02_2():
+    """Terrain cross-sections through the CEA station."""
+    e, la, lo = elev()
+    i = np.abs(la[:, 0] - 7.2906).argmin(); j = np.abs(lo[0] - 80.6337).argmin()
+    fig, ax = plt.subplots(2, 1, figsize=(W1, 3.6))
+    km_x = (lo[0] - lo[0, 0]) * 111.32 * np.cos(np.radians(7.29)); km_y = (la[:, 0] - la[0, 0]) * 110.6
+    for a, x, z, lab, xl in ((ax[0], km_x, e[i, :], "west → east", "km from west edge"),
+                              (ax[1], km_y, e[:, j], "south → north", "km from south edge")):
+        a.fill_between(x, 350, z, color=SLATE, alpha=0.35, lw=0); a.plot(x, z, color=SLATE, lw=1.2)
+        a.axhline(z.min() + 300, color=AMBER, ls="--", lw=1, label="valley floor + 300 m (H$_\\mathrm{ridge}$)")
+        a.axvline(x[j if a is ax[0] else i], color=RED, lw=1, label="CEA station")
+        a.set_ylabel("m a.s.l."); a.set_xlabel(xl); a.set_title(lab); a.set_ylim(350, 1300)
+    ax[0].legend(loc="upper left", fontsize=8, ncol=2)
+    fig.tight_layout(); save(fig, "fig02_2")
+
+
+def fig02_3():
+    """The spatial layers of the model on the 1 km grid: height above floor, confinement and emission proxy."""
+    m = np.load(DEC / "M_confinement_kandy.npz"); s = np.load(DEC / "S_emit_kandy.npz")
+    ext = [m["lons"][0], m["lons"][-1], m["lats"][0], m["lats"][-1]]
+    fig, ax = plt.subplots(1, 3, figsize=(W2, 2.5))
+    for a, arr, lab, cm in ((ax[0], m["dz_grid"], "Δz: height above floor (m)", "terrain"),
+                            (ax[1], m["c"], "confinement c (z-score of −Δz)", "magma"),
+                            (ax[2], s["S_emit"], "S$_\\mathrm{emit}$ (unit mean)", "YlOrRd")):
+        im = a.imshow(arr, origin="lower", extent=ext, cmap=cm, aspect="equal")
+        a.set_title(lab, fontsize=9); a.set_xticks([]); a.set_yticks([])
+        cb = fig.colorbar(im, ax=a, fraction=0.046, pad=0.03); cb.ax.tick_params(labelsize=7.5)
+        a.plot(80.6337, 7.2906, "*", color="white", mec="black", ms=9)
+    panel(ax[0], "a"); panel(ax[1], "b"); panel(ax[2], "c")
+    fig.tight_layout(); save(fig, "fig02_3")
+
+
+# ── Part 3 meteorology ───────────────────────────────────────────────────────────────────────
+def met_hourly():
+    if "met" not in _cache:
+        import theory_tests_2026_10_22 as tt
+        g = []
+        for y in tt.YEARS:
+            x = pd.read_parquet(tt.GRID / f"inference_grid_{y}_s12451.parquet",
+                                columns=["datetime_utc", "blh_m", "u10", "v10", "t2m", "d2m", "t925_K"])
+            x.index = pd.to_datetime(x.datetime_utc, utc=True).dt.tz_convert("Asia/Colombo").dt.tz_localize(None)
+            g.append(x[~x.index.duplicated()].drop(columns="datetime_utc"))
+        g = pd.concat(g)
+        t2, d2 = g.t2m.astype(float), g.d2m.astype(float)
+        if t2.median() < 100:
+            t2, d2 = t2 + 273.15, d2 + 273.15
+        g["T"] = t2 - 273.15; g["rh"] = tt.magnus_rh(t2, d2); g["ws"] = np.hypot(g.u10, g.v10)
+        g["wd"] = (np.degrees(np.arctan2(-g.u10, -g.v10)) + 360) % 360
+        g["dth"] = g.t925_K.astype(float) - t2 + 0.0098 * 260
+        g["rain"] = tt.imerg_daily().reindex(g.index.floor("D")).to_numpy() if False else np.nan
+        _cache["met"] = g
+    return _cache["met"]
+
+
+def fig03_1():
+    """The seasonal cycle: rain, mixing height, wind and PM2.5."""
+    import theory_tests_2026_10_22 as tt
+    g = met_hourly()
+    rain = tt.imerg_daily()
+    rm = rain.groupby([rain.index.year, rain.index.month]).sum().groupby(level=1).mean()
+    mid = g[g.index.hour.isin([12, 13, 14, 15])]; nig = g[g.index.hour.isin([0, 1, 2, 3, 4])]
+    pm = tourn().obs; pmm = pm.groupby(pm.index.month).mean()
+    mo = np.arange(1, 13); lab = list("JFMAMJJASOND")
+    fig, ax = plt.subplots(2, 2, figsize=(W2, 4.4), sharex=True)
+    ax = ax.ravel()
+    ax[0].bar(mo, rm.reindex(mo), color="#1f5fa8", width=0.7); ax[0].set_ylabel("IMERG rain (mm/month)")
+    ax[0].set_title("rain")
+    ax[1].plot(mo, mid.groupby(mid.index.month).blh_m.mean().reindex(mo), "o-", color=AMBER, label="12–15 h")
+    ax[1].plot(mo, nig.groupby(nig.index.month).blh_m.mean().reindex(mo), "s-", color=SLATE, label="00–04 h")
+    ax[1].set_ylabel("ERA5 mixing height (m)"); ax[1].legend(fontsize=8); ax[1].set_title("mixing height")
+    ax[2].plot(mo, g.groupby(g.index.month).ws.mean().reindex(mo), "o-", color=TEAL)
+    ax[2].set_ylabel("10 m wind speed (m s$^{-1}$)"); ax[2].set_title("wind")
+    ax[3].bar(mo, pmm.reindex(mo), color=RED, width=0.7, alpha=0.85); ax[3].set_ylabel(f"CEA PM$_{{2.5}}$ ({UG})")
+    ax[3].set_title("PM$_{2.5}$ at the CEA station")
+    # Department of Meteorology seasons: 1st inter-monsoon Mar-Apr, SW monsoon May-Sep,
+    # 2nd inter-monsoon Oct-Nov, NE monsoon Dec-Feb
+    for a in ax:
+        a.axvspan(4.5, 9.5, color=TEAL, alpha=0.08, lw=0)
+        a.axvspan(11.5, 12.5, color=AMBER, alpha=0.08, lw=0); a.axvspan(0.5, 2.5, color=AMBER, alpha=0.08, lw=0)
+        a.set_xticks(mo); a.set_xticklabels(lab)
+    top = ax[0].get_ylim()[1]; ax[0].set_ylim(0, top * 1.18)
+    for x, t, c in ((1.5, "NE", AMBER), (3.5, "IM1", GREY), (7, "SW monsoon", TEAL), (10.5, "IM2", GREY), (12, "NE", AMBER)):
+        ax[0].text(x, top * 1.08, t, ha="center", fontsize=8, color=c)
+    for k, a in zip("abcd", ax):
+        panel(a, k)
+    fig.tight_layout(); save(fig, "fig03_1")
+
+
+def fig03_2():
+    """The daily cycle of the lower atmosphere, by season."""
+    g = met_hourly()
+    seas = {"DJF": [12, 1, 2], "MAM": [3, 4, 5], "JJA": [6, 7, 8], "SON": [9, 10, 11]}
+    cols = {"DJF": SLATE, "MAM": RED, "JJA": TEAL, "SON": AMBER}
+    fig, ax = plt.subplots(2, 2, figsize=(W2, 4.4), sharex=True)
+    ax = ax.ravel()
+    for s, mm in seas.items():
+        x = g[g.index.month.isin(mm)]; h = x.groupby(x.index.hour)
+        ax[0].plot(h.blh_m.mean(), color=cols[s], lw=1.5, label=s)
+        ax[1].plot(h.ws.mean(), color=cols[s], lw=1.5)
+        ax[2].plot(h["T"].mean(), color=cols[s], lw=1.5)
+        ax[3].plot(h.dth.mean(), color=cols[s], lw=1.5)
+    ax[0].set_ylabel("mixing height (m)"); ax[1].set_ylabel("wind (m s$^{-1}$)"); ax[2].set_ylabel("2 m temperature (°C)")
+    ax[3].set_ylabel("Δθ = T$_{925}$ − T$_{2m}$ + Γ$_d$Δz (K)"); ax[3].axhline(0, color=GREY, lw=0.7)
+    for a, t in zip(ax, ["mixing height", "10 m wind", "temperature", "inversion strength"]):
+        a.set_title(t); a.set_xticks(range(0, 24, 6))
+    ax[2].set_xlabel("hour (local)"); ax[3].set_xlabel("hour (local)"); ax[0].legend(fontsize=8, ncol=2)
+    for k, a in zip("abcd", ax):
+        panel(a, k)
+    fig.tight_layout(); save(fig, "fig03_2")
+
+
+def fig03_3():
+    """Wind roses by monsoon season (ERA5 10 m)."""
+    g = met_hourly()
+    seas = {"SW monsoon (May–Sep)": [5, 6, 7, 8, 9], "NE monsoon (Dec–Feb)": [12, 1, 2],
+            "inter-monsoon (Mar–Apr, Oct–Nov)": [3, 4, 10, 11]}
+    fig, ax = plt.subplots(1, 3, figsize=(W2, 2.6), subplot_kw=dict(projection="polar"))
+    bins = np.arange(0, 361, 22.5)
+    for a, (s, mm) in zip(ax, seas.items()):
+        x = g[g.index.month.isin(mm)]
+        hist, _ = np.histogram(x.wd, bins=bins, weights=x.ws)
+        a.bar(np.radians(bins[:-1] + 11.25), hist / hist.sum(), width=np.radians(20), color=TEAL, alpha=0.8)
+        a.set_theta_zero_location("N"); a.set_theta_direction(-1); a.set_yticklabels([])
+        a.set_title(s, fontsize=8.5, pad=12); a.tick_params(labelsize=7)
+    fig.suptitle("Direction the wind blows FROM, weighted by speed", fontsize=9.5, y=1.02)
+    fig.tight_layout(); save(fig, "fig03_3")
+
+
+def fig03_4():
+    """WindNinja diagnostic winds over the terrain: day vs night, south-westerly flow."""
+    w = np.load(PIN / "windninja_library.npz")
+    e, la, lo = elev()
+    d = int(np.argmin(np.abs(w["dirs"] - 225.0)))
+    fig, ax = plt.subplots(1, 2, figsize=(W2, 3.1), sharey=True)
+    ext = [lo.min(), lo.max(), la.min(), la.max()]
+    LA, LO = np.meshgrid(w["lats"], w["lons"], indexing="ij")
+    for a, r in zip(ax, (1, 0)):
+        a.imshow(e, origin="lower", extent=ext, cmap="gist_earth", vmin=350, vmax=1300, alpha=0.85)
+        u, v = w["u"][d, 0, r], w["v"][d, 0, r]
+        s = (slice(None, None, 4), slice(None, None, 4))
+        a.quiver(LO[s], LA[s], u[s], v[s], color="black", scale=25, width=0.004)
+        a.set_title(f"{w['regimes'][r]} regime, 1 m s$^{{-1}}$ from 225°"); a.set_xlabel("longitude (°E)")
+        a.plot(80.6337, 7.2906, "*", color=RED, ms=10, mec="white")
+    ax[0].set_ylabel("latitude (°N)")
+    fig.tight_layout(); save(fig, "fig03_4")
 
 
 FIGS = {k: v for k, v in globals().items() if k.startswith("fig") and callable(v)}

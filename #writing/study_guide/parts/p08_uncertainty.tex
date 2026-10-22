@@ -1,4 +1,4 @@
-\guidepart{Uncertainty: intervals, coverage and conformal calibration}
+\guidepart{Uncertainty: intervals, coverage and conformal calibration}\label{part:uncert}
 
 \partsources{\texttt{models/blend\_v3.py} and the lag-free quantile boosters (Stage A v3), \texttt{kandy\_interval\_widen\_fit.py}
 (F.137), \texttt{kandy\_cea\_interval\_check.py} (F.136), \texttt{kandy\_cea\_interval\_by\_level.py} (F.140), gotcha
@@ -29,7 +29,7 @@ uncertainty altogether.
 \subsection{Two kinds of interval}
 
 A \textbf{confidence interval} describes uncertainty about a fixed quantity estimated from data, such as an
-annual mean or a correlation (Part~4). It shrinks as data accumulate. A \textbf{prediction interval} describes
+annual mean or a correlation (Part~\ref{part:stats}). It shrinks as data accumulate. A \textbf{prediction interval} describes
 where a single new observation will fall. It cannot shrink below the irreducible scatter of the observations
 themselves: even a perfect model of the mean leaves each hour's value uncertain.
 
@@ -48,12 +48,12 @@ Irreducible variability & Hour-to-hour changes the drivers cannot explain: a pas
 Parameter uncertainty & The fitted values of the level factor $\beta$, the local fraction $f$, the widening factor. \\
 Structural uncertainty & Whether the additive form, the emission proxy and the confinement prior are right. \\
 Measurement uncertainty & Sensor calibration, the humidity correction, the regulatory instrument's own error. \\
-Representativeness & A point measurement against a 1\,km cell mean (change of support, Section~6.8). \\
+Representativeness & A point measurement against a 1\,km cell mean (change of support, Section~\ref{sec:support}). \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-Only some of these enter the delivered interval (Section~6.9). Saying which is part of the result.
+Only some of these enter the delivered interval (Section~\ref{sec:omits}). Saying which is part of the result.
 
 % ==================================================================================================
 \subsection{Learning a quantile: the pinball loss}
@@ -68,7 +68,7 @@ $\tau=0.95$, an observation above the prediction costs 0.95 per unit and one bel
 model is pushed upward until only 5\,\% of observations exceed it (Figure~\ref{fig:pinball}).
 
 \begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{fig6_1}
+\includegraphics[width=\linewidth]{fig08_1}
 \caption{Pinball loss for $\tau=0.05$, 0.5 and 0.95 as a function of the residual.}\label{fig:pinball}
 \end{figure}
 
@@ -211,13 +211,13 @@ Figure~\ref{fig:interval-fortnight} shows the result on a held-out fortnight, an
 misses changed.
 
 \begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{fig6_2}
+\includegraphics[width=\linewidth]{fig08_2}
 \caption{The delivered 90\,\% interval at the CEA station cell over the best-covered held-out fortnight, with the
 station's hourly observations. Misses (red) cluster on clean days below the interval.}\label{fig:interval-fortnight}
 \end{figure}
 
 \begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{fig6_3}
+\includegraphics[width=\linewidth]{fig08_3}
 \caption{Held-out hours missed below (slate) and above (red) the interval, pooled and by season: (a) as first
 delivered; (b) after the daily-cycle refit and widening. Numbers are coverage. The dashed line is the nominal
 10\,\% miss rate.}\label{fig:misses}
@@ -236,7 +236,7 @@ held-out hours by condition (Figure~\ref{fig:cond}): in the south-west monsoon (
 35\,µg\,m$^{-3}$ only \claim{ceaiv.held.above35.coverage}\,\%, every miss above the interval.
 
 \begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{fig6_4}
+\includegraphics[width=\linewidth]{fig08_4}
 \caption{Held-out coverage by quintile of the observed value and on hours above 35\,µg\,m$^{-3}$ (teal), and after
 removing each group's median offset (grey).}\label{fig:cond}
 \end{figure}
@@ -281,7 +281,7 @@ The continuous ranked probability score (CRPS) generalises this to a whole predi
 the absolute error for a point forecast.
 
 % ==================================================================================================
-\subsection{Point against cell: change of support}
+\subsection{Point against cell: change of support}\label{sec:support}
 
 The model predicts the mean over a 1\,km cell; a monitor measures one point. Even a perfect cell mean differs from
 any point inside it, because concentrations vary within the cell (a roadside versus a garden). That difference is
@@ -295,7 +295,7 @@ cell means; part of what $k$ absorbs is this term, which the project's own estim
 when it was identified independently from co-located instruments.
 
 % ==================================================================================================
-\subsection{What the interval does not contain}
+\subsection{What the interval does not contain}\label{sec:omits}
 
 The delivered interval comes from the anchor's quantiles, scaled by the local pattern, with the background entering
 through a fixed band. It omits the uncertainty of:

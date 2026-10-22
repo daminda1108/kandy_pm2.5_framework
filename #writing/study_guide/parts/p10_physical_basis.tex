@@ -1,4 +1,4 @@
-\guidepart{The physical basis of the model}
+\guidepart{The physical basis of the model}\label{part:physics}
 
 \partsources{ENS\,4222 study notes \parencite{ENS4222Notes}, Parts 1, 3--9; \texttt{theory\_tests\_2026\_10\_22.py} and
 \texttt{exp\_physics\_2026\_10\_22.py} (specifications \texttt{f149ea3}, \texttt{7db1999}; ledger F.144--F.146);
@@ -26,7 +26,7 @@ its failures; it sets none of its fitted numbers.
 \end{sixsentences}
 
 % ==================================================================================================
-\subsection{The budget equation and the two boxes}
+\subsection{The budget equation and the two boxes}\label{sec:box}
 
 Course Part~8 (pp.\,79--86) starts from conservation of mass. For a well-mixed box holding mass $m$ of a species,
 \[
@@ -51,7 +51,7 @@ time scale of particle lifetimes, the city box on the flushing time $L/u$ (Figur
 \end{keyidea}
 
 \begin{figure}[htbp]\centering
-\includegraphics[width=0.92\linewidth]{fig8_1}
+\includegraphics[width=0.92\linewidth]{fig10_1}
 \caption{The two-box picture behind the additive decomposition. Flushing times are the median of $15\,\mathrm{km}/u$
 from ERA5 10\,m wind, 2019--2023.}\label{fig:twobox}
 \end{figure}
@@ -70,7 +70,7 @@ $u=\claim{thy.t1.ws_midday}$\,m\,s$^{-1}$; night $H=\claim{thy.t1.blh_night}$\,m
 \step{4. Flushing times.} $15\,000/2.2=6\,800$\,s $\approx1.9$\,h by day; $15\,000/1.3\approx3.2$\,h by night.
 \end{worked}
 
-Sections~8.6 and 8.9 put both predictions---the night ratio and the absolute size---against the data.
+Sections~\ref{sec:valley} and~\ref{sec:closure} put both predictions---the night ratio and the absolute size---against the data.
 
 % ==================================================================================================
 \subsection{Lifetimes and the two time scales}
@@ -88,7 +88,7 @@ separation holds. The excess remembers longer than one flushing time
 persists for a day or more.
 
 \begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{fig8_2}
+\includegraphics[width=\linewidth]{fig10_2}
 \caption{Autocorrelation of anomalies of (a) the hourly local excess at the CEA station and (b) the daily
 background. The dashed line is $1/e$.}\label{fig:timescales}
 \end{figure}
@@ -151,7 +151,7 @@ regional oxidant follows the constructed background more closely than the local 
 chemistry-based check on the background.
 
 \begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{fig8_3}
+\includegraphics[width=\linewidth]{fig10_3}
 \caption{Mean diurnal cycles at the CEA station, 2019 to mid-2021: O$_3$, NO$_2$, O$_x$ (left axis, the station's
 reported unit) and PM\textsubscript{2.5} (right axis). The shaded hours are the morning rush.}\label{fig:ox}
 \end{figure}
@@ -208,12 +208,12 @@ from ERA5. Both are context for why the satellite level needs a measured correct
 not an explanation of its value.
 
 \begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{fig8_6}
+\includegraphics[width=\linewidth]{fig10_6}
 \caption{$\ln(\mathrm{PM_{2.5}}/\mathrm{AOD})$ against the humidity growth variable on MAIAC days at the CEA station.}\label{fig:aod}
 \end{figure}
 
 % ==================================================================================================
-\subsection{The boundary layer and the valley}
+\subsection{The boundary layer and the valley}\label{sec:valley}
 
 Course Part~6 (pp.\,58--68): by day the sun heats the ground, the air becomes unstable and mixes to a depth of a
 kilometre or more; at night the ground cools, a surface inversion forms and the mixing layer collapses to a few
@@ -230,7 +230,7 @@ profile the model uses. Comparing hours of the same clock time and month, the el
 $1/(uH)$ is \claim{thy.t1.el_all.a} [\claim{thy.t1.el_all.lo}, \claim{thy.t1.el_all.hi}], against 1 for the box.
 
 \begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{fig8_4}
+\includegraphics[width=\linewidth]{fig10_4}
 \caption{Mean local excess at the CEA station by hour (orange) and the box-model prediction at constant emission,
 scaled to match at midday (grey), log scale.}\label{fig:vent}
 \end{figure}
@@ -281,7 +281,7 @@ Rain-out and wash-out are the main sinks of fine particles (course Part~5). A ra
 washout is carried by the background (from the reanalysis) but not by the local excess.
 
 \begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{fig8_5}
+\includegraphics[width=\linewidth]{fig10_5}
 \caption{Wet-day minus dry-day anomaly, relative to the month, with 95\,\% intervals from a month-stratified
 bootstrap.}\label{fig:wet}
 \end{figure}
@@ -303,7 +303,7 @@ from noise.
 \end{worked}
 
 % ==================================================================================================
-\subsection{Closing the budget against an inventory}
+\subsection{Closing the budget against an inventory}\label{sec:closure}
 
 Turn the box around: if the observed excess is $\Delta C$, the emission needed to sustain it is
 $E=\Delta C\,u\,H\,W$.
@@ -316,7 +316,7 @@ primary PM\textsubscript{2.5} emission in the domain at \claim{thy.t2.edgar_2019
 explain.
 
 \begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{fig8_7}
+\includegraphics[width=\linewidth]{fig10_7}
 \caption{Box-implied daytime local emission against EDGAR v8.1 PM\textsubscript{2.5} emission in the 15\,km domain, by
 sector.}\label{fig:closure}
 \end{figure}
@@ -417,7 +417,7 @@ With $\gamma=0.65$, by what factor does $f(\mathrm{RH})$ change between RH 60\,\
 \end{problem}
 
 \begin{problem}{8.8 (night ratio)}
-Using the ERA5 medians of Section~8.1, what night/midday excess ratio does the box predict at constant emission?
+Using the ERA5 medians of Section~\ref{sec:box}, what night/midday excess ratio does the box predict at constant emission?
 The station shows 0.39. What night/midday emission ratio would reconcile them?
 \end{problem}
 

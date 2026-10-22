@@ -2601,6 +2601,69 @@ def guide_2026_10_22(c: Claims) -> None:
           n=len(h), source=f.name, ledger="F.139")
     c.add("guide.ho.field.bias", int(_bi.round(100 * (h.field.mean() / h.obs.mean() - 1))), stat="held-out bias %, field",
           n=len(h), source=f.name, ledger="F.139")
+    # geography: terrain and grid (read from the arrays the model uses)
+    pin = REPO / "data" / "processed" / "pinn_inputs"
+    z = np.load(pin / "kandy_elev_grid_100m.npz")
+    e = z["elev"].astype(float)
+    for k, v in (("elev_min", np.nanmin(e)), ("elev_max", np.nanmax(e)), ("elev_p5", np.nanpercentile(e, 5)),
+                 ("elev_median", np.nanmedian(e)), ("relief", np.nanmax(e) - np.nanmin(e))):
+        c.add(f"guide.geo.{k}", int(_bi.round(float(v))), stat=f"SRTM 100 m grid over the 15 km domain, {k} (m)",
+              n=int(np.isfinite(e).sum()), source="kandy_elev_grid_100m.npz", ledger="—")
+    m = np.load(DEC / "M_confinement_kandy.npz"); s = np.load(DEC / "S_emit_kandy.npz")
+    c.add("guide.geo.ncell", int(m["c"].size), stat="cells in the delivered grid", n=None, source="M_confinement_kandy.npz", ledger="—")
+    c.add("guide.geo.dlat_km", round(float(np.diff(m["lats"]).mean() * 110.57), 2), stat="grid step, north-south (km)",
+          n=None, source="M_confinement_kandy.npz", ledger="—")
+    c.add("guide.geo.dlon_km", round(float(np.diff(m["lons"]).mean() * 111.32 * np.cos(np.radians(7.29))), 2),
+          stat="grid step, east-west (km)", n=None, source="M_confinement_kandy.npz", ledger="—")
+    c.add("guide.geo.dz_max", int(_bi.round(float(m["dz_grid"].max()))), stat="max height above floor on the 1 km grid (m)",
+          n=None, source="M_confinement_kandy.npz", ledger="—")
+    c.add("guide.geo.kappa", round(float(m["kappa"]), 2), stat="confinement strength (prior)", n=None,
+          source="M_confinement_kandy.npz", ledger="F.142")
+    c.add("guide.geo.hridge", int(_bi.round(float(m["H_ridge_m"]))), stat="ridge mixing-height scale (m)", n=None,
+          source="M_confinement_kandy.npz", ledger="F.142")
+    c.add("guide.geo.semit_min", round(float(s["S_emit"].min()), 3), stat="S_emit minimum (unit mean)", n=None,
+          source="S_emit_kandy.npz", ledger="—")
+    c.add("guide.geo.semit_max", round(float(s["S_emit"].max()), 3), stat="S_emit maximum (unit mean)", n=None,
+          source="S_emit_kandy.npz", ledger="—")
+    eps = json.loads((DEC / "additive_v3_eps.json").read_text())
+    c.add("guide.model.eps0", round(float(eps["eps0"]), 2), stat="ventilated-hour floor eps0 (ug m-3)", n=None,
+          source="additive_v3_eps.json", ledger="F.47")
+    # meteorology: climatology from the model's own driver grid and IMERG, 2019-2023
+    import theory_tests_2026_10_22 as tt
+    g = []
+    for y in tt.YEARS:
+        x = pd.read_parquet(tt.GRID / f"inference_grid_{y}_s12451.parquet", columns=["datetime_utc", "blh_m", "u10", "v10", "t2m", "d2m"])
+        x.index = pd.to_datetime(x.datetime_utc, utc=True).dt.tz_convert(tt.TZ).dt.tz_localize(None)
+        g.append(x[~x.index.duplicated()])
+    g = pd.concat(g)
+    t2 = g.t2m.astype(float); t2 = t2 - 273.15 if t2.median() > 100 else t2
+    d2 = g.d2m.astype(float); d2 = d2 - 273.15 if d2.median() > 100 else d2
+    rh = tt.magnus_rh(t2 + 273.15, d2 + 273.15); ws = np.hypot(g.u10, g.v10)
+    hr = g.index.hour
+    for k, v, dp in (("t2m_mean", t2.mean(), 1), ("rh_mean", rh.mean(), 0), ("ws_mean", ws.mean(), 1),
+                     ("blh_mid_median", g.blh_m[np.isin(hr, [12, 13, 14, 15])].median(), 0),
+                     ("blh_night_median", g.blh_m[np.isin(hr, [0, 1, 2, 3, 4])].median(), 0)):
+        c.add(f"guide.met.{k}", round(float(v), dp) if dp else int(_bi.round(float(v))), stat=f"{k}, 2019-2023 hourly",
+              n=int(len(g)), source="inference_grid_{y}_s12451.parquet", ledger="—")
+    r = tt.imerg_daily()
+    r = r[(r.index.year >= 2019) & (r.index.year <= 2023)]
+    ann = r.groupby(r.index.year).sum()
+    mon = r.groupby([r.index.year, r.index.month]).sum().groupby(level=1).mean()
+    c.add("guide.met.rain_annual", int(_bi.round(float(ann.mean()))), stat="IMERG mean annual rain 2019-2023 (mm)",
+          n=len(ann), source="gpm_imerg_{y}.csv", ledger="—")
+    c.add("guide.met.rain_wettest_mm", int(_bi.round(float(mon.max()))), stat="IMERG wettest calendar month mean (mm)",
+          n=12, source="gpm_imerg_{y}.csv", ledger="—")
+    c.add("guide.met.rain_driest_mm", int(_bi.round(float(mon.min()))), stat="IMERG driest calendar month mean (mm)",
+          n=12, source="gpm_imerg_{y}.csv", ledger="—")
+    c.add("guide.met.wet_days_pct", int(_bi.round(100 * float((r >= 1).mean()))), stat="days with >= 1 mm (%)",
+          n=len(r), source="gpm_imerg_{y}.csv", ledger="—")
+    # the programme test register (generated; never typed by hand)
+    reg = (REPO / "docs" / "programme_test_register.md").read_text(encoding="utf-8")
+    mm = re.search(r"(\d+) registrations, (\d+) predictions — (\d+) held, (\d+) refuted, (\d+) not tested, (\d+) two-sided", reg)
+    if mm:
+        for k, v in zip(("registrations", "predictions", "held", "refuted", "not_tested", "two_sided"), mm.groups()):
+            c.add(f"guide.reg.{k}", int(v), stat=f"programme test register: {k}", n=None,
+                  source="programme_test_register.md", ledger="—")
 
 
 def audit_support_2026_10_21(c: Claims) -> None:
