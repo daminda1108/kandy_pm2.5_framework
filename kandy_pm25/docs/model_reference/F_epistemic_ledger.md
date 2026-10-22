@@ -6960,3 +6960,15 @@ the per-year satellite re-anchoring × β, so the delivered field is unaffected;
 same code, so its comparison is like-for-like. Not changed in production (a code edit would require a rebuild from the
 chain head, gotcha #109); fix together with the next scheduled rebuild. **Say:** nothing in results; cite the paper's
 coefficients when describing the method.
+
+## F.148 — 🔴 most of the exposure uplift comes from the assumed in-vehicle factor, whose citation reports the opposite direction (2026-10-22, found by the study-guide source check)
+
+`src/stage1_satml/decomp/exposure_weighting.py:18,46` multiplies the commuting term by `K_INVEHICLE = 1.5`, citing Hudda &
+Fruin (2013, ES&T 47, 11048, doi 10.1021/es401500c). That paper measures the **in-vehicle / roadway** ratio and finds it
+**between ~0 and 1** with windows closed (cabins cleaner than the road), so it cannot support an enhancement of 1.5 over
+ambient. Recomputed on the 2019–2023 mean delivered field (`additive_v3`), the dynamic population-weighted uplift is
+**5.7 %** with the factor and **1.6 %** with it set to 1: the factor carries about three quarters of the quoted ~6 %
+(`exposure.uplift_pct`). A roadway/background ratio above 1 is physically plausible but needs its own source. **Say:**
+*population weighting raises exposure by about 2 %; an assumed commuting enhancement raises it to about 6 %.* Thesis and
+summary wording citing "+6 % because people concentrate in the core" should be revised; production unchanged pending a
+sourced factor.
