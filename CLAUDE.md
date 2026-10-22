@@ -392,7 +392,7 @@ All paths are relative to `d:\ProjectCD\kandy_pm25\` unless stated otherwise.
   EDGAR v8.1 PM2.5 grids `data/external/edgar_v81/` (annual TONNES per cell). **Study guide** `#writing/study_guide/`
   (ENS4222-style LaTeX: `guide.sty`, `guide.tex`, `parts/p0N_*.tex`, `figures/build_figures.py`; build
   `python build.py [--figs]` → `Kandy_PM25_Research_Guide.pdf`; `\claim{tag}` tokens, unknown tag stops the build;
-  fonts Libertinus + Inter via MiKTeX). Parts 4, 6, 8 written; 1–3, 5, 7, 9–13 planned. Sources bib
+  fonts Libertinus + Inter via MiKTeX). All 15 parts written (158 pp, 43 figures, 242 claim tokens, 2026-10-22); findings F.147–F.149 came from its source checks. Sources bib
   `references/theory_guide.bib` (merged by `references/build_library.py`).
 
 **Infrastructure**
