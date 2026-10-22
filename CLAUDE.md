@@ -387,6 +387,13 @@ All paths are relative to `d:\ProjectCD\kandy_pm25\` unless stated otherwise.
 - 📦 September 2026 doc and script paths (figure and map plan, the 09-04 thesis build, campaign design + chemistry, campaign docs, paper-2 docs, paper-planning docs, papers read 2026-08-22) archived 2026-10-21: `docs/claude_md_archive/CLAUDE_archived_blocks.md`.
 - **Thesis A (current):** edit `#writing/theses/a/*.md` and `#writing/pool/**` (never `build/`); tables `#writing/src/t_tables.py`, captions `#writing/build/visuals.py`; build `#writing/build/build_docx.py --thesis a --no-word`; summary `#writing/summary/build_summary.py` (2 pp); changes after the freeze go in `CHANGELOG_thesis.md`.
 - **2026-10-20/21 scripts (`kandy_pm25/scripts/`):** `kandy_cea_baseline_tournament.py` (F.139) · `kandy_cea_interval_by_level.py` + `kandy_cea_uniform_field.py` (F.140) · `exp_kappa_controlled.py` (F.142) · `exp_rh_label_controlled.py` (F.143), both sandboxed in `data/processed/experiments/rh_kappa_2026-10-20/` · `build_test_register.py` → `docs/programme_test_register.md`. Plan `docs/improvement_plan_2026-10-20.md`.
+- **2026-10-22 physics + study guide:** `theory_tests_2026_10_22.py` (7 ENS4222 tests, spec `f149ea3`) · `exp_physics_2026_10_22.py`
+  (W/S/G, spec `7db1999`) → `decomp/{theory_tests,exp_physics}_2026_10_22.json`, ledger F.144–F.146, claims `thy.*`/`guide.*`.
+  EDGAR v8.1 PM2.5 grids `data/external/edgar_v81/` (annual TONNES per cell). **Study guide** `#writing/study_guide/`
+  (ENS4222-style LaTeX: `guide.sty`, `guide.tex`, `parts/p0N_*.tex`, `figures/build_figures.py`; build
+  `python build.py [--figs]` → `Kandy_PM25_Research_Guide.pdf`; `\claim{tag}` tokens, unknown tag stops the build;
+  fonts Libertinus + Inter via MiKTeX). Parts 4, 6, 8 written; 1–3, 5, 7, 9–13 planned. Sources bib
+  `references/theory_guide.bib` (merged by `references/build_library.py`).
 
 **Infrastructure**
 - Root: `d:\ProjectCD\kandy_pm25\`

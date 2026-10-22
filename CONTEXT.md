@@ -3,7 +3,7 @@
 **Read this first.** One page of what is true, what is refuted, and what is open.
 Distilled from `CLAUDE.md`, `PROJECT.md`, the epistemic ledger
 (`kandy_pm25/docs/model_reference/F_epistemic_ledger.md`) and `memory/SESLOG.md` — those stay
-authoritative. **Keep this file under 250 lines.** Last updated **2026-10-20** (F.139–F.143; previous version in git).
+authoritative. **Keep this file under 250 lines.** Last updated **2026-10-22** (F.139–F.146; previous version in git).
 
 ---
 
@@ -55,6 +55,9 @@ notify processing, send outputs) still need the signed R&D agreement: **results 
 | assumed spatial pattern at the station | lifts the cell **3.8 %** over the basin mean; paired advantage **−2.3 [−6.4, +1.1]** → adds nothing detectable | F.140 |
 | confinement κ ∈ [0, 0.45], controlled | CEA metrics flat, no paired effect; **night contrast 1.05–1.25, annual 1.06–1.15 (prior-dependent)**; exposure uplift 5.2–6.5 % | F.142 |
 | hourly-RH label, controlled rebuild | **worse** at CEA: daily r 0.51 vs 0.54, paired error **+10.8 [+6.8, +15.1]** → production label kept; f would be 0.540 | F.143 |
+| box-model ventilation (ERA5 BLH·u) at CEA | predicts night/midday excess **15.5**, station **0.39**; within-hour elasticity **0.08** (box: 1); inversion index better (R² 0.019 vs 0.007) → **reanalysis ventilation does not describe the valley floor** (drainage-flow hypothesis) | F.144 |
+| background physics checks | Ox tracks B > E (+0.19 [0.05, 0.34]); E forgets in 18 h, B in 3 d; rain: CEA −21 %, field −11 %, B −23 % (washout in B, not the increment); washout term Λ 0.009/mm **not adopted** (+0.58 [−1.63, +2.95]) | F.145 |
+| satellite + emission closure | PM/AOD: no BLH signal (−0.12 [−0.77, +0.54]), humidity γ **0.65** (lidar range 0.5–0.7); box-implied local emission **200 g/s ≈ 7× EDGAR v8.1** (28.7 g/s) — open; SL standard 25/50 met, ~3× WHO 5 | F.146 |
 
 **Say:** *on held-out days the field tracks the station about as well as scaled CAMS reanalysis and better within months;
 by squared error it beats neither CAMS nor climatology, because it keeps the full day-to-day amplitude.* **Never** say
