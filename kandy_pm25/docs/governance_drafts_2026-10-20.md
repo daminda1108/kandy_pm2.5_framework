@@ -53,6 +53,15 @@ gap handling and comparison with models) falls under the agreement's notice requ
 not breach its conditions. I will cite the CEA as the data source in every output and send the final outputs to the
 CEA, as required.
 
+To describe the data correctly, I would also be grateful for four details that the public platform does not give
+(added 2026-10-22):
+1. the PM2.5 measurement method and instrument at the Kandy station (for example beta attenuation or another
+   gazette-approved method), and its calibration schedule;
+2. the units in which the gas channels (CO, NO2, O3, SO2) are reported;
+3. the surveyed coordinates and inlet height of the station;
+4. whether the station runs a daily automatic check of the ozone analyser in the early morning (the records show an
+   anomaly near 04:00 local time).
+
 Yours faithfully,
 [Name], [Registration number], [Department], University of Peradeniya
 [Supervisor endorsement and signature]

@@ -74,7 +74,8 @@ PM = B + max(max(T−B,0), ε₀)·P_local + min(T−B,0) − max(0, ε₀ − m
 
 Mean-zero ⇒ **T-lock still exact**; `ε₀ ≥ 0` with an accumulation-side `P` ⇒ cannot re-open the
 core inversion; `ε₀ = 0` recovers v2 byte-identically. `ε₀` is fitted at Medellín (5.65) and
-transferred to Kandy by the relative form (2.573) — a disclosed method transfer, the same
+transferred to Kandy by the relative form (**3.065**, `decomp/additive_v3_eps.json`, = 0.398 × the
+mean accumulation; the older 2.573 and 3.69 predate the cap and β) — a disclosed method transfer, the same
 status as the wind prior. **v2 is the locked paper/scorecard tier; v3 is what the app serves.**
 
 **Three field tiers, not interchangeable:** `additive_v2` (locked, 2019–2023, scored) ·
@@ -100,9 +101,10 @@ continuously, so `B ≤ T` must hold at every hour; a background at or above the
 with a zero local share at the traffic core. **Both tiers need it independently** — the
 locked chain (`build_additive_field_v2.build_B_v2`) and the extension tier
 (`kandy_driver_tier_build`) construct `B` by different routes, and capping one leaves the
-other at 18–28%. The resulting `f` (= 1 − mean(B)/mean(T) per year, averaged over the anchored years) is 0.479 at
-baseline, recomputed 2026-10-11 on the delivered field; it moves with the cap's specification
-(0.428–0.489 across day boundary and daily-floor statistic; 0.521 with a 48-hour window). An
+other at 18–28%. The resulting `f` (= 1 − mean(B)/mean(T) per year, averaged over the anchored years) is **0.505** at
+baseline since the CEA daily-cycle refit (F.137; it was 0.479 before); it moves with the cap's specification
+(0.447–0.518 across day boundary and daily-floor statistic; 0.565 with a 48-hour window) and is 0.49–0.525 from
+year to year. Measured at the CEA station: 0.36 (lower bound) and 0.53 (CO tracer), F.134. An
 earlier `F_MIN` sweep (0.477 → 0.502) was measured on the pre-October field. It is a property of the decomposition, not a
 measured source contribution.
 
@@ -118,8 +120,13 @@ Code: `src/stage1_satml/decomp/build_additive_background.py`,
 (`b_hourly`). Extension years: `scripts/kandy_driver_tier_build.py` — the extension `B` must
 **inherit the locked monthly `B/T` ratio** (gotcha #61), never a flat annual fraction.
 
-**Local pattern** `P_local = norm( S_emit · M · A_transport · e(t) )`:
-- `S_emit` — bottom-up **traffic-centrality** surface (OSM road graph; betweenness = through-
+**Local pattern.** ⚠ **At Kandy, as delivered:** `P = S_emit · M / mean_xy(S_emit · M)` each hour, where
+`S_emit` is the **van Donkelaar V6.GL02.04 2019–2023 mean surface** on the 16×16 grid, normalised to mean 1
+(`src/stage1_satml/decomp/build_s_emit.py`; range 0.93–1.09). The general form below, with a traffic surface and
+transport, is the **multi-city / scenario** pipeline (F.128 removed `A_transport` from the delivered field).
+
+General form `P_local = norm( S_emit · M · A_transport · e(t) )`:
+- `S_emit` (multi-city) — bottom-up **traffic-centrality** surface (OSM road graph; betweenness = through-
   traffic, closeness = trip generation; congestion EF). A **proxy for the local spatial
   pattern, not a source inventory** — the level is carried by `T(t)` (all sources). Code:
   `scripts/build_xichang_traffic_emission.py` (multi-city), `src/stage1_satml/decomp/

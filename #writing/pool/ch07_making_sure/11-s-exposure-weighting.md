@@ -9,9 +9,14 @@ they concentrate in the higher-concentration core [@Tatem2017; @Elvidge2017]. Fo
 basin mean is {{claim:exposure.area}} micrograms per cubic metre, the residential-weighted mean
 is {{claim:exposure.residential}}, and the population-weighted mean is
 {{claim:exposure.dynamic}}. That is an uplift of {{claim:exposure.uplift_pct}} per cent over the
-area mean, and any health statement should use the weighted figure. The weighting changes where
-the concentration is counted, not its level, so it inherits the open level question of
-{{ref:s-checks-kandy-carry-weight}} unchanged.
+area mean, but most of it does not come from where people are. The commuting term is multiplied by
+an assumed in-vehicle enhancement of 1.5, and the study cited for it measured in-vehicle
+concentrations at between zero and one times the roadway's [@Hudda2013]. With that factor set to one,
+the uplift is {{claim:thy.expo.uplift_without}} per cent ({{claim:thy.expo.uplift_with}} per cent
+with it), so the effect of where people live and work is about two per cent, and the larger figure
+rests on an unsupported assumption. Health statements should use the weighted figure with that
+range. The weighting changes where the concentration is counted, not its level, so it inherits the
+open level question of {{ref:s-checks-kandy-carry-weight}} unchanged.
 
 Projecting that exposure through a published concentration-response function would give an
 attributable mortality figure. No such figure is reported: the age-specific mortality the function

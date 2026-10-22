@@ -33,9 +33,10 @@ reconstruction, what the evidence supports and what it may be used for.
    and a combustion-tracer intercept a separate estimate of {{claim:lfs.e2.co_p5.f}}, which has
    biases in both directions and is not an upper bound. The model's {{claim:lfs.model.e2_cell}} at
    that cell is broadly consistent with the tracer estimate; the urban-increment comparison
-   indicates that it may be high. Weighting by population raises exposure
-   {{claim:exposure.uplift_pct}} per cent above the area mean, a figure that inherits the uncertainty
-   of the level and of the unvalidated spatial pattern. No attributable burden is reported: it needs
+   indicates that it may be high. Weighting by where people live and work raises exposure about
+   {{claim:thy.expo.uplift_without}} per cent above the area mean, and {{claim:thy.expo.uplift_with}}
+   per cent with an assumed commuting enhancement that its cited source does not support; either
+   figure inherits the uncertainty of the level and of the unvalidated spatial pattern. No attributable burden is reported: it needs
    age-specific mortality, a settled level and a propagated uncertainty that this study does not yet
    have ({{ref:app-attributable-burden-projection}}).
 3. **The evidence for the field is graded, and its parts stand at different strengths.**
