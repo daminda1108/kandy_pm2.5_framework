@@ -2491,6 +2491,82 @@ def controlled_rh_kappa(c: Claims) -> None:
         c.add("rhx.days", v["n_days"], stat="held-out CEA days", n=v["n_days"], source=f.name, ledger="F.143")
 
 
+def theory_2026_10_22(c: Claims) -> None:
+    """Physical-theory tests and physics experiments (ENS4222 enrichment, specs f149ea3 / 7db1999; F.144-F.146)."""
+    f = DEC / "theory_tests_2026_10_22.json"
+    if f.exists():
+        t = json.load(open(f, encoding="utf-8"))
+        a = t["t1_ventilation"]
+        for k, v, dp in (("vent_ratio", a["vent_ratio_night_over_midday"], 1), ("obs_E_ratio", a["observed_E_ratio"], 2),
+                         ("obs_pm_ratio", a["obs_pm_ratio"], 2), ("implied_e_ratio", a["implied_emission_ratio"], 3),
+                         ("shipped_e_ratio", a["shipped_emission_ratio"], 2), ("blh_night", a["blh_night_median"], 0),
+                         ("blh_midday", a["blh_midday_median"], 0), ("ws_night", a["ws_night_median"], 1),
+                         ("ws_midday", a["ws_midday_median"], 1)):
+            c.add(f"thy.t1.{k}", round(v, dp) if dp else int(_bi.round(v)), stat="theory test 1 (box ventilation)",
+                  source=f.name, ledger="F.144", n=None)
+        for s in ("all", "day", "night"):
+            e = a[f"elasticity_{s}"]
+            for k, v in (("a", e["a"]), ("lo", e["ci95"][0]), ("hi", e["ci95"][1])):
+                c.add(f"thy.t1.el_{s}.{k}", round(v, 2), stat=f"within hour x month elasticity of E to 1/VI ({s})",
+                      n=e["n"], source=f.name, ledger="F.144")
+        b = t["t2_box_closure"]
+        for y in ("2019", "2022"):
+            c.add(f"thy.t2.q_{y}", int(round(b[y]["Q_implied_g_s"])), stat="box-implied local emission (g/s)",
+                  source=f.name, ledger="F.146", n=None)
+            c.add(f"thy.t2.edgar_{y}", round(b[y]["edgar_TOTALS"]["g_s"], 1), stat="EDGAR v8.1 PM2.5 domain total (g/s)",
+                  source=f.name, ledger="F.146", n=None)
+            c.add(f"thy.t2.ratio_{y}", round(b[y]["ratio_implied_over_edgar"], 1), stat="implied / EDGAR",
+                  source=f.name, ledger="F.146", n=None)
+        o = t["t3_odd_oxygen"]
+        c.add("thy.t3.cv_o3", round(o["set1"]["cv_o3"], 2), stat="CV of O3 diurnal profile, 2019-21", source=f.name, ledger="F.145", n=None)
+        c.add("thy.t3.cv_ox", round(o["set1"]["cv_ox"], 2), stat="CV of Ox diurnal profile, 2019-21", source=f.name, ledger="F.145", n=None)
+        d = o["daily"]
+        for k, v in (("r_ox_B", d["r_ox_B"]), ("r_ox_E", d["r_ox_E"]), ("diff", d["diff"]),
+                     ("diff_lo", d["diff_ci95"][0]), ("diff_hi", d["diff_ci95"][1])):
+            c.add(f"thy.t3.{k}", round(v, 2), stat="daily Ox correlation", n=d["days"], source=f.name, ledger="F.145")
+        w = t["t4_wet_removal"]
+        for k in ("pm2_5", "cell", "B"):
+            c.add(f"thy.t4.{k}", round(100 * w[f"effect_{k}"]), stat="wet minus dry anomaly (%)", source=f.name, ledger="F.145", n=None)
+            c.add(f"thy.t4.{k}_lo", round(100 * w[f"ci95_{k}"][0]), stat="95 % lower", source=f.name, ledger="F.145", n=None)
+            c.add(f"thy.t4.{k}_hi", round(100 * w[f"ci95_{k}"][1]), stat="95 % upper", source=f.name, ledger="F.145", n=None)
+        a5 = t["t5_aod_physics"]
+        for k, v in (("slope_H", a5["slope_logH"]), ("slope_H_lo", a5["ci95_logH"][0]), ("slope_H_hi", a5["ci95_logH"][1]),
+                     ("gamma", -a5["slope_logRHgrowth"]), ("gamma_lo", -a5["ci95_logRHgrowth"][1]),
+                     ("gamma_hi", -a5["ci95_logRHgrowth"][0])):
+            c.add(f"thy.t5.{k}", round(v, 2), stat="log(PM/AOD) regression", n=a5["days"], source=f.name, ledger="F.146")
+        c.add("thy.t5.days", a5["days"], stat="MAIAC days with CEA daily", source=f.name, ledger="F.146", n=None)
+        c.add("thy.t5.eta", int(round(a5["median_eta"])), stat="median PM/AOD (ug m-3)", source=f.name, ledger="F.146", n=None)
+        s6 = t["t6_units_standards"]
+        for y in (2019, 2020):
+            c.add(f"thy.t6.cea_{y}", round(s6[f"annual_{y}"]["cea"], 1), stat="CEA annual mean", source=f.name, ledger="F.146", n=None)
+            c.add(f"thy.t6.field_{y}", round(s6[f"annual_{y}"]["field"], 1), stat="field annual mean at the cell", source=f.name, ledger="F.146", n=None)
+        for s in ("set1", "set2"):
+            c.add(f"thy.t6.{s}.who15_pct", round(100 * s6[s]["cea_frac_over_WHO15"]), stat="CEA days > 15", n=s6[s]["days"],
+                  source=f.name, ledger="F.146")
+            c.add(f"thy.t6.{s}.sl50", s6[s]["cea_days_over_SL50"], stat="CEA days > 50", n=s6[s]["days"], source=f.name, ledger="F.146")
+        t7 = t["t7_time_scales"]
+        c.add("thy.t7.E_efold_h", t7["E_efold_hours"], stat="e-folding lag of hourly excess anomaly (h)", source=f.name, ledger="F.145", n=None)
+        c.add("thy.t7.B_efold_d", t7["B_efold_days"], stat="e-folding lag of daily background anomaly (d)", source=f.name, ledger="F.145", n=None)
+        c.add("thy.t7.flush_day", round(t7["flush_h_day_median"], 1), stat="median 15 km / u, 10-16 LT (h)", source=f.name, ledger="F.145", n=None)
+        c.add("thy.t7.flush_night", round(t7["flush_h_night_median"], 1), stat="median 15 km / u, 00-04 LT (h)", source=f.name, ledger="F.145", n=None)
+    f = DEC / "exp_physics_2026_10_22.json"
+    if f.exists():
+        e = json.load(open(f, encoding="utf-8"))
+        w = e["W_washout"]
+        c.add("thy.w.lambda", w["lambda_per_mm"], stat="washout coefficient fitted on CEA 2019-mid 2021 (per mm)",
+              source=f.name, ledger="F.145", n=None)
+        for k, v in (("mean", w["paired_sqerr_advantage"]["mean"]), ("lo", w["paired_sqerr_advantage"]["ci95"][0]),
+                     ("hi", w["paired_sqerr_advantage"]["ci95"][1])):
+            c.add(f"thy.w.adv.{k}", round(v, 2), stat="held-out paired squared-error advantage, washout arm", n=w["held_days"],
+                  source=f.name, ledger="F.145")
+        s = e["S_stability"]
+        c.add("thy.s.inv.slope", round(s["inversion"]["slopes"][0], 3), stat="elasticity to inversion index", source=f.name, ledger="F.144", n=None)
+        c.add("thy.s.inv.lo", round(s["inversion"]["ci95"][0][0], 3), stat="95 % lower", source=f.name, ledger="F.144", n=None)
+        c.add("thy.s.inv.hi", round(s["inversion"]["ci95"][0][1], 3), stat="95 % upper", source=f.name, ledger="F.144", n=None)
+        c.add("thy.s.inv.r2", round(s["inversion"]["within_r2"], 3), stat="within-group R2, inversion", source=f.name, ledger="F.144", n=None)
+        c.add("thy.s.vent.r2", round(s["vent"]["within_r2"], 3), stat="within-group R2, ventilation", source=f.name, ledger="F.144", n=None)
+
+
 def audit_support_2026_10_21(c: Claims) -> None:
     """Values the thesis meaning audit (2026-10-21) needs as tokens: the paired same-day vs calibration effect (never a
     difference of medians, gotcha #91), the delivered marine-hour background, and the December 2022 episode at CEA."""
@@ -3221,6 +3297,7 @@ def build() -> dict:
     improvement_2026_10_20(c)
     controlled_rh_kappa(c)
     audit_support_2026_10_21(c)
+    theory_2026_10_22(c)
     diurnal_and_widening(c)
     spatial_tournament(c)
     srep_external(c)
