@@ -94,6 +94,15 @@ Skip if first message is a quick question (<10 words) or `/session-start`.
 
 ## Current State (updated 2026-10-11, 🔴 **CEA REFERENCE STATION OBTAINED (public platform): LEVEL ~24 % HIGH, NIGHTS TOO HIGH; DRIFT FIXED (F.129/F.130)**)
 
+- 🟢 **2026-10-22 (F.144–F.149): physics confronted with the data + the 158-page research guide.** Seven ENS4222-derived
+  tests (spec `f149ea3`) + experiments W/S/G (spec `7db1999`): **box ventilation fails at the CEA floor** (predicted
+  night/midday 15.5, observed 0.39; elasticity 0.08; inversion index better, R² 0.019 vs 0.007; drainage-flow hypothesis);
+  background physically consistent (Ox r 0.56 vs 0.37 with E; E forgets in 18 h, B in 3 d; rain −21 % CEA / −11 % field /
+  −23 % B); washout term Λ 0.009/mm **not adopted** (+0.58 [−1.63, +2.95]); PM/AOD humidity γ 0.65, no BLH signal; box
+  emission 200 g/s ≈ **7× EDGAR v8.1** (open); gazette rule immaterial. **F.148 🔴: exposure uplift 5.7 % with the assumed
+  in-vehicle factor 1.5, 1.6 % without; its citation (Hudda & Fruin 2013) reports 0–1.** F.147: Barkjohn coefficients slip
+  (+0.05 constant, no effect). F.149: doc corrections (split-conformal not CV+, UTC hour bands, ERA5-Land, ε0 3.065, srep
+  10×/67×). Guide `#writing/study_guide/` (15 parts, 43 figures, 242 claim tokens). Claims 2,961.
 - 🟡 **2026-10-20 (F.139–F.141), improvement plan `kandy_pm25/docs/improvement_plan_2026-10-20.md` Tier 0/1 executed.**
   Baseline tournament on 250 held-out CEA days (spec `f12f018` first): field r 0.54 / within-month 0.75 vs scaled CAMS
   0.57 / 0.53, climatology 0.11; by squared error it beats **neither** (vs CAMS −16.3 [−34.4, +1.9]) → **"no day-to-day
@@ -516,7 +525,7 @@ python src/comparison/publication_figures.py --all
 56. **`build_station_terrain.resample_dem` returns NORTH-up arrays (row 0 = north).** The multi-city pipeline pairs it with ASCENDING lat + `origin="lower"` → every terrain-derived layer flips N–S. **Fix: `[::-1]` row-flip at each `resample_dem` call site.** Applied in `build_xichang_core_terrain`, `xichang_prod._solver_grids`, `xichang_paper_figures._elev_grid`. Affects only the city-generalised pipeline, NOT the locked Kandy decomp.
 57. **Additive form goes slightly NEGATIVE under extreme emission contrast (Kathmandu).** When a clean season drives [T−B]→0 and P_local is very high-contrast (KTM `S_traffic` core/edge **8.27×** vs Kandy ~1.2×), the lowest-emission ridge pixels go slightly negative. Station/floor pixels stay positive → station-level skill unaffected. **Fix = physical floor: clip at 0 at RENDER time** (`xichang_paper_figures.field()`). Cities with >~3× contrast want a non-negative-increment formulation. SEPARATE bug same run: `_pred_at_stations` used `RegularGridInterpolator(fill_value=None)` → a far out-of-box station extrapolated to −15,000; fixed to `fill_value=np.nan`+dropna.
    - **SIBLING FIX — core<periphery INVERSION under NEGATIVE increment (2026-07-09, supervisor-flagged).** When hourly T dips BELOW daily B (**38.5% of Kandy hours**), [T−B]<0 and multiplying a core-high pattern by a negative number makes the CORE render CLEANER than the rural edge. **Fix = increment SPLIT**: `PM = B + max(T−B,0)·P_local + min(T−B,0)` — the local pattern structures only the accumulation above background; ventilation below background is spatially UNIFORM. Basin mean preserved EXACTLY (G1 Δ=0.000); midday core<periphery **38.2%→0.0%**. Also applied to the webapp reconstruction. **Diurnal-B investigated + REJECTED as insufficient.** Propagation COMPLETE 2026-07-16 (paper figures → `paper_figures_v2/`; release `kandymodel/` c28d785; model reference §IV.1.3b + ledger F.10; 8 cities re-scored, no regression; split invariants tested).
-   - **V3 EXTENSION — the ventilated-hour pattern FLOOR (additive_v3, 2026-07-21).** The split rendered ventilated hours PERFECTLY FLAT; Medellín ground truth shows they aren't. Production adds a bounded, mean-zero floor `+ε(t)(P−1)`, `ε(t)=max(0,ε0−max(T−B,0))`. Mean-zero ⇒ **T-lock EXACT**; ε0≥0 + accumulation-side P ⇒ **cannot re-invert the core**; structured hours BYTE-IDENTICAL to the split; ε0=0 recovers v2 (**re-verified 2026-08-18, F.47: 5.7e-14**). **Fundamentally ≠ the rejected A2.** ε0 fitted at Medellín → Kandy **ε0 = 3.69** (⚠ the older 2.573 is superseded — it scales with mean accumulation, which the coherence cap moved). Kandy effect: flat hours 56.6%→45.3%, annual means + pop-weighted exposure unchanged (+0.2%), inversion 0.0%. **Paper figures NOT regenerated — unnecessary** (annual-mean field 99.99% corr v2↔v3). Canonical `assemble_year()` param **`EPS_FLOOR`**. Three impl traps in `docs/model_accuracy_plan_2026-07-21.md` §2 (P from q95 not q50; bounded-climatology substitution on flat hours; **never clip the parquet at 0** — gotcha #65).
+   - **V3 EXTENSION — the ventilated-hour pattern FLOOR (additive_v3, 2026-07-21).** The split rendered ventilated hours PERFECTLY FLAT; Medellín ground truth shows they aren't. Production adds a bounded, mean-zero floor `+ε(t)(P−1)`, `ε(t)=max(0,ε0−max(T−B,0))`. Mean-zero ⇒ **T-lock EXACT**; ε0≥0 + accumulation-side P ⇒ **cannot re-invert the core**; structured hours BYTE-IDENTICAL to the split; ε0=0 recovers v2 (**re-verified 2026-08-18, F.47: 5.7e-14**). **Fundamentally ≠ the rejected A2.** ε0 fitted at Medellín → Kandy **ε0 = 3.065** (`additive_v3_eps.json`, F.149; 3.69 and 2.573 are stale — it scales with mean accumulation, which the cap and β moved). Kandy effect: flat hours 56.6%→45.3%, annual means + pop-weighted exposure unchanged (+0.2%), inversion 0.0%. **Paper figures NOT regenerated — unnecessary** (annual-mean field 99.99% corr v2↔v3). Canonical `assemble_year()` param **`EPS_FLOOR`**. Three impl traps in `docs/model_accuracy_plan_2026-07-21.md` §2 (P from q95 not q50; bounded-climatology substitution on flat hours; **never clip the parquet at 0** — gotcha #65).
 58. **Pandoc `\ref{}` does NOT resolve in the preprint build — use hardcoded figure numbers.** pandoc-crossref is NOT installed. In-text callouts use hardcoded numbers, so **removing/inserting any figure shifts all later callouts** — re-map them. After any figure change verify the PDF has zero `Fig.~`/`??`/`ef{fig` artifacts. Also: heredoc `\rho`/`\ref` in bash gets `\r`-mangled — edit those strings via the Edit tool.
 59. **Emission surface is a PROXY for the local-emission spatial pattern, NOT a source inventory — and the model does not cap total PM at traffic.** `S_emit`/`S_traffic` only sets the SHAPE of the local increment; the LEVEL is carried by T(t), pinned to total observed PM (all sources). Diurnal timing e(t) is source-mix-aware (per-city `emix`). The traffic-centrality proxy assumes local combustion co-locates with the road network — ⚠ **the Kandy "~90% vehicular" justification is REFUTED (F.66): traffic is 7.6% of measured PM2.5 mass, biomass burning 14.1%; what IS measured is that traffic dominates the local increment's sub-daily TIMING (F.23)** — the proxy empirically recovers held-out rank across mixed-source cities (Medellín 0.78, Tai'an 0.68), but **misplaces fine hotspots where a major source is spatially decoupled** (Yichang). A source-resolved (sector-weighted) surface exists in `src/modular/emission.py` but is NOT wired into production.
 60. **ERA5-Land `total_precipitation` on GEE is ACCUMULATED since 00 UTC (daily reset), not per-hour — de-accumulate before any hourly use.** Summing raw hourly values gives ~12× true rainfall. Correct: `tp[h] − tp[h−1]` within each UTC day, `tp[00h]` as-is, clipped ≥0. (ERA5 non-Land hourly tp is already per-hour.) Even de-accumulated, ERA5-Land is NOT gauge-accurate for a steep-valley area mean — see #63.
@@ -750,13 +759,30 @@ python src/comparison/publication_figures.py --all
    **Rule: when a pull that used to work fails on memory, shorten the chunk, then prove equivalence against a stored
    file before using it.**
 
+111. **🔴 The Bash tool processes backslash escapes inside heredoc'd Python, even with a quoted delimiter (2026-10-22).**
+   `"\\ref"` in a heredoc patch script reached Python as `\ref`, i.e. a carriage return + `ef` (a LaTeX `\ref` silently
+   became `^Mef{...}`); `"\\begin"` became a backspace. Every assert-guarded `str.replace` then either failed or wrote a
+   corrupted file. **Rule: any patch script containing backslashes is written with the Write tool and run as a file; or
+   use the Edit tool. After a scripted edit of LaTeX, scan for stray `\r`/`\b` bytes** (scratchpad `fix_cr.py` pattern).
+   Sibling of #96 (`\n` → newline).
 
-## Pending Tasks (updated 2026-10-21)
+112. **`git add -f <directory>` force-adds EVERYTHING under it, including what its own `.gitignore` excludes (2026-10-22).**
+   Staging `#writing/study_guide` with `-f` (needed because `#writing` paths are ignored upstream) committed the LaTeX
+   build directory, figure outputs and the PDF. Caught from the commit stat; the two local commits were soft-reset and
+   recommitted cleanly. **Rule: with `-f`, name files explicitly; then check `git show --stat` before moving on.**
+
+113. **A cited constant must be checked against what its source actually reports (2026-10-22, F.148).** The exposure
+   module's in-vehicle factor 1.5 cites a paper whose measured ratio is 0–1 (cabins cleaner than the road), and the factor
+   carries three quarters of the quoted uplift. A code comment citation is a claim like any other. **Rule: when a single
+   assumed constant moves a headline, open its source and run the headline with the constant set to its neutral value.**
+
+
+## Pending Tasks (updated 2026-10-22)
 
 Forward list only; history in `memory/SESLOG.md`. The 2026-10-06 list is archived verbatim (`docs/claude_md_archive/CLAUDE_archived_blocks.md`, 2026-10-21). **User has exams until ~2026-10-28; manual items wait until then.**
 
 ### 0. User actions (critical path)
-1. **CEA letter + R&D agreement** — draft in `kandy_pm25/docs/governance_drafts_2026-10-20.md`; disclose uses already made (β, daily cycle, interval). Blocks pushing and publication; CEA-dependent results are marked provisional.
+1. **CEA letter + R&D agreement** — draft in `kandy_pm25/docs/governance_drafts_2026-10-20.md`; disclose uses already made (β, daily cycle, interval). Blocks pushing and publication; CEA-dependent results are marked provisional. **Also ask (2026-10-22): the PM2.5 instrument/method, the units of the gas channels, the surveyed station coordinates, and the 04 LT ozone anomaly (calibration cycle?).**
 2. **AI-use statement** with a supervisor (same file); check Faculty policy.
 3. **Read the thesis end to end** (frozen 2026-10-21; rules in `CHANGELOG_thesis.md`). Submission ~November.
 4. **Push decision:** framework and webapp commits since 2026-10-20 are local only.
@@ -765,6 +791,13 @@ Forward list only; history in `memory/SESLOG.md`. The 2026-10-06 list is archive
 7. **Labmate clean-machine rerun** of `THESIS_REPRODUCTION.md`; **Dr. Dehideniya report + meeting**; circulate the paper.
 
 ### 1. Model-side, open
+- **F.148 follow-through:** thesis/summary wording that attributes "+6 % exposure" to people living in the core must say
+  "about 2 %, about 6 % with an assumed commuting enhancement"; find a sourced roadway/background factor or set it to 1
+  (thesis is frozen: change via `CHANGELOG_thesis.md` after the user's read).
+- **At the next scheduled rebuild:** correct the Barkjohn coefficients in `calibrate_fect.py:107` to the paper's
+  0.0862 / 5.75 (F.147); optionally move the conformal hour bands to local time (F.149b).
+- Research guide (`#writing/study_guide/`): rebuild with `python build.py --figs` after any model or claims change;
+  Panday & Prinn 2009 PDF still to fetch (MIT DSpace timed out).
 - Webapp: deploy the local text commit and re-export after push approval; pack builder fixed but not re-run.
 - Thesis B's pool section `ch09_what_next/05-s-improvements-temporal-model.md` still says the humidity rebuild is deferred (B frozen).
 - Optional / exploratory: precipitation test with IMERG incl. CNEMC, Premasiri pixel test, hourly-BLH sensitivity (F.121 audit); drop-one attribution of the rich rung's +13 % (`b379r`); GBD 2021 download only if a burden figure returns.

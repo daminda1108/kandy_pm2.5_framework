@@ -67,7 +67,7 @@ context that led here.
 | 🔴 **Deliberate siting does NOT beat convenience siting** | 43 dense-network cities, 601 stations, each made into both designs from its own stations: **paired −0.044 [−0.095, +0.118]**, winning 19/43. ⚠ The difference of medians (+0.114) points the OTHER way. ⚠ The fixed-holdout re-check is uninformative on this panel (median held-out = 4, Spearman quantised to 0.1) | `scripts/siting_experiment.py` (F.103) |
 | 🔴 **The tropical inversion depends on the satellite stream** | paired over cities, n=13: raw MAIAC **+33.3 pp [+7.0, +50.1]**, 77% of cities; fused GHAP **+3.6 pp [−14.3, +36.3]**, 54% — **a coin flip**. **F.92 alone did not support the recommendation; quote F.96/MAIAC** | same (F.97) |
 | **Diurnal transfer** | works in the **deep tropics** (+25.8% vs flat, r 0.63, ~1 h phase); pooled 5.5% **worse** than flat | `scripts/diurnal_transfer_test.py` (F.55) |
-| **Kandy product** | basin **13.6–16.8** µg/m³ (2019–2023; level re-anchored to the CEA station, β 0.80, held-out bias −1 %, F.132; satellite level alone 17.0–20.9), exposure uplift **+6%**; local fraction **0.483** at baseline (0.433–0.492 across cap choices, 0.547 with a 48-h window; a decomposition property, **not** source apportionment). ⚠ **No burden estimate** (withdrawn 2026-10-10, F.126 addendum: needs age-specific mortality, settled level, propagated uncertainty) | additive_v3 field |
+| **Kandy product** | basin **13.6–16.8** µg/m³ (2019–2023; level re-anchored to the CEA station, β 0.80, held-out bias −1 %, F.132; satellite level alone 17.0–20.9), exposure uplift **+1.6–5.7 %** (5.7 % only with the assumed in-vehicle factor 1.5, whose cited source reports 0–1; F.148); local fraction **0.505** (0.447–0.518 across cap choices, 0.565 with a 48-h window; measured at CEA 0.36–0.53; a decomposition property, **not** source apportionment). ⚠ **No burden estimate** (withdrawn 2026-10-10, F.126 addendum: needs age-specific mortality, settled level, propagated uncertainty) | additive_v3 field |
 
 ⚠ **The 25/75 split is a PRIOR and is now REFUTED by five independent lines (2026-08-06, ledger
 F.17–F.22).** A within-day-flat background cannot exceed the day's minimum total, which puts a hard
@@ -352,6 +352,19 @@ inside the temperate envelope, none above. **Narrowed by F.124 (post hoc):** het
 [−0.45, +0.02]; detection limits 0.35/0.51 with the empirical SD; GHAP ranks like the built-up layer (ρ≈0.1); beyond ~1 km
 kriging returns the city mean. Kandy reading: a handful of stations gives the level and its days, not a neighbourhood map. E8–E11 not
 re-run. Record `kandy_pm25/docs/spatial_curve_full_record_results_2026-10-05.md`.
+
+## 2g. Physics confronted with the data (2026-10-22, F.144–F.146; specs `f149ea3`, `7db1999`)
+
+| test | result | reading |
+|---|---|---|
+| box-model ventilation (ERA5 BLH·u) at CEA | predicted night/midday excess 15.5, observed 0.39; within-hour elasticity 0.08 [0.03, 0.14] (box: 1) | the reanalysis layer is not the valley floor's; consistent with drainage flows (F.144) |
+| stability measure | inversion index R² 0.019 vs ventilation 0.007 | recommended for any future multi-site confinement test |
+| odd oxygen | r(Ox, B) 0.56 vs r(Ox, E) 0.37, +0.19 [0.05, 0.34] | background follows the regional oxidant (F.145) |
+| time scales | excess e-folds 18 h, background 3 d; flushing 1.8 / 3.2 h | separation as lifetimes predict |
+| wet removal | wet−dry: CEA −21 %, field −11 %, B −23 %; washout term Λ 0.009/mm not adopted (+0.58 [−1.63, +2.95]) | washout carried by B, not the increment |
+| AOD→PM | BLH slope −0.12 [−0.77, +0.54]; humidity γ 0.65 [0.14, 1.20] | water uptake visible, BLH not usable (F.146) |
+| emission closure | box-implied 200 / 213 g/s vs EDGAR v8.1 28.7 / 28.5 g/s (ratio 7.0 / 7.5) | open: ventilation, secondary mass or inventory |
+| standards | CEA annual 16.5 / 15.1 (2019 / 2020), within SL 25, ~3× WHO 5 | WHO 24-h exceeded on 40–63 % of days |
 
 ## 3. Epistemic status (what each claim can bear)
 
