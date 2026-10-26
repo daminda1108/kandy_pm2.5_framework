@@ -2673,6 +2673,56 @@ def guide_chem_2026_10_26(c: Claims) -> None:
         c.add(f"chm.pmf.{k}", v, stat=f"PMF share of fine mass at Katugastota 2012-14, {k} (%)", **lit)
 
 
+def guide_atm_2026_10_26(c: Claims) -> None:
+    """Study guide, Part 'The physical atmosphere': hydrostatics at the station, solar geometry and insolation, emission,
+    moisture, lapse rates, Coriolis, boundary-layer growth (scripts/atm_part_numbers_2026_10_26.py)."""
+    f = DEC / "atm_part_2026_10_26.json"
+    if not f.exists():
+        return
+    s = json.load(open(f, encoding="utf-8"))
+    h, su, em, mo, la, co, bl = (s[k] for k in ("hydro", "sun", "emit", "moist", "lapse", "coriolis", "blgrowth"))
+    kw = dict(n=None, source=f.name, ledger="guide")
+    c.add("atm.hydro.H_km", round(h["scale_height_m"] / 1000, 2), stat="scale height at the mean temperature (km)", **kw)
+    c.add("atm.hydro.z_sta", int(_bi.round(h["z_station_m"])), stat="station altitude implied by its pressure (m)", **kw)
+    c.add("atm.hydro.dz925", int(_bi.round(h["dz_925_m"])), stat="925 hPa surface above the station (m)", **kw)
+    c.add("atm.hydro.z925", int(_bi.round(h["z_925_m"])), stat="925 hPa surface above sea level (m)", **kw)
+    c.add("atm.hydro.p1km_pct", int(_bi.round(100 * (1 - h["p_ratio_1km"]))), stat="pressure drop over the first km (%)", **kw)
+    c.add("atm.sun.zen_max", round(su["zen_noon_max"], 1), stat="largest noon zenith angle (deg)", **kw)
+    c.add("atm.sun.over1", su["overhead_dates"][0], stat="first date the noon sun is overhead (MM-DD)", **kw)
+    c.add("atm.sun.over2", su["overhead_dates"][1], stat="second date the noon sun is overhead (MM-DD)", **kw)
+    c.add("atm.sun.toa", int(_bi.round(su["toa_annual"])), stat="annual mean TOA insolation (W m-2)", **kw)
+    c.add("atm.sun.ssr", int(_bi.round(su["ssr_annual"])), stat="ERA5-Land mean net surface solar (W m-2)", **kw)
+    c.add("atm.sun.ratio_pct", int(_bi.round(100 * su["ratio_annual"])), stat="net surface solar / TOA (%)", **kw)
+    c.add("atm.sun.ssr_peak", int(_bi.round(su["ssr_peak"])), stat="mean net surface solar at the peak hour (W m-2)", **kw)
+    c.add("atm.sun.ratio_lo_pct", int(_bi.round(100 * min(su["ratio_monthly"]))), stat="lowest monthly surface/TOA (%)", **kw)
+    c.add("atm.sun.ratio_hi_pct", int(_bi.round(100 * max(su["ratio_monthly"]))), stat="highest monthly surface/TOA (%)", **kw)
+    c.add("atm.emit.st4", int(_bi.round(em["sigma_t4"])), stat="sigma T^4 at the mean temperature (W m-2)", **kw)
+    c.add("atm.emit.wien_sun", round(em["wien_sun_um"], 2), stat="Wien peak of the Sun (um)", **kw)
+    c.add("atm.emit.wien_kandy", round(em["wien_kandy_um"], 1), stat="Wien peak at Kandy's mean temperature (um)", **kw)
+    c.add("atm.moist.es", round(mo["es_mean"], 1), stat="saturation vapour pressure at the mean temperature (hPa)", **kw)
+    c.add("atm.moist.cc", round(mo["cc_pct_per_k"], 1), stat="Clausius-Clapeyron sensitivity (% per K)", **kw)
+    c.add("atm.moist.rh_max", int(_bi.round(mo["rh_max"])), stat="highest hourly-mean RH (%)", **kw)
+    c.add("atm.moist.rh_max_hour", mo["rh_max_hour"], stat="hour of the highest hourly-mean RH", **kw)
+    c.add("atm.moist.rh_min", int(_bi.round(mo["rh_min"])), stat="lowest hourly-mean RH (%)", **kw)
+    c.add("atm.moist.rh_min_hour", mo["rh_min_hour"], stat="hour of the lowest hourly-mean RH", **kw)
+    c.add("atm.moist.dd_night", round(mo["dd_night"], 1), stat="dew-point depression 00-05 h (K)", **kw)
+    c.add("atm.moist.dd_midday", round(mo["dd_midday"], 1), stat="dew-point depression 12-15 h (K)", **kw)
+    c.add("atm.lapse.dry", round(la["dry_k_km"], 1), stat="dry adiabatic lapse rate (K/km)", **kw)
+    c.add("atm.lapse.moist", round(la["moist_k_km"], 1), stat="moist adiabatic lapse rate at Kandy (K/km)", **kw)
+    c.add("atm.lapse.rs", round(la["rs_gkg"], 1), stat="saturation mixing ratio at Kandy (g/kg)", **kw)
+    c.add("atm.lapse.night", round(la["obs_night"], 1), stat="observed 2 m -> 925 hPa lapse rate, 00-05 h (K/km)", **kw)
+    c.add("atm.lapse.midday", round(la["obs_midday"], 1), stat="observed lapse rate, 12-15 h (K/km)", **kw)
+    c.add("atm.lapse.N_night", round(float(np.sqrt(la["n2_night"])), 3), stat="Brunt-Vaisala frequency at night (s-1)", **kw)
+    c.add("atm.lapse.Nper_night", round(float(2 * np.pi / np.sqrt(la["n2_night"]) / 60), 1), stat="buoyancy period at night (min)", **kw)
+    c.add("atm.cor.f_e5", round(co["f_kandy"] / 1e-5, 2), stat="Coriolis parameter at Kandy (1e-5 s-1)", **kw)
+    c.add("atm.cor.f45_e5", round(co["f_45"] / 1e-5, 1), stat="Coriolis parameter at 45 N (1e-5 s-1)", **kw)
+    c.add("atm.cor.inertial_h", int(_bi.round(co["inertial_h"])), stat="inertial period at Kandy (h)", **kw)
+    c.add("atm.cor.rossby", round(co["rossby"], 1), stat="Rossby number, U 5 m/s, L 100 km", **kw)
+    c.add("atm.bl.h14", int(_bi.round(bl["h_enc_14"])), stat="encroachment mixed-layer depth at 14 h, assumed forcing (m)", **kw)
+    c.add("atm.bl.era14", int(_bi.round(bl["blh_14"])), stat="ERA5 median mixing height at 14 h (m)", **kw)
+    c.add("atm.bl.rho", round(bl["rho"], 2), stat="air density at the station (kg m-3)", **kw)
+
+
 def guide_2026_10_22(c: Claims) -> None:
     """Descriptive numbers the research study guide uses in its worked examples (CEA daily record, held-out window)."""
     f = DEC / "kandy_cea_baseline_tournament_daily.csv"
@@ -3508,6 +3558,7 @@ def build() -> dict:
     guide_2026_10_22(c)
     guide_systems_2026_10_26(c)
     guide_chem_2026_10_26(c)
+    guide_atm_2026_10_26(c)
     diurnal_and_widening(c)
     spatial_tournament(c)
     srep_external(c)

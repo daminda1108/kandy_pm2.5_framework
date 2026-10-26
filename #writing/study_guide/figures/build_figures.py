@@ -1654,6 +1654,222 @@ def figchmA():
     save(fig, "figchmA")
 
 
+# ── Part: The physical atmosphere (2026-10-26) ───────────────────────────────────────────────────
+def _atm():
+    if "atm" not in _cache:
+        _cache["atm"] = json.load(open(DEC / "atm_part_2026_10_26.json", encoding="utf-8"))
+    return _cache["atm"]
+
+
+MON = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]
+
+
+def figatm1():
+    """The sun at Kandy: noon zenith angle through the year, and monthly insolation at the top and at the surface."""
+    s = _atm()["sun"]; n = np.arange(1, 366)
+    fig, ax = plt.subplots(1, 2, figsize=(W2, 2.9))
+    ax[0].plot(n, s["zen_noon_doy"], color=AMBER, lw=2.2)
+    for d, lab in zip(s["overhead_doy"], s["overhead_dates"]):
+        ax[0].axvline(d, color=RED, lw=0.8, ls="--")
+        mm, dd = lab.split("-")
+        ax[0].text(d + 4, 26, f"overhead\n{int(dd)} {['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][int(mm)-1]}",
+                   fontsize=7.8, color=RED)
+    ax[0].set_xticks([15 + 30.4 * i for i in range(12)]); ax[0].set_xticklabels(MON)
+    ax[0].set_ylabel("noon zenith angle (°)"); ax[0].set_xlim(1, 365); ax[0].set_ylim(0, 33)
+    ax[0].set_title("The noon sun at 7.3° N")
+    m = np.arange(1, 13)
+    ax[1].bar(m - 0.2, s["toa_monthly"], width=0.4, color=AMBER, alpha=0.85, label="top of atmosphere")
+    ax[1].bar(m + 0.2, s["ssr_monthly"], width=0.4, color=TEAL, label="absorbed at the surface (ERA5)")
+    ax[1].set_xticks(m); ax[1].set_xticklabels(MON); ax[1].set_ylabel("daily mean (W m$^{-2}$)")
+    ax[1].set_ylim(0, 520); ax[1].legend(fontsize=7.6, loc="upper center", ncol=1)
+    ax[1].set_title("Sunlight arriving and absorbed")
+    fig.tight_layout(); save(fig, "figatm1")
+
+
+def figatm2():
+    """Planck spectra of the Sun and of Kandy's surface, each scaled to its own peak, with the Wien wavelengths."""
+    a = _atm(); Tk = a["hydro"]["t_mean"] + 273.15
+    lam = np.logspace(-1, 2, 600) * 1e-6
+    h, c, k = 6.626e-34, 2.998e8, 1.381e-23
+    B = lambda T: 2 * h * c ** 2 / lam ** 5 / (np.exp(h * c / (lam * k * T)) - 1)
+    bs, be = B(5772), B(Tk)
+    fig, ax = plt.subplots(figsize=(W1 * 0.86, 2.7))
+    ax.fill_between(lam * 1e6, bs / bs.max(), color=AMBER, alpha=0.35); ax.plot(lam * 1e6, bs / bs.max(), color=AMBER, lw=2)
+    ax.fill_between(lam * 1e6, be / be.max(), color=RED, alpha=0.25); ax.plot(lam * 1e6, be / be.max(), color=RED, lw=2)
+    ax.axvspan(0.38, 0.75, color="#cfe3f5", alpha=0.6, zorder=0)
+    ax.text(0.52, 1.07, "visible", ha="center", fontsize=8, color=SKY)
+    ax.text(0.105, 0.82, f"Sun, 5772 K\npeak {a['emit']['wien_sun_um']:.2f} µm", fontsize=8.5, color=AMBER,
+            ha="left")
+    ax.text(a["emit"]["wien_kandy_um"] * 2.0, 0.78, f"Kandy surface, {Tk - 273.15:.1f} °C\npeak {a['emit']['wien_kandy_um']:.1f} µm",
+            fontsize=8.5, color=RED)
+    ax.axvline(4, color=GREY, lw=0.8, ls=":"); ax.text(4.2, 1.06, "4 µm: shortwave | longwave", fontsize=7.8, color=SLATE)
+    ax.set_xscale("log"); ax.set_xlim(0.1, 100); ax.set_ylim(0, 1.15)
+    ax.set_xlabel("wavelength (µm)"); ax.set_ylabel("emission ÷ its own peak")
+    ax.set_title("Two blackbodies: the Sun and the ground")
+    fig.tight_layout(); save(fig, "figatm2")
+
+
+def figatm3():
+    """Surface energy balance by day and by night."""
+    fig, ax = _canvas(W1, 3.3)
+    for x0, title, night in ((0.0, "DAY", False), (0.5, "NIGHT", True)):
+        _rbox(ax, x0 + 0.02, 0.06, 0.46, 0.18, "#B5D6A7" if not night else "#8FB08A", GREEN, lw=1.2, r=0.02)
+        ax.text(x0 + 0.25, 0.15, "ground", ha="center", va="center", fontsize=9, color=GREEN, fontweight="bold")
+        ax.text(x0 + 0.25, 0.93, title, ha="center", fontsize=11, fontweight="bold", color=AMBER if not night else SLATE)
+        if not night:
+            _arr(ax, (x0 + 0.08, 0.86), (x0 + 0.08, 0.26), AMBER, lw=4.5)
+            ax.text(x0 + 0.10, 0.70, "sunlight\n(shortwave)", fontsize=8, color=AMBER)
+        _arr(ax, (x0 + 0.21, 0.26), (x0 + 0.21, 0.74), RED, lw=2.4)
+        ax.text(x0 + 0.215, 0.77, "longwave\nout", fontsize=8, color=RED, ha="center")
+        _arr(ax, (x0 + 0.29, 0.74), (x0 + 0.29, 0.26), VIOLET, lw=1.8)
+        ax.text(x0 + 0.305, 0.77, "longwave\nback", fontsize=8, color=VIOLET, ha="center")
+        hw = 2.6 if not night else 1.0
+        if not night:
+            _arr(ax, (x0 + 0.37, 0.26), (x0 + 0.37, 0.62), AMBER, lw=hw, ls="--")
+            ax.text(x0 + 0.38, 0.64, "H\n(warms air)", fontsize=8, color=AMBER, ha="center")
+            _arr(ax, (x0 + 0.44, 0.26), (x0 + 0.44, 0.52), SKY, lw=hw, ls="--")
+            ax.text(x0 + 0.455, 0.54, "LE\n(evaporation)", fontsize=8, color=SKY, ha="center")
+        else:
+            _arr(ax, (x0 + 0.40, 0.55), (x0 + 0.40, 0.26), AMBER, lw=1.2, ls="--")
+            ax.text(x0 + 0.40, 0.58, "H small,\ntowards ground", fontsize=8, color=AMBER, ha="center")
+            ax.text(x0 + 0.25, 0.32, "cooling ground chills the air above → inversion", fontsize=7.8, color=SLATE, ha="center")
+    ax.plot([0.5, 0.5], [0.04, 0.98], color=GREY, lw=0.6, ls=":")
+    ax.text(0.5, 0.005, "$R_n = H + LE + G$: net radiation is shared between heating the air, evaporating water and heating the ground",
+            ha="center", fontsize=8.4, color=SLATE)
+    save(fig, "figatm3")
+
+
+def figatm4():
+    """Pressure falls exponentially with height: the hydrostatic profile, with the station and the 925 hPa level."""
+    a = _atm()["hydro"]; H = a["scale_height_m"]
+    z = np.linspace(0, 3000, 300); p = 1013.25 * np.exp(-z / H)
+    fig, ax = plt.subplots(figsize=(W1 * 0.7, 3.0))
+    ax.plot(p, z, color=TEAL, lw=2.2)
+    ax.plot(a["p_station"], a["z_station_m"], "o", color=RED, ms=8, zorder=4)
+    ax.annotate(f"CEA station: {a['p_station']:.1f} hPa\n→ {a['z_station_m']:.0f} m", xy=(a["p_station"], a["z_station_m"]),
+                xytext=(965, 1150), fontsize=8.5, color=RED, arrowprops=dict(arrowstyle="-|>", color=RED, lw=1.1))
+    ax.axhline(a["z_925_m"], color=AMBER, lw=1.2, ls="--")
+    ax.text(705, a["z_925_m"] + 50, ha="right", s= f"925 hPa level ≈ {a['z_925_m']:.0f} m", fontsize=8.5, color=AMBER)
+    ax.set_xlim(1030, 700); ax.set_xlabel("pressure (hPa)"); ax.set_ylabel("height above sea level (m)")
+    ax.set_title(f"Hydrostatic profile, H = {H / 1000:.2f} km")
+    fig.tight_layout(); save(fig, "figatm4")
+
+
+def figatm5():
+    """Clausius-Clapeyron: saturation vapour pressure against temperature, with Kandy's mean daily cycle."""
+    m = _atm()["moist"]
+    T = np.linspace(10, 35, 200); es = 6.112 * np.exp(17.62 * T / (243.12 + T))
+    t, td = np.array(m["t_hourly"]), np.array(m["td_hourly"])
+    e = 6.112 * np.exp(17.62 * td / (243.12 + td))
+    fig, ax = plt.subplots(1, 2, figsize=(W2, 2.9), gridspec_kw=dict(width_ratios=[1.15, 1]))
+    ax[0].plot(T, es, color=SKY, lw=2.2, label="saturation $e_s(T)$")
+    ax[0].fill_between(T, es, 45, color=SKYBG, zorder=0)
+    sc = ax[0].scatter(t, e, c=np.arange(24), cmap="twilight_shifted", s=26, zorder=4, edgecolor="k", lw=0.3)
+    ax[0].plot(np.r_[t, t[0]], np.r_[e, e[0]], color=SLATE, lw=0.8, zorder=3)
+    ax[0].text(13, 38, "supersaturated:\nwater condenses", fontsize=8, color=SKY)
+    ax[0].set_xlim(10, 35); ax[0].set_ylim(10, 45)
+    ax[0].set_xlabel("temperature (°C)"); ax[0].set_ylabel("vapour pressure (hPa)")
+    cb = fig.colorbar(sc, ax=ax[0], pad=0.02, ticks=[0, 6, 12, 18, 23]); cb.set_label("hour", fontsize=8)
+    ax[0].set_title("Kandy's air hugs saturation at night")
+    h = np.arange(24)
+    ax[1].plot(h, t, color=RED, lw=2, label="temperature")
+    ax[1].plot(h, td, color=SKY, lw=2, label="dew point")
+    a2 = ax[1].twinx(); a2.plot(h, m["rh_hourly"], color=TEAL, lw=1.6, ls="--", label="RH")
+    a2.set_ylabel("relative humidity (%)", color=TEAL); a2.set_ylim(50, 100); a2.spines["right"].set_visible(True)
+    ax[1].set_xlabel("hour (local time)"); ax[1].set_ylabel("°C"); ax[1].set_xticks(range(0, 25, 6))
+    hl = ax[1].get_legend_handles_labels(); h2 = a2.get_legend_handles_labels()
+    ax[1].legend(hl[0] + h2[0], hl[1] + h2[1], loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=3, fontsize=7.6)
+    ax[1].set_title("The daily cycle (ERA5-Land)")
+    fig.tight_layout(); save(fig, "figatm5")
+
+
+def figatm6():
+    """Stability: environmental profiles against the dry and moist adiabats, with Kandy's day and night lapse rates."""
+    a = _atm(); la = a["lapse"]; T0 = a["hydro"]["t_mean"]
+    z = np.linspace(0, 1.0, 50)
+    fig, ax = plt.subplots(figsize=(W1 * 0.82, 3.2))
+    ax.plot(T0 - la["dry_k_km"] * z, z, color=RED, lw=2, ls="--", label=f"dry adiabat, {la['dry_k_km']:.1f} K/km")
+    ax.plot(T0 - la["moist_k_km"] * z, z, color=SKY, lw=2, ls="--", label=f"moist adiabat, {la['moist_k_km']:.1f} K/km")
+    ax.plot(T0 + 2 - la["obs_midday"] * z, z, color=AMBER, lw=2.6, label=f"Kandy midday, {la['obs_midday']:.1f} K/km")
+    ax.plot(T0 - 3 - la["obs_night"] * z, z, color=VIOLET, lw=2.6, label=f"Kandy night, {la['obs_night']:.1f} K/km")
+    ax.fill_betweenx(z, T0 - la["dry_k_km"] * z, T0 - 15, color=REDBG, zorder=0)
+    ax.text(T0 - 13.5, 0.07, "steeper than dry:\nabsolutely unstable", fontsize=7.8, color=RED)
+    ax.text(T0 - 1.4, 0.9, "warmer aloft:\ninversion", fontsize=7.8, color=VIOLET)
+    ax.set_xlim(T0 - 15, T0 + 4); ax.set_ylim(0, 1.0)
+    ax.set_xlabel("temperature (°C)"); ax.set_ylabel("height above the ground (km)")
+    ax.legend(fontsize=7.4, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
+    ax.set_title("Lapse rates: the adiabats and Kandy's air")
+    fig.tight_layout(); save(fig, "figatm6")
+
+
+def figatm7():
+    """The daily cycle of the boundary layer (after Stull 1988), drawn on ERA5's median mixing height at Kandy."""
+    b = _atm()["blgrowth"]; h = np.arange(24); blh = np.array(b["blh_hourly"])
+    fig, ax = plt.subplots(figsize=(W2, 3.0))
+    hh = np.r_[h, 24]; bb = np.r_[blh, blh[0]]
+    ax.fill_between(hh, 0, bb, where=(hh >= 7) & (hh <= 18), color="#F6D7A7", step=None, label="mixed layer (turbulent)")
+    ax.fill_between(hh, 0, bb, where=(hh <= 7) | (hh >= 18), color="#C9D7EA", label="stable layer")
+    ax.fill_between(hh, bb, 1150, where=(hh <= 7.5) | (hh >= 17.5), color="#E9E2F2", label="residual layer")
+    ax.plot(hh, bb, color=TEAL, lw=2.4, label="ERA5 median mixing height")
+    ax.plot(b["hours"], b["h_enc"], color=RED, lw=1.6, ls="--", label="encroachment model (assumed heating)")
+    ax.fill_between([0, 24], 1150, 1400, color="#EEF1F5")
+    ax.text(12, 1260, "free atmosphere", ha="center", fontsize=8.5, color=SLATE)
+    ax.text(12, 450, "convective mixed layer", ha="center", fontsize=9, color=AMBER, fontweight="bold")
+    ax.text(21.5, 60, "stable\nlayer", ha="center", fontsize=8, color=SKY)
+    ax.annotate("fumigation", xy=(8.2, 380), xytext=(4.6, 480), fontsize=8, color=RED,
+                arrowprops=dict(arrowstyle="-|>", color=RED, lw=1))
+    ax.set_xlim(0, 24); ax.set_ylim(0, 1400); ax.set_xticks(range(0, 25, 3))
+    ax.set_xlabel("hour (local time)"); ax.set_ylabel("height above the ground (m)")
+    ax.legend(fontsize=7.4, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=3)
+    ax.set_title("A day in the life of Kandy's boundary layer")
+    fig.tight_layout(); save(fig, "figatm7")
+
+
+def figatmA():
+    """Morning mist over Kandy: cold, saturated air trapped below a night-time inversion (Wikimedia Commons)."""
+    from PIL import Image
+    im = np.asarray(Image.open(WEB / "kandy_morning_mist.jpg").convert("RGB")); h, w = im.shape[:2]
+    fig = plt.figure(figsize=(W1, W1 * h / w)); ax = fig.add_axes([0, 0, 1, 1]); ax.imshow(im); ax.axis("off")
+    lab = dict(fontsize=8.6, color="white", fontweight="bold")
+    ax.text(0.03 * w, 0.10 * h, "clear, drier air above: warmer than below (inversion)", **lab, va="top",
+            bbox=dict(boxstyle="round,pad=0.3", fc=SKY, ec="none", alpha=0.9))
+    ax.annotate("", xy=(0.55 * w, 0.30 * h), xytext=(0.55 * w, 0.13 * h),
+                arrowprops=dict(arrowstyle="-|>", color="white", lw=1.8))
+    ax.text(0.60 * w, 0.40 * h, "top of the mist = top of the\ncold, saturated layer", **lab, va="center",
+            bbox=dict(boxstyle="round,pad=0.3", fc=VIOLET, ec="none", alpha=0.9))
+    ax.text(0.03 * w, 0.93 * h, "town on the valley sides, under the cold pool", **lab, va="bottom",
+            bbox=dict(boxstyle="round,pad=0.3", fc=SLATE, ec="none", alpha=0.9))
+    save(fig, "figatmA")
+
+
+def figatmB():
+    """The monsoons over Sri Lanka's relief: SRTM topography (NASA, public domain) with the two monsoon winds."""
+    from PIL import Image
+    im = np.asarray(Image.open(WEB / "srilanka_topography_srtm.jpg").convert("RGB")); h, w = im.shape[:2]
+    blue = (im[:, :, 2] > 150) & (im[:, :, 0] < 60) & (im[:, :, 1] > 120) & (im[:, :, 1] < 200)
+    land = ~blue
+    rows = np.flatnonzero(land.mean(axis=1) > 0.002); cols = np.flatnonzero(land.mean(axis=0) > 0.002)
+    r0, r1, c0, c1 = rows.min(), rows.max(), cols.min(), cols.max()
+    # island extremes: Point Pedro 9.83 N, Dondra Head 5.92 N; west of Kalpitiya/Mannar ~79.65 E, Sangamankanda 81.88 E
+    lat2r = lambda la: r0 + (9.83 - la) / (9.83 - 5.92) * (r1 - r0)
+    lon2c = lambda lo: c0 + (lo - 79.65) / (81.88 - 79.65) * (c1 - c0)
+    fig = plt.figure(figsize=(W1 * 0.62, W1 * 0.62 * h / w)); ax = fig.add_axes([0, 0, 1, 1]); ax.imshow(im); ax.axis("off")
+    kx, ky = lon2c(80.635), lat2r(7.29)
+    ax.plot(kx, ky, "o", ms=9, mfc=RED, mec="white", mew=1.5)
+    ax.text(kx + 0.04 * w, ky - 0.01 * h, "Kandy", color="white", fontsize=9, fontweight="bold",
+            bbox=dict(boxstyle="round,pad=0.25", fc=RED, ec="none"))
+    _a = lambda p, q, c: ax.add_patch(FancyArrowPatch(p, q, arrowstyle="-|>", mutation_scale=22, lw=4, color=c))
+    _a((0.05 * w, 0.93 * h), (0.30 * w, 0.72 * h), SKY)
+    ax.text(0.02 * w, 0.985 * h, "SW monsoon\nMay–Sep", color="white", fontsize=8.5, fontweight="bold", va="bottom",
+            bbox=dict(boxstyle="round,pad=0.25", fc=SKY, ec="none"))
+    _a((0.97 * w, 0.20 * h), (0.74 * w, 0.40 * h), AMBER)
+    ax.text(0.98 * w, 0.17 * h, "NE monsoon\nDec–Feb", color="white", fontsize=8.5, fontweight="bold", ha="right", va="bottom",
+            bbox=dict(boxstyle="round,pad=0.25", fc=AMBER, ec="none"))
+    ax.text(0.5 * w, 0.015 * h, "central highlands lift the monsoon air: rain on the windward side", color="white", fontsize=7.5,
+            ha="center", va="top", bbox=dict(boxstyle="round,pad=0.25", fc=SLATE, ec="none", alpha=0.9))
+    save(fig, "figatmB")
+
+
 FIGS = {k: v for k, v in globals().items() if k.startswith("fig") and callable(v)}
 
 
