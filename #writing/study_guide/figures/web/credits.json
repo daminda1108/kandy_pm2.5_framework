@@ -92,5 +92,23 @@
   "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
   "artist": "Oderbolz",
   "source": "Own work"
+ },
+ {
+  "file": "modis_aod_2007_2011.png",
+  "title": "File:Modis aerosol optical depth.png",
+  "page": "https://commons.wikimedia.org/wiki/File:Modis_aerosol_optical_depth.png",
+  "license": "CC BY-SA 3.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Giorgiogp2",
+  "source": "Own work"
+ },
+ {
+  "file": "sedac_pm25_global_2015.jpg",
+  "title": "File:Global Annual PM2.5 Grids from MODIS, MISR and SeaWiFS Aerosol Optical Depth (AOD) with GWR, 2015 (48008905752).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Global_Annual_PM2.5_Grids_from_MODIS,_MISR_and_SeaWiFS_Aerosol_Optical_Depth_(AOD)_with_GWR,_2015_(48008905752).jpg",
+  "license": "CC BY 2.0",
+  "license_url": "https://creativecommons.org/licenses/by/2.0",
+  "artist": "SEDACMaps",
+  "source": "Global Annual PM2.5 Grids from MODIS, MISR and SeaWiFS Aerosol Optical Depth (AOD) with GWR, 2015"
  }
 ]

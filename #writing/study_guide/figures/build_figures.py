@@ -2291,6 +2291,66 @@ def figmeasA():
     save(fig, "figmeasA")
 
 
+# ── Part: Remote sensing and reanalysis, upgrade (2026-10-26) ────────────────────────────────────
+def figrs1():
+    """What a satellite receives: path radiance from the aerosol layer plus surface reflection attenuated twice."""
+    fig, ax = _canvas(W1, 3.2)
+    ax.add_patch(mpl.patches.Rectangle((0, 0.04), 1, 0.12, color="#9DBF8E"))
+    ax.text(0.5, 0.09, "surface: reflectance $\\rho_s$ (dark vegetation easy, bright city and cloud hard)", ha="center",
+            fontsize=8.4, color=GREEN, fontweight="bold")
+    ax.add_patch(mpl.patches.Rectangle((0, 0.20), 1, 0.30, color="#E9DFC9", alpha=0.85))
+    ax.text(0.985, 0.47, "aerosol layer: optical depth $\\tau$", ha="right", va="top", fontsize=8.4, color=AMBER, fontweight="bold")
+    rng = np.random.default_rng(3)
+    ax.scatter(rng.uniform(0.02, 0.98, 160), rng.uniform(0.22, 0.48, 160), s=4, color="#A07850", alpha=0.6)
+    ax.plot([0, 1], [0.86, 0.86], color=SLATE, lw=0.8, ls="--"); ax.text(0.40, 0.875, "top of the atmosphere", fontsize=8, color=SLATE)
+    ax.add_patch(mpl.patches.Ellipse((0.08, 0.93), 0.036, 0.0675, color="gold", ec=AMBER, lw=1.5))
+    _rbox(ax, 0.86, 0.90, 0.10, 0.06, "#CFD8E3", SLATE, lw=1.2, r=0.01); ax.text(0.91, 0.93, "satellite", ha="center", va="center", fontsize=7.6)
+    _arr(ax, (0.11, 0.90), (0.42, 0.17), AMBER, lw=2.2)
+    _arr(ax, (0.42, 0.17), (0.88, 0.89), GREEN, lw=2.2)
+    ax.text(0.71, 0.55, "surface signal\n$T^2\\rho_s$", fontsize=8.6, color=GREEN, fontweight="bold")
+    _arr(ax, (0.11, 0.90), (0.30, 0.36), AMBER, lw=1.4, ls="--")
+    _arr(ax, (0.30, 0.36), (0.87, 0.905), RED, lw=2.2, ls="--")
+    ax.text(0.30, 0.66, "path radiance $\\rho_{path}(\\tau)$:\nlight scattered by the aerosol", fontsize=8.6, color=RED, fontweight="bold")
+    ax.text(0.5, 0.005, "$\\rho_{TOA}\\approx\\rho_{path}(\\tau)+T^2\\rho_s$: the retrieval must separate the two to find $\\tau$",
+            ha="center", fontsize=8.6, color=SLATE)
+    save(fig, "figrs1")
+
+
+def figrs2():
+    """Data assimilation in one dimension: a model background and an observation combined into an analysis."""
+    xb, sb, xo, so = 25.0, 8.0, 16.0, 4.0
+    K = sb ** 2 / (sb ** 2 + so ** 2); xa = xb + K * (xo - xb); sa = np.sqrt((1 - K) * sb ** 2)
+    x = np.linspace(0, 45, 400); g = lambda m, s: np.exp(-(x - m) ** 2 / (2 * s ** 2)) / (s * np.sqrt(2 * np.pi))
+    fig, ax = plt.subplots(1, 2, figsize=(W2, 2.7), gridspec_kw=dict(width_ratios=[1.4, 1]))
+    for m, s, col, lab in ((xb, sb, SLATE, f"model background {xb:.0f} ± {sb:.0f}"), (xo, so, AMBER, f"observation {xo:.0f} ± {so:.0f}"),
+                           (xa, sa, TEAL, f"analysis {xa:.1f} ± {sa:.1f}")):
+        ax[0].fill_between(x, g(m, s), color=col, alpha=0.25); ax[0].plot(x, g(m, s), color=col, lw=2, label=lab)
+    ax[0].set_xlabel(f"PM$_{{2.5}}$ ({UG})"); ax[0].set_yticks([]); ax[0].legend(fontsize=7.6, loc="upper right")
+    ax[0].set_title("Combining two uncertain estimates")
+    r = np.linspace(0.1, 4, 200)
+    ax[1].plot(r, 1 / (1 + r ** 2), color=TEAL, lw=2.2); ax[1].plot(so / sb, K, "o", color=RED, ms=7)
+    ax[1].text(so / sb + 0.15, K, f"K = {K:.2f}", color=RED, fontsize=8.5, va="center")
+    ax[1].set_xlabel("observation error ÷ background error"); ax[1].set_ylabel("weight on the observation K")
+    ax[1].set_ylim(0, 1.02); ax[1].set_title("How much to trust the data")
+    fig.tight_layout(); save(fig, "figrs2")
+
+
+def figrsA():
+    """MODIS Terra mean aerosol optical depth, 2007-2011 (Wikimedia Commons)."""
+    from PIL import Image
+    im = np.asarray(Image.open(WEB / "modis_aod_2007_2011.png").convert("RGB")); h, w = im.shape[:2]
+    fig = plt.figure(figsize=(W1, W1 * h / w)); ax = fig.add_axes([0, 0, 1, 1]); ax.imshow(im); ax.axis("off")
+    save(fig, "figrsA")
+
+
+def figrsB():
+    """Global annual surface PM2.5 from satellite AOD, 2015 (SEDAC / van Donkelaar et al.; Wikimedia Commons)."""
+    from PIL import Image
+    im = np.asarray(Image.open(WEB / "sedac_pm25_global_2015.jpg").convert("RGB")); h, w = im.shape[:2]
+    fig = plt.figure(figsize=(W1, W1 * h / w)); ax = fig.add_axes([0, 0, 1, 1]); ax.imshow(im); ax.axis("off")
+    save(fig, "figrsB")
+
+
 FIGS = {k: v for k, v in globals().items() if k.startswith("fig") and callable(v)}
 
 
