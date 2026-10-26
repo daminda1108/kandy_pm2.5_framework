@@ -814,6 +814,11 @@ Forward list only; history in `memory/SESLOG.md`. The 2026-10-06 list is archive
   quoted 1.6–5.7 % as mode-mix-dependent. Thesis, guide, code comment, changelog updated. Hudda2013, Apte2011 and
   Adikaram2025 are now in Zotero (2026-10-26, `4962967`). **`references.json` is written by Zotero only — never
   hand-edit it**; workflow in `docs/writing_and_sharing_guide.md` (local).
+- **Physics/chemistry plan (2026-10-26):** `kandy_pm25/docs/physics_chemistry_plan_2026-10-26.md`: (1) seasonal cycle in
+  B not the whole level (F.152, do first; test on NBRO 2021-22 + CEA 2024-26 ratios) · (2) kappa-Koehler humidity growth
+  in LCS labels · (3) stability-conditioned hour factors (inversion index) · (4) GEOS-CF species split of B (after the
+  1 Nov GEE reset) · (5) HYSPLIT trajectories (ARL 2019-23 = 7.4 GB, free-data day) · (6) emission closure parked.
+  Spec before scoring for each; one batched rebuild.
 - **At the next scheduled rebuild:** correct the Barkjohn coefficients in `calibrate_fect.py:107` to the paper's
   0.0862 / 5.75 (F.147); optionally move the conformal hour bands to local time (F.149b).
 - Research guide (`#writing/study_guide/`): rebuild with `python build.py --figs` after any model or claims change
