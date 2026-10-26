@@ -2,7 +2,7 @@
 
 Built by `references/build_library.py` from the thesis/preprint bibliography (`kandy_pm25/docs/paper/references.bib`) and the Paper 1 bibliography (`papers/paper1_information_budget/references/references.bib`), merged by DOI. Re-run the script after adding references; existing PDFs are kept.
 
-- **156 unique works**; **49 PDFs held** as `<citekey>.pdf`; **69 to fetch through the university library** (closed access or no PDF link); **40 without a DOI** (books, reports, datasets, web pages).
+- **168 unique works**; **60 PDFs held** as `<citekey>.pdf`; **70 to fetch through the university library** (closed access or no PDF link); **42 without a DOI** (books, reports, datasets, web pages).
 - Only legal open-access copies were downloaded (OpenAlex locations: publisher, arXiv, repositories).
 - `INDEX.csv`: key, year, authors, title, venue, DOI, which document cites it, PDF file, status.
 - `library.bib`: both bibliographies merged, with `file = {<citekey>.pdf}` for Zotero (File > Import, then point the linked-file base directory at this folder).
@@ -33,7 +33,6 @@ Built by `references/build_library.py` from the thesis/preprint bibliography (`k
 | key | year | title | DOI |
 |---|---|---|---|
 | Banta1997 | 1997 | Nocturnal cleansing flows in a tributary valley | 10.1016/s1352-2310(96)00359-7 |
-| Barber2021 | 2021 | Predictive inference with the jackknife+ | 10.1214/20-aos1965 |
 | Basagana2012 | 2012 | Effect of the number of measurement sites on land use regression models in estimating loca | 10.1016/j.atmosenv.2012.01.064 |
 | Bauer2015 | 2015 | The quiet revolution of numerical weather prediction | 10.1038/nature14956 |
 | Bretherton1999 | 1999 | The effective number of spatial degrees of freedom of a time-varying field | 10.1175/1520-0442(1999)012 |
@@ -52,7 +51,6 @@ Built by `references/build_library.py` from the thesis/preprint bibliography (`k
 | Farr2007 | 2007 | The Shuttle Radar Topography Mission | 10.1029/2005rg000183 |
 | Field2007 | 2007 | Bootstrapping clustered data | 10.1111/j.1467-9868.2007.00593.x |
 | FIRMS_MCD14DL | 2016 | MODIS Collection 6 NRT Hotspot / Active Fire Detections MCD14DL | 10.5067/firms/modis/mcd14dl.nrt.006 |
-| Fisher1915 | 1915 | Frequency distribution of the values of the correlation coefficient in samples from an ind | 10.2307/2331838 |
 | Forthofer2014 | 2014 | A comparison of three approaches for simulating fine-scale surface winds in support of wil | 10.1071/wf12089 |
 | Gassmann2000 | 2000 | Air Pollution Potential: Regional Study in Argentina | 10.1007/s002679910029 |
 | GelmanLoken2014 | 2014 | The statistical crisis in science | 10.1511/2014.111.460 |
@@ -67,18 +65,20 @@ Built by `references/build_library.py` from the thesis/preprint bibliography (`k
 | Hoek2008 | 2008 | A review of land-use regression models to assess spatial variation of outdoor air pollutio | 10.1016/j.atmosenv.2008.05.057 |
 | Hopke2016 | 2016 | Review of receptor modeling methods for source apportionment | 10.1080/10962247.2016.1140693 |
 | Howard1966 | 1966 | Information Value Theory | 10.1109/tssc.1966.300074 |
+| Hudda2013 | 2013 | Models for predicting the ratio of particulate pollutant concentrations inside vehicles to | 10.1021/es401500c |
 | Huffman2020 | 2020 | Integrated Multi-satellite Retrievals for the Global Precipitation Measurement (GPM) Missi | 10.1007/978-3-030-24568-9_19 |
 | Just2020 | 2020 | Advancing methodologies for applying machine learning and evaluating spatiotemporal models | 10.1016/j.atmosenv.2020.117649 |
+| Kalnay1996 | 1996 | The NCEP/NCAR 40-Year Reanalysis Project | 10.1175/1520-0477(1996)077 |
 | Kanaroglou2005 | 2005 | Establishing an air pollution monitoring network for intra-urban population exposure asses | 10.1016/j.atmosenv.2004.06.049 |
 | Keller2021 | 2021 | Description of the NASA GEOS Composition Forecast Modeling System GEOS-CF v1.0 | 10.1029/2020ms002413 |
 | KoenkerBassett1978 | 1978 | Regression quantiles | 10.2307/1913643 |
 | Kunsch1989 | 1989 | The jackknife and the bootstrap for general stationary observations | 10.1214/aos/1176347265 |
 | Lakens2017 | 2017 | Equivalence tests: A practical primer for t tests, correlations, and meta-analyses | 10.1177/1948550617697177 |
 | Lakens2018 | 2018 | Equivalence testing for psychological research: A tutorial | 10.1177/2515245918770963 |
-| Lei2018 | 2018 | Distribution-free predictive inference for regression | 10.1080/01621459.2017.1307116 |
+| Largeron2016 | 2016 | Persistent inversion dynamics and wintertime PM10 air pollution in Alpine valleys | 10.1016/j.atmosenv.2016.03.045 |
 | Lenschow2001 | 2001 | Some ideas about the sources of PM10 | 10.1016/s1352-2310(01)00122-4 |
+| Malings2020 | 2020 | Fine particle mass monitoring with low-cost sensors: Corrections and long-term performance | 10.1080/02786826.2019.1623863 |
 | Martin2019 | 2019 | No one knows which city has the highest concentration of fine particulate matter | 10.1016/j.aeaoa.2019.100040 |
-| PandayPrinn2009 | 2009 | Diurnal cycle of air pollution in the Kathmandu Valley, Nepal: Observations | 10.1029/2008jd009777 |
 | Pekel2016 | 2016 | High-resolution mapping of global surface water and its long-term changes | 10.1038/nature20584 |
 | Pesaresi2023 | 2023 | GHS-BUILT-V R2023A - GHS built-up volume grids derived from joint assessment of Sentinel2, | 10.2905/ab2f107a-03cd-47a3-85e5-139d8ec63283 |
 | Rao1994 | 1994 | Detecting and tracking changes in ozone air quality | 10.1080/10473289.1994.10467303 |
@@ -92,6 +92,7 @@ Built by `references/build_library.py` from the thesis/preprint bibliography (`k
 | Senarathna2026 | 2026 | Enhancing low-cost PM2.5 air quality monitoring sensors through sensor calibration using r | 10.1007/s10661-026-15623-4 |
 | Simpson1951 | 1951 | The Interpretation of Interaction in Contingency Tables | 10.1111/j.2517-6161.1951.tb00088.x |
 | Steiger1980 | 1980 | Tests for comparing elements of a correlation matrix | 10.1037/0033-2909.87.2.245 |
+| Stein2015 | 2015 | NOAA’s HYSPLIT Atmospheric Transport and Dispersion Modeling System | 10.1175/bams-d-14-00110.1 |
 | Stull1988 | 1988 | An Introduction to Boundary Layer Meteorology | 10.1007/978-94-009-3027-8 |
 | Swanson2026 | 2026 | Winter inversions and summer smoke: A season-dependent approach to PM2.5 modeling with low | 10.1016/j.scitotenv.2026.181915 |
 | Veefkind2012 | 2012 | TROPOMI on the ESA Sentinel-5 Precursor: a GMES mission for global observations of the atm | 10.1016/j.rse.2011.09.027 |
@@ -113,6 +114,7 @@ Built by `references/build_library.py` from the thesis/preprint bibliography (`k
 | CFR50N |  | Appendix N to Part 50 -- Interpretation of the National Ambient Air Quality Standards for  |  |
 | CFR58E | 2024 | Probe and Monitoring Path Siting Criteria for Ambient Air Quality Monitoring |  |
 | CNEMC | 2026 | Real-time air quality data, archived by He Qin |  |
+| Dayananda2010 | 2010 | Climate of Sri Lanka and the monsoon seasons (Department of Meteorology, Sri Lanka) |  |
 | DCS2012Census | 2012 | Census of Population and Housing 2012 |  |
 | Dehideniya2018 | 2018 | Optimal Bayesian design for discriminating between models with intractable likelihoods in  | Computational Statistics \& Data Analysis |
 | Duvall2021 | 2021 | Performance Testing Protocols, Metrics, and Target Values for Fine Particulate Matter Air  |  |
@@ -120,6 +122,7 @@ Built by `references/build_library.py` from the thesis/preprint bibliography (`k
 | EfronTibshirani1993 | 1993 | An Introduction to the Bootstrap | Chapman and Hall |
 | Elangasinghe2008 | 2008 | Determination of atmospheric PM10 concentration in Kandy in relation to traffic intensity | Journal of the National Science Foundation of Sri  |
 | ENS4222Notes | 2026 | ENS 4222 Atmospheric Chemistry: study notes |  |
+| EPA2024AQI | 2024 | Technical Assistance Document for the Reporting of Daily Air Quality -- the Air Quality In |  |
 | Gordon2020 | 2020 | Convolutional Conditional Neural Processes | International Conference on Learning Representatio |
 | Holm1979 | 1979 | A simple sequentially rejective multiple test procedure | Scandinavian Journal of Statistics |
 | Holzworth1972 | 1972 | Mixing heights, wind speeds, and potential for urban air pollution throughout the contiguo |  |
