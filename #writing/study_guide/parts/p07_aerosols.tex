@@ -1,20 +1,396 @@
 \guidepart{Aerosol physics}\label{part:aerosol}
 
-PM\textsubscript{2.5} is a population of particles, not a gas. Their sizes decide how long they stay airborne, how deep
-they reach into the lungs, how they scatter light and therefore what a satellite or an optical sensor reports. This Part
-builds the physics of that population, using the chemistry of Part~\ref{part:chem} that makes the mass.
+\partsources{\textcite{SeinfeldPandis2016}, chapters 8--10, 15, 17, 19, 20; \textcite{Hinds1999}, chapters 3, 5, 7, 16;
+\textcite{BohrenHuffman1983}; \textcite{PettersKreidenweis2007}; \textcite{BondBergstrom2006}; \textcite{Prahl2024miepython};
+ENS\,4222 notes, Part 5 \parencite{ENS4222Notes}. Project: \texttt{aerosol\_part\_numbers\_2026\_10\_26.py};
+\texttt{theory\_tests\_2026\_10\_22.py} (F.145, F.146); \texttt{physics\_plan\_tests\_2026\_10\_26.py} (F.153); claims
+\texttt{aer.*}, \texttt{thy.t4.*}, \texttt{thy.t5.*}, \texttt{thy.w.*}.}
 
-\begin{plannedbox}
+PM\textsubscript{2.5} is not a gas. It is a population of particles, each with a size, a shape and a composition, and
+almost everything about how the population behaves depends on size. Size decides how long a particle stays in the air,
+whether it falls out in an hour or drifts for a week; how much water it takes up when the air is humid; how strongly it
+scatters sunlight, and so what a satellite or an optical sensor reports; and how deep into the lungs it reaches. Part~\ref{part:chem}
+explained where the mass comes from. This Part explains how that mass, once it is in particles, moves, grows and interacts
+with light---the physics that sits between the chemistry and every instrument that measures it.
+
+\begin{sixsentences}
+An aerosol is described by its size distribution, and the same particles look completely different counted by number,
+by surface or by mass: most particles are tiny, but most of the mass sits in an accumulation mode a few tenths of a
+micrometre across, where Kandy's \claim{sys.stock.T_mean}\,µg\,m$^{-3}$ corresponds to about \claim{aer.mode.n} particles per
+cubic centimetre. Soluble particles absorb water as the humidity rises, growing by a factor that κ-Köhler theory gives from a
+single hygroscopicity parameter---a typical particle in Kandy's air has more than three times the volume at dawn that it
+has at noon. Particles fall under gravity at speeds that grow with the square of their size and wander by Brownian motion
+at rates that fall with it, so the accumulation mode, too large to diffuse and too small to fall
+(\claim{aer.mot.d03.fall_yr} years to settle a kilometre), stays airborne until rain removes it. Particles scatter light
+most efficiently when they are about as large as its wavelength, which is why a few tenths of a micrometre of sulphate or
+organic matter dominates what satellites see, with \claim{aer.opt.mee_dry}\,m$^2$ of extinction per gram dry and
+\claim{aer.opt.mee_wet} in Kandy's humid air. Those optics close the loop between the column a satellite measures and the
+surface concentration: the project's measured ratio of surface PM\textsubscript{2.5} to optical depth implies an aerosol layer
+about \claim{aer.opt.h_eff}\,m deep. Every instrument in Part~\ref{part:meas} is, at bottom, an application of this physics.
+\end{sixsentences}
+
+% ==================================================================================================
+\subsection{Describing a population of particles}\label{sec:aer:size}
+
+\subsubsection{What "diameter" means}
+
+Real particles are agglomerates, crystals and droplets (Figure~\ref{fig:aer:sem}), so a single number for their size needs a
+definition. The \textbf{aerodynamic diameter} is the diameter of a sphere of unit density (1\,g\,cm$^{-3}$) that settles at
+the same speed as the particle; it is the diameter that matters for inlets, filters and lungs, and the one in
+"PM\textsubscript{2.5}": the mass of particles collected by an inlet that passes half of the particles of 2.5\,µm aerodynamic
+diameter and more of the smaller ones. Optical instruments see an \textbf{optical diameter}, and microscopes a geometric one;
+the three differ, and converting between them needs the particle's density, shape and refractive index.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.7\linewidth]{figaerA}
+\caption{Scanning-electron micrographs of airborne particles collected in a city (Astana): chain-like agglomerates of combustion
+particles, crystals, and a smooth droplet-like particle. The source gives no scale; the point is that real particles are not
+the spheres of the theory. Image: Akmaral Agibayeva, Wikimedia Commons, CC BY 4.0.}\label{fig:aer:sem}
+\end{figure}
+
+\subsubsection{Size distributions}
+
+Count the particles with diameters between $D$ and $D+dD$: that number, per unit volume of air, is $n(D)\,dD$. Because
+sizes span four orders of magnitude, distributions are plotted against $\log D$, as $dN/d\log D$. Weighting each particle
+by its surface $\pi D^2$ or its volume $\pi D^3/6$ gives the surface and volume distributions, and the volume times the
+particle density is the mass. The same population looks entirely different in each (Figure~\ref{fig:aer:modes}).
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figaer1}
+\caption{An illustrative urban aerosol with three log-normal modes, plotted by number, surface and volume (each panel scaled to its
+own peak). The number is dominated by the smallest particles, the surface and the mass by the accumulation mode; the coarse mode
+lies mostly beyond the 2.5\,µm cut. The mode parameters are illustrative values of the usual order, not Kandy
+measurements.}\label{fig:aer:modes}
+\end{figure}
+
+\subsubsection{The modes and where they come from}
+
+\begin{itemize}
+\item \textbf{Nucleation and Aitken modes} (below about 0.1\,µm): fresh particles formed from vapours or emitted by combustion.
+  Very numerous, carrying almost no mass, and short-lived because they coagulate onto larger particles.
+\item \textbf{Accumulation mode} (about 0.1--1\,µm): where small particles end up by growing and coagulating, and where secondary
+  mass condenses (Part~\ref{part:chem}). It holds most of PM\textsubscript{2.5}'s mass, scatters most of the light, and lives
+  longest.
+\item \textbf{Coarse mode} (above about 1--2\,µm): mechanically produced dust, sea spray, pollen and tyre and brake wear. Heavy,
+  quick to settle, and mostly excluded by the 2.5\,µm cut.
+\end{itemize}
+
+\subsubsection{The log-normal distribution}
+
+Each mode is well described by a \textbf{log-normal} distribution: $\ln D$ is normally distributed, with a count median
+diameter $D_g$ and a geometric standard deviation $\sigma_g$,
+\[
+\frac{dN}{d\ln D}=\frac{N}{\sqrt{2\pi}\ln\sigma_g}\exp\!\left[-\frac{(\ln D-\ln D_g)^2}{2\ln^2\sigma_g}\right].
+\]
+It is the natural shape for sizes produced by many multiplicative random processes, just as the normal distribution is for sums
+(Part~\ref{part:stats}). A useful property: weighting a log-normal by any power of $D$ gives another log-normal with the same
+$\sigma_g$, its median shifted by the \textbf{Hatch--Choate relations} \parencite{Hinds1999}:
+\[
+D_{\text{surface}}=D_g\,e^{2\ln^2\sigma_g},\qquad D_{\text{volume}}=D_g\,e^{3\ln^2\sigma_g},\qquad
+\overline{D^3}=D_g^3\,e^{4.5\ln^2\sigma_g}.
+\]
+
+\begin{worked}{how many particles carry Kandy's mass?}
+Take an accumulation mode with $D_g=0.12$\,µm, $\sigma_g=1.8$ and density 1.5\,g\,cm$^{-3}$ (illustrative values of the usual
+order), and suppose it holds Kandy's 2019--2023 mean basin concentration, \claim{sys.stock.T_mean}\,µg\,m$^{-3}$.
+
+\step{1. Medians.} $\ln^2 1.8=0.346$. Surface median $0.12\,e^{0.69}=$\,\claim{aer.mode.smd}\,µm; volume (mass) median
+$0.12\,e^{1.04}=$\,\claim{aer.mode.vmd}\,µm.
+
+\step{2. Mean particle mass.} $\overline{D^3}=0.12^3\,e^{1.56}=8.2\times10^{-3}$\,µm$^3$, so the mean volume is
+$(\pi/6)\times8.2\times10^{-3}=4.3\times10^{-3}$\,µm$^3$ and the mean mass $6.4\times10^{-9}$\,µg.
+
+\step{3. Number.} $15.3/6.4\times10^{-9}=2.4\times10^{9}$\,m$^{-3}$, about \claim{aer.mode.n} per cm$^3$.
+
+\step{4. Reading.} The mass median is three times the count median: the mass is carried by the large tail of a population whose
+typical member is much smaller. This refines the single-size estimate of Part~\ref{part:systems} (about 700 per cm$^3$ at
+0.3\,µm) by accounting for the spread of sizes.
+\end{worked}
+
+% ==================================================================================================
+\subsection{Particles and water}\label{sec:aer:water}
+
+\subsubsection{Two effects on a droplet}
+
+A particle that contains a soluble salt or acid absorbs water from humid air and becomes a small solution droplet. Two effects
+set the vapour pressure over it, and so whether it grows or shrinks.
+\begin{itemize}
+\item \textbf{The solute (Raoult) effect.} Dissolved molecules take the place of water molecules at the surface, so the
+  equilibrium vapour pressure over a solution is lower than over pure water. A salty droplet can sit in equilibrium with air
+  below 100\,\% relative humidity.
+\item \textbf{The curvature (Kelvin) effect.} Molecules at a strongly curved surface are less tightly held, so the vapour
+  pressure over a small droplet is higher than over a flat surface, by the factor
+  \[
+  \frac{p(D)}{p_{\text{flat}}}=\exp\!\left(\frac{4\sigma M_w}{RT\rho_wD}\right),
+  \]
+  with surface tension $\sigma$, molar mass $M_w$ and density $\rho_w$ of water. The length $4\sigma M_w/(RT\rho_w)$ is
+  \claim{aer.wat.A_nm}\,nm at Kandy's temperature: the effect is \claim{aer.wat.kelvin01_pct}\,\% for a 0.1\,µm droplet and
+  \claim{aer.wat.kelvin001_pct}\,\% for a 0.01\,µm one.
+\end{itemize}
+
+\subsubsection{κ-Köhler theory}
+
+\textcite{PettersKreidenweis2007} combined both effects with a single parameter for the particle's chemistry, the
+\textbf{hygroscopicity} $\kappa$. For a particle of dry diameter $D_d$ grown to $D$, the saturation ratio over it is
+\[
+S=\frac{D^3-D_d^3}{D^3-D_d^3(1-\kappa)}\exp\!\left(\frac{4\sigma M_w}{RT\rho_wD}\right).
+\]
+$\kappa$ is about 0.6 for ammonium sulphate and nitrate, 1.2 for sea salt, around 0.1 for aged organic matter and nearly 0 for
+fresh soot; atmospheric mixtures fall between 0.1 and 0.9. Below saturation and for particles larger than about 0.1\,µm the
+Kelvin factor is close to one, and with $S$ equal to the relative humidity the equation solves for the \textbf{growth factor}
+\[
+\mathrm{GF}=\frac{D}{D_d}=\left(1+\kappa\,\frac{\mathrm{RH}}{1-\mathrm{RH}}\right)^{1/3}\qquad(\mathrm{RH}\ \text{as a fraction}).
+\]
+The denominator $1-\mathrm{RH}$ is what makes humidity so powerful: growth is gentle below 70\,\% and explosive above 90\,\%
+(Figure~\ref{fig:aer:water}).
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figaer2}
+\caption{Left: diameter growth factor against relative humidity for three hygroscopicities, with the range of Kandy's mean daily
+cycle shaded and the κ\,=\,0.3 particle marked at noon and dawn. Right: Köhler curves for two dry sizes; the peak is the critical
+supersaturation, beyond which a particle grows without limit into a cloud droplet.}\label{fig:aer:water}
+\end{figure}
+
+\begin{worked}{the same particle at noon and at dawn}
+\step{1. Humidity.} Kandy's mean relative humidity runs from \claim{atm.moist.rh_min}\,\% at noon to \claim{atm.moist.rh_max}\,\% at
+dawn (Part~\ref{part:met}).
+
+\step{2. Growth, $\kappa=0.3$.} At noon $\mathrm{GF}=(1+0.3\times0.69/0.31)^{1/3}=$\,\claim{aer.wat.gf_min}; at dawn
+$(1+0.3\times0.94/0.06)^{1/3}=$\,\claim{aer.wat.gf_max}.
+
+\step{3. Volume.} Volume goes as $\mathrm{GF}^3$: the particle holds \claim{aer.wat.vol_ratio} times more volume at dawn than at
+noon, nearly all of it water.
+
+\step{4. Reading.} A filter weighed after drying (Part~\ref{part:meas}) sees none of this. An optical sensor that measures the
+humid particle sees all of it, which is why low-cost sensors over-read in humid air and must be corrected, and why a satellite's
+optical depth rises with humidity at constant dry mass.
+\end{worked}
+
+\subsubsection{Deliquescence and activation}
+
+A dry crystal does not take up water gradually: it stays dry until the humidity reaches its \textbf{deliquescence} point, then
+dissolves abruptly---about 80\,\% for ammonium sulphate, 75\,\% for sea salt and 62\,\% for ammonium nitrate at 25\,°C
+\parencite{SeinfeldPandis2016}. On drying it stays liquid well below that point (hysteresis), so in Kandy's humid air most
+soluble particles are permanently wet. Above 100\,\% relative humidity the Köhler curve has a maximum, the \textbf{critical
+supersaturation}; a particle that passes it is \emph{activated} and grows into a cloud droplet. Larger and more hygroscopic
+particles activate first, which is how particles become cloud droplets and, when the droplets rain out, how clouds clean the air.
+
+\begin{pitfall}{two kappas}
+The project uses the letter $\kappa$ for two different things. The hygroscopicity of this section is a property of particle
+chemistry. The $\kappa=0.15$ of the confinement factor $M$ (Part~\ref{part:model}) is the strength of terrain confinement, a
+property of the valley. The hygroscopic fit to the FECT sensor gave $\kappa=0.02$, below the 0.1--0.9 range of atmospheric
+particles, so the humidity mechanism was \emph{not} accepted as the explanation of the sensor's night bias (F.153); the
+confinement experiments varied the other $\kappa$ (F.142). Say which one you mean.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{How particles move and are removed}\label{sec:aer:motion}
+
+\subsubsection{Falling: Stokes' law}
+
+A particle falling through still air quickly reaches a steady speed at which air drag balances its weight.
+
+\step{Derivation.} For a sphere small enough that the flow round it is slow and smooth, the drag is
+$F_d=3\pi\mu D v$ (Stokes' law), with $\mu$ the viscosity of air. Its weight, less buoyancy (negligible for a particle in air),
+is $\rho_p\,(\pi D^3/6)\,g$. Equating the two,
+\[
+v_s=\frac{\rho_p\,D^2\,g\,C_c}{18\,\mu},
+\]
+where the \textbf{Cunningham slip correction} $C_c=1+\mathrm{Kn}\,[1.257+0.4\,e^{-1.1/\mathrm{Kn}}]$, with Knudsen number
+$\mathrm{Kn}=2\lambda/D$, allows for the gaps between air molecules when the particle is not much larger than the mean free path
+$\lambda$ \parencite{SeinfeldPandis2016}. At Kandy's pressure and temperature $\lambda=$\,\claim{aer.mot.lam}\,µm, a little longer than
+at sea level because the air is thinner.
+
+\subsubsection{Wandering: Brownian motion}
+
+Small particles are jostled by air molecules and wander randomly, with a diffusion coefficient given by the Stokes--Einstein
+relation
+\[
+D_B=\frac{k_BT\,C_c}{3\pi\mu D},
+\]
+the thermal energy divided by the drag per unit speed. In a time $t$ a particle wanders a typical distance $\sqrt{2D_Bt}$
+(Part~\ref{part:transport}).
+
+\begin{worked}{five sizes, two motions}
+At Kandy's air, for a particle of density 1.5\,g\,cm$^{-3}$:
+
+\begin{center}\small
+\begin{tabular}{rrrr}
+\toprule
+\tabhead Diameter & Settling in 1\,h & Days to settle 1\,km & Brownian spread in 1\,h \\
+\midrule
+0.01\,µm & \claim{aer.mot.d001.vs_mm_h}\,mm & \claim{aer.mot.d001.fall_d} & \claim{aer.mot.d001.x1h_mm}\,mm \\
+0.1\,µm & \claim{aer.mot.d01.vs_mm_h}\,mm & \claim{aer.mot.d01.fall_d} & \claim{aer.mot.d01.x1h_mm}\,mm \\
+0.3\,µm & \claim{aer.mot.d03.vs_mm_h}\,mm & \claim{aer.mot.d03.fall_d} & \claim{aer.mot.d03.x1h_mm}\,mm \\
+2.5\,µm & \claim{aer.mot.d25.vs_mm_h}\,mm & \claim{aer.mot.d25.fall_d} & \claim{aer.mot.d25.x1h_mm}\,mm \\
+10\,µm & \claim{aer.mot.d10.vs_mm_h}\,mm & \claim{aer.mot.d10.fall_d} & \claim{aer.mot.d10.x1h_mm}\,mm \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\step{Reading.} A 10\,µm particle settles out of the mixed layer in a few days; a 0.3\,µm particle would need
+\claim{aer.mot.d03.fall_yr} years to fall a kilometre and wanders less than a millimetre an hour. Neither gravity nor diffusion
+removes the accumulation mode (Figure~\ref{fig:aer:motion}).
+\end{worked}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.88\linewidth]{figaer3}
+\caption{How far a particle moves in one hour of still Kandy air by settling (Stokes' law with slip correction) and by Brownian
+diffusion. In the accumulation-mode window both are tiny, which is why those particles stay airborne until rain removes
+them.}\label{fig:aer:motion}
+\end{figure}
+
+\subsubsection{Removal by deposition and rain}
+
+Particles leave the air in two ways. \textbf{Dry deposition} transfers them to surfaces---leaves, roofs, the ground---at a
+deposition velocity $v_d$ that is large for coarse particles (settling and impaction) and for the smallest (diffusion), and has a
+minimum near the accumulation mode \parencite{SeinfeldPandis2016}. \textbf{Wet deposition} removes them in precipitation: inside
+clouds, by activation into droplets that rain out; below clouds, by falling drops that collect particles in their path. For the
+accumulation mode wet removal dominates, and its lifetime of about a week is set by the frequency of rain (Part~\ref{part:systems}).
+
+\begin{worked}{what rain does to Kandy's PM\textsubscript{2.5}}
+\step{1. Observed.} At the CEA station, daily PM\textsubscript{2.5} is \claim{thy.t4.pm2_5}\,\% [\claim{thy.t4.pm2_5_lo},
+\claim{thy.t4.pm2_5_hi}] lower on wet days than dry days after the season is removed, and the model's regional background is
+\claim{thy.t4.B}\,\% lower (F.145).
+
+\step{2. A washout coefficient.} Fitting $C_{\text{wet}}=C_{\text{dry}}\,e^{-\Lambda P}$ to daily rain $P$ gave
+$\Lambda=$\,\claim{thy.w.lambda} per mm: a 10\,mm day removes $1-e^{-0.09}\approx9\,\%$.
+
+\step{3. Decision.} Adding that term to the model did not improve held-out days (paired advantage \claim{thy.w.adv.mean}
+[\claim{thy.w.adv.lo}, \claim{thy.w.adv.hi}]), so it was \emph{not} adopted: the anchor already learns rain from its predictors,
+and the background's rain signal arrives with the air mass.
+\end{worked}
+
+% ==================================================================================================
+\subsection{Particles and light}\label{sec:aer:optics}
+
+\subsubsection{Extinction}
+
+A beam of light crossing a layer of particles is weakened by \textbf{scattering} (redirection) and \textbf{absorption}
+(conversion to heat). A single particle removes light from a beam as though it presented an area $Q_{\text{ext}}\,\pi D^2/4$,
+where the \textbf{extinction efficiency} $Q_{\text{ext}}=Q_{\text{sca}}+Q_{\text{abs}}$ depends on its size relative to the
+wavelength, through the \textbf{size parameter} $x=\pi D/\lambda$, and on its complex refractive index $m=n-ik$, where $k$
+measures absorption. Summing over the population gives the \textbf{extinction coefficient}
+\[
+b_{\text{ext}}=\int Q_{\text{ext}}(x,m)\,\frac{\pi D^2}{4}\,n(D)\,dD\quad(\mathrm{m^{-1}}),
+\]
+and integrating it up through the atmosphere gives the \textbf{aerosol optical depth} $\tau=\int b_{\text{ext}}\,dz$
+(Part~\ref{part:rs}). The ratio $Q_{\text{sca}}/Q_{\text{ext}}$ is the \textbf{single-scattering albedo}: near 1 for sulphate,
+about 0.2--0.3 for fresh soot.
+
+\subsubsection{Three regimes}
+
+Mie theory, the exact solution of Maxwell's equations for a sphere \parencite{BohrenHuffman1983}, gives $Q_{\text{ext}}$ for any
+size (Figure~\ref{fig:aer:mie}, computed with \texttt{miepython}).
+\begin{itemize}
+\item \textbf{Rayleigh regime} ($x\ll1$): $Q_{\text{ext}}$ for a non-absorbing particle grows as $x^4$, so a particle's scattering
+  grows as $D^6/\lambda^4$. Tiny particles scatter almost nothing, and blue light more than red: the sky is blue because air
+  molecules are Rayleigh scatterers.
+\item \textbf{Mie regime} ($x\approx1$): $Q_{\text{ext}}$ rises steeply to a maximum of about four at a diameter of
+  \claim{aer.mie.d_qpeak}\,µm for green light (550\,nm), then oscillates.
+\item \textbf{Geometric regime} ($x\gg1$): $Q_{\text{ext}}\to2$; a large particle removes twice its shadow area, once by
+  blocking and once by diffraction.
+\end{itemize}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figaer4}
+\caption{Mie optics at 550\,nm for a scattering sphere ($m=1.53$, of the order of ammonium sulphate) and for black carbon
+($m=1.95-0.79i$, \textcite{BondBergstrom2006}). Left: extinction per unit cross-section. Right: extinction per unit mass, with the
+mass distribution of an accumulation mode shaded: the mode sits where light per gram is largest.}\label{fig:aer:mie}
+\end{figure}
+
+\subsubsection{Light per gram: why the accumulation mode is what satellites see}
+
+What matters for linking optics to PM\textsubscript{2.5} is extinction per unit \emph{mass}, the \textbf{mass extinction
+efficiency}
+\[
+\mathrm{MEE}(D)=\frac{Q_{\text{ext}}\,\pi D^2/4}{\rho_p\,\pi D^3/6}=\frac{3\,Q_{\text{ext}}}{2\,\rho_p\,D}.
+\]
+Small particles have a tiny $Q_{\text{ext}}$; large particles have most of their mass hidden inside. In between, MEE peaks at
+\claim{aer.mie.d_meepeak}\,µm, at about \claim{aer.mie.mee_peak}\,m$^2$\,g$^{-1}$---right where the accumulation mode holds its
+mass. Optical measurements of PM\textsubscript{2.5}, from the ground or from space, work because the mass and the light are carried
+by the same particles.
+
+\begin{worked}{from optical depth to surface PM\textsubscript{2.5}}
+\step{1. Dry MEE.} Integrating Mie extinction over the illustrative accumulation mode ($m=1.53$, density 1.7\,g\,cm$^{-3}$) gives
+\claim{aer.opt.mee_dry}\,m$^2$ per gram.
+
+\step{2. In Kandy's air.} At the mean relative humidity, \claim{guide.met.rh_mean}\,\%, a particle with $\kappa=0.3$ grows by
+\claim{aer.opt.gf_mean} in diameter and its refractive index falls to \claim{aer.opt.n_wet} (volume-mixed with water). Extinction
+per gram of \emph{dry} mass becomes \claim{aer.opt.mee_wet}\,m$^2$\,g$^{-1}$: humidity multiplies it by
+$f(\mathrm{RH})=$\,\claim{aer.opt.f_rh}.
+
+\step{3. The column.} If PM\textsubscript{2.5} were spread uniformly through a layer of depth $H$, then $\tau=\mathrm{MEE}\times
+C\times H$. The project measured a median ratio of surface PM\textsubscript{2.5} to MAIAC optical depth of
+$\eta=$\,\claim{thy.t5.eta}\,µg\,m$^{-3}$ per unit $\tau$ (F.146). Solving, $H=1/(\eta\times\mathrm{MEE})=1/(61\times10^{-6}\,
+\mathrm{g\,m^{-3}}\times9.0\,\mathrm{m^2\,g^{-1}})=$\,\claim{aer.opt.h_eff}\,m.
+
+\step{4. Reading.} A layer about 1.8\,km deep is consistent with Kandy's kilometre-deep afternoon mixed layer plus aerosol carried
+above it. Without the humidity growth the same ratio would need \claim{aer.opt.h_eff_dry}\,m. The project found the PM/AOD ratio
+does depend on humidity (exponent \claim{thy.t5.gamma} [\claim{thy.t5.gamma_lo}, \claim{thy.t5.gamma_hi}]) and not detectably on the
+reanalysis mixing height (F.146)---so the satellite-to-surface step in Part~\ref{part:rs} must correct for water, and the depth of the
+layer it sees is not the reanalysis's.
+\end{worked}
+
+% ==================================================================================================
+\subsection{Growth and ageing}\label{sec:aer:ageing}
+
+Two processes move particles through the size distribution after they are formed.
+\begin{itemize}
+\item \textbf{Condensation.} A vapour whose partial pressure exceeds its equilibrium value over the particle diffuses onto it. For
+  particles much larger than the mean free path the growth rate in diameter falls as $1/D$, so small particles grow fastest and a
+  population narrows as it grows: condensation feeds the accumulation mode from below.
+\item \textbf{Coagulation.} Particles collide and stick. Brownian coagulation is fastest between small, mobile particles and large
+  targets, so fresh nanoparticles are scavenged by the accumulation mode within hours in polluted air.
+\end{itemize}
+Together with the chemistry of Part~\ref{part:chem}, these processes \emph{age} an aerosol. A fresh soot agglomerate from an engine is
+hydrophobic and absorbing; after a day of condensation and coagulation it is coated with sulphate and organic matter, takes up
+water, scatters more, and can activate in clouds. Fresh local aerosol and aged regional aerosol are physically different, which is
+part of why the background and the local increment of the Kandy model are treated separately.
+
+% ==================================================================================================
+\subsection{Aerosol physics in the Kandy model}\label{sec:aer:model}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.27\linewidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\tabhead Physics & Where it enters & Evidence \\
+\midrule
+Size cut (2.5\,µm aerodynamic) & the definition of every record and of the target & instrument inlets (Part~\ref{part:meas}) \\
+Hygroscopic growth & correction of the low-cost sensors (Barkjohn form with a humidity term) & κ fit 0.02, outside the physical
+range: humidity not accepted as the cause of the night bias (F.153) \\
+Column to surface (MEE, $f$(RH)) & the satellite level surface (van Donkelaar) that anchors the annual level & PM/AOD depends on
+humidity, not on reanalysis mixing height (F.146) \\
+Wet removal & learned by the anchor from rain predictors; background removal arrives with the air mass & wet days
+\claim{thy.t4.pm2_5}\,\%; washout term not adopted (F.145) \\
+Settling and deposition & not modelled (negligible for the accumulation mode within the basin's 2-hour flushing) & time to settle
+1\,km: \claim{aer.mot.d03.fall_yr} years at 0.3\,µm \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{viva}{the satellite sees a column of wet particles; the model reports dry PM\textsubscript{2.5} at the ground. How do you get from one to the other?}
+Name the three steps and their physics: extinction to mass needs a mass extinction efficiency, which depends on size and refractive
+index (Mie); the humid particle scatters more than the dry one, by $f(\mathrm{RH})\approx2$ at Kandy's mean humidity (κ-Köhler);
+and the column must be divided by the depth of the layer holding the particles. Then say what the project did: it did not invert
+the satellite itself but used a published surface product built on these steps and calibrated on ground monitors, re-anchored to
+the CEA station, and it measured the PM/AOD ratio's humidity dependence directly (F.146). The weakest step is the layer depth.
+\end{viva}
+
+% ==================================================================================================
+\subsection{Check yourself}
 \begin{enumerate}
-\item \textbf{Describing a population of particles.} Diameters, size distributions, number, surface and mass moments;
-  the log-normal distribution; the nucleation, accumulation and coarse modes; what the 2.5\,µm cut means.
-\item \textbf{Particles and water.} Raoult and Kelvin effects, Köhler theory, the hygroscopicity parameter $\kappa$,
-  deliquescence; why optical sensors over-read in humid air and why the project's $\kappa$ fit was rejected (ledger F.153).
-\item \textbf{Motion and removal.} Drag and Stokes settling, Brownian diffusion, the deposition velocity and its minimum
-  near 1\,µm; below-cloud scavenging and in-cloud removal by rain.
-\item \textbf{Particles and light.} Rayleigh and Mie scattering, extinction and absorption, single-scattering albedo,
-  the mass extinction efficiency; from extinction to aerosol optical depth.
-\item \textbf{Growth and ageing.} Condensation and coagulation; how a fresh soot particle becomes an aged regional one.
-\item \textbf{Aerosols in the Kandy model}, and check yourself.
+\item Define aerodynamic diameter and explain why it, not the geometric diameter, defines PM\textsubscript{2.5}.
+\item Sketch the number, surface and volume distributions of an urban aerosol and name the modes.
+\item Using the Hatch--Choate relations, find the volume median of a mode with $D_g=0.1$\,µm and $\sigma_g=2$.
+\item Explain the solute and curvature effects on a droplet's vapour pressure, and evaluate the Kelvin factor for a 50\,nm droplet.
+\item Derive the sub-saturated κ-Köhler growth factor and compute it for $\kappa=0.5$ at 90\,\% relative humidity.
+\item Why does a low-cost optical sensor over-read at dawn in Kandy?
+\item Derive the Stokes settling velocity and say when the slip correction matters.
+\item Why does the accumulation mode stay in the air for about a week?
+\item What sets the extinction efficiency of a particle, and what are the three regimes?
+\item Derive the mass extinction efficiency and explain why it peaks near 0.5\,µm.
+\item How does humidity change the extinction per gram of dry mass, and by how much at Kandy's mean humidity?
+\item Use the PM/AOD ratio and the wet MEE to estimate the depth of the aerosol layer, and say what it implies.
+\item Distinguish the two uses of $\kappa$ in the project.
 \end{enumerate}
-\end{plannedbox}

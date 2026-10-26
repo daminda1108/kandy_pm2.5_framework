@@ -2047,6 +2047,115 @@ def figtrnA():
     save(fig, "figtrnA")
 
 
+# ── Part: Aerosol physics (2026-10-26) ───────────────────────────────────────────────────────────
+def _aer():
+    if "aer" not in _cache:
+        _cache["aer"] = json.load(open(DEC / "aerosol_part_2026_10_26.json", encoding="utf-8"))
+    return _cache["aer"]
+
+
+def _lnpdf(d, cmd, sg):
+    return np.exp(-(np.log(d / cmd)) ** 2 / (2 * np.log(sg) ** 2)) / (np.sqrt(2 * np.pi) * np.log(sg))
+
+
+def figaer1():
+    """An illustrative three-mode aerosol by number, surface and volume, with the PM2.5 cut."""
+    d = np.logspace(-3, 2, 600)
+    modes = [(1.2e4, 0.02, 1.7, "nucleation / Aitken"), (_aer()["mode"]["n_cm3"], 0.12, 1.8, "accumulation"),
+             (0.05, 3.0, 2.0, "coarse")]
+    cols = [VIOLET, TEAL, AMBER]
+    fig, ax = plt.subplots(1, 3, figsize=(W2, 2.6), sharex=True)
+    for k, (wt, lab) in enumerate(((0, "number  dN/dlog D"), (2, "surface  dS/dlog D"), (3, "volume (mass)  dV/dlog D"))):
+        tot = np.zeros_like(d)
+        for (n, cmd, sg, nm), c in zip(modes, cols):
+            y = n * _lnpdf(d, cmd, sg) * d ** wt * np.log(10)
+            tot += y; ax[k].fill_between(d, y, color=c, alpha=0.35, lw=0)
+        ax[k].plot(d, tot, color="k", lw=1.4)
+        ax[k].axvline(2.5, color=RED, lw=1.1, ls="--")
+        ax[k].set_xscale("log"); ax[k].set_yticks([]); ax[k].set_xlim(1e-3, 1e2)
+        ax[k].set_title(lab, fontsize=9); ax[k].set_xlabel("diameter (µm)")
+        ax[k].set_ylim(0, tot.max() * 1.15)
+    ax[0].text(2.8, ax[0].get_ylim()[1] * 0.85, "2.5 µm", color=RED, fontsize=8)
+    for (n, cmd, sg, nm), c, yy in zip(modes, cols, (0.92, 0.75, 0.58)):
+        ax[2].text(1.2e-3, ax[2].get_ylim()[1] * yy, nm, color=c, fontsize=8, fontweight="bold")
+    fig.tight_layout(); save(fig, "figaer1")
+
+
+def figaer2():
+    """Particles and water: kappa-Koehler growth across Kandy's humidity range, and Koehler activation curves."""
+    a = _aer(); rh = np.linspace(0.3, 0.985, 300)
+    fig, ax = plt.subplots(1, 2, figsize=(W2, 2.9))
+    lo, hi = a["water"]["rh_min"], a["water"]["rh_max"]
+    ax[0].axvspan(100 * lo, 100 * hi, color=AMBG, zorder=0)
+    ax[0].text(100 * lo + 0.5, 3.1, "Kandy, noon → dawn", fontsize=8, color=AMBER)
+    for k, c in ((0.1, SKY), (0.3, TEAL), (0.6, RED)):
+        ax[0].plot(100 * rh, (1 + k * rh / (1 - rh)) ** (1 / 3), color=c, lw=2, label=f"κ = {k}")
+    for v, lab in ((lo, "noon"), (hi, "dawn")):
+        g = (1 + 0.3 * v / (1 - v)) ** (1 / 3); ax[0].plot(100 * v, g, "o", color=TEAL, ms=6)
+    ax[0].set_xlim(30, 100); ax[0].set_ylim(1, 3.3); ax[0].legend(fontsize=8, loc="upper left")
+    ax[0].set_xlabel("relative humidity (%)"); ax[0].set_ylabel("diameter growth factor")
+    ax[0].set_title("Hygroscopic growth (κ-Köhler)")
+    A = a["water"]["A_nm"] * 1e-3                                                     # um
+    for dd, c in ((0.05, VIOLET), (0.1, TEAL)):
+        Dw = np.logspace(np.log10(dd * 1.01), np.log10(dd * 40), 400)
+        S = (Dw ** 3 - dd ** 3) / (Dw ** 3 - dd ** 3 * (1 - 0.3)) * np.exp(A / Dw)
+        ax[1].plot(Dw, 100 * (S - 1), color=c, lw=2, label=f"dry {dd} µm")
+        i = np.argmax(S); ax[1].plot(Dw[i], 100 * (S[i] - 1), "o", color=c, ms=5)
+    ax[1].axhline(0, color=GREY, lw=0.7, ls=":")
+    ax[1].set_xscale("log"); ax[1].set_ylim(-3, 1.0)
+    ax[1].set_xlabel("wet diameter (µm)"); ax[1].set_ylabel("supersaturation (%)")
+    ax[1].legend(fontsize=8, loc="lower right"); ax[1].set_title("Köhler curves (κ = 0.3)")
+    fig.tight_layout(); save(fig, "figaer2")
+
+
+def figaer3():
+    """How particles move: Stokes settling speed and Brownian displacement in one hour, by size, at Kandy."""
+    a = _aer()["motion"]; T = 296.6; mu = a["mu"]; lam = a["lam_um"]
+    d = np.logspace(-2.3, 1.5, 300)
+    kn = 2 * lam / d; cc = 1 + kn * (1.257 + 0.4 * np.exp(-1.1 / kn))
+    vs = 1500 * (d * 1e-6) ** 2 * 9.81 * cc / (18 * mu)
+    D = 1.380649e-23 * T * cc / (3 * np.pi * mu * d * 1e-6)
+    fig, ax = plt.subplots(figsize=(W1 * 0.86, 2.9))
+    ax.loglog(d, vs * 3600 * 1000, color=AMBER, lw=2.2, label="settling in 1 h (Stokes)")
+    ax.loglog(d, np.sqrt(2 * D * 3600) * 1000, color=VIOLET, lw=2.2, label="Brownian spread in 1 h")
+    ax.axvspan(0.1, 1.0, color="#E5F2E7", zorder=0)
+    ax.text(0.105, 4e3, "accumulation mode:\nneither process removes it\n→ lives until rain", fontsize=8, color=GREEN)
+    ax.axvline(2.5, color=RED, lw=1, ls="--"); ax.text(2.7, 3e-1, "2.5 µm", color=RED, fontsize=8)
+    ax.set_xlabel("diameter (µm)"); ax.set_ylabel("distance moved in one hour (mm)")
+    ax.legend(fontsize=8, loc="upper left"); ax.set_title("Two ways a particle moves through still air")
+    fig.tight_layout(); save(fig, "figaer3")
+
+
+def figaer4():
+    """Mie optics at 550 nm: extinction efficiency and mass extinction efficiency by size, with the accumulation mode."""
+    m = _aer()["mie"]; d = np.array(m["d"])
+    fig, ax = plt.subplots(1, 2, figsize=(W2, 2.9))
+    ax[0].plot(d, m["qext_s"], color=SKY, lw=2, label="scattering")
+    ax[0].plot(d, m["qext_bc"], color="k", lw=2, label="black carbon")
+    ax[0].axvspan(0.01, 0.06, color="#EEF1F5", zorder=0); ax[0].text(0.012, 3.6, "Rayleigh\n∝ D⁴", fontsize=7.8, color=SLATE)
+    ax[0].axvline(0.55, color=GREY, lw=0.8, ls=":"); ax[0].text(0.58, 0.15, "D = λ", fontsize=7.8, color=SLATE)
+    ax[0].set_xscale("log"); ax[0].set_xlim(0.01, 20); ax[0].set_ylim(0, 4.6)
+    ax[0].set_xlabel("diameter (µm)"); ax[0].set_ylabel("extinction efficiency $Q_{ext}$")
+    ax[0].legend(fontsize=7.4, loc="upper right"); ax[0].set_title("Light per unit cross-section")
+    ax[1].plot(d, m["mee_s"], color=SKY, lw=2, label="scattering")
+    ax[1].plot(d, m["mee_bc"], color="k", lw=2, label="black carbon")
+    dd = np.logspace(-2, 1.3, 300); v = _lnpdf(dd, 0.12, 1.8) * dd ** 3; v = v / v.max() * 6
+    ax[1].fill_between(dd, v, color=TEAL, alpha=0.2, lw=0)
+    ax[1].text(1.6, 7.0, "shaded: mass in an\naccumulation mode\n(CMD 0.12 µm, σ 1.8)", fontsize=7.6, color=TEAL)
+    ax[1].set_xscale("log"); ax[1].set_xlim(0.01, 20); ax[1].set_ylim(0, 14)
+    ax[1].set_xlabel("diameter (µm)"); ax[1].set_ylabel("mass extinction (m$^2$ g$^{-1}$)")
+    ax[1].legend(fontsize=7.4, loc="upper right"); ax[1].set_title("Light per unit mass")
+    fig.tight_layout(); save(fig, "figaer4")
+
+
+def figaerA():
+    """Scanning-electron micrographs of airborne particles (Wikimedia Commons)."""
+    from PIL import Image
+    im = np.asarray(Image.open(WEB / "pm_micrographs_astana.png").convert("RGB")); h, w = im.shape[:2]
+    fig = plt.figure(figsize=(W1 * 0.7, W1 * 0.7 * h / w)); ax = fig.add_axes([0, 0, 1, 1]); ax.imshow(im); ax.axis("off")
+    save(fig, "figaerA")
+
+
 FIGS = {k: v for k, v in globals().items() if k.startswith("fig") and callable(v)}
 
 

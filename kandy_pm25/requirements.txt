@@ -37,6 +37,7 @@ earthengine-api     # Google Earth Engine API
 
 # ── Data Visualisation ────────────────────────────────────────
 matplotlib>=3.7
+miepython>=2.5        # Mie scattering for the study guide (Part 7 figure)
 cartopy>=0.22       # Geospatial map projections
 plotly>=5.17        # Interactive visualizations
 seaborn>=0.13

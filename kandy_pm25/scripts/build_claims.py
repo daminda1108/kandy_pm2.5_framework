@@ -2766,6 +2766,44 @@ def guide_transport_2026_10_26(c: Claims) -> None:
     c.add("trn.traj.ex_sw", tr["examples"]["SW"]["date"], stat="example south-west-monsoon arrival day", **kw)
 
 
+def guide_aerosol_2026_10_26(c: Claims) -> None:
+    """Study guide, Part 'Aerosol physics': accumulation mode, particle motion, kappa-Koehler growth, Mie optics, column
+    closure (scripts/aerosol_part_numbers_2026_10_26.py)."""
+    f = DEC / "aerosol_part_2026_10_26.json"
+    if not f.exists():
+        return
+    s = json.load(open(f, encoding="utf-8"))
+    mo, mt, wa, mi, op = (s[k] for k in ("mode", "motion", "water", "mie", "optics"))
+    kw = dict(n=None, source=f.name, ledger="guide")
+    c.add("aer.mode.vmd", round(mo["vmd"], 2), stat="volume median diameter of the illustrative mode (um)", **kw)
+    c.add("aer.mode.smd", round(mo["smd"], 2), stat="surface median diameter of the illustrative mode (um)", **kw)
+    c.add("aer.mode.n", int(_bi.round(mo["n_cm3"], -1)), stat="particles per cm3 holding the basin mean mass", **kw)
+    c.add("aer.mot.lam", round(mt["lam_um"], 3), stat="mean free path of air at Kandy (um)", **kw)
+    for d, tag in (("0.01", "d001"), ("0.1", "d01"), ("0.3", "d03"), ("1.0", "d1"), ("2.5", "d25"), ("10.0", "d10")):
+        v = mt["sizes"][d]
+        c.add(f"aer.mot.{tag}.cc", round(v["cc"], 2), stat=f"Cunningham factor, {d} um", **kw)
+        c.add(f"aer.mot.{tag}.vs_mm_h", round(v["vs"] * 3.6e6, 3 if v["vs"] < 1e-5 else 1), stat=f"settling speed, {d} um (mm/h)", **kw)
+        c.add(f"aer.mot.{tag}.fall_d", int(_bi.round(v["t_fall_1km_d"])), stat=f"days to settle 1 km, {d} um", **kw)
+        c.add(f"aer.mot.{tag}.x1h_mm", round(v["x_1h_m"] * 1000, 2), stat=f"Brownian distance in 1 h, {d} um (mm)", **kw)
+    c.add("aer.mot.d03.fall_yr", round(mt["sizes"]["0.3"]["t_fall_1km_d"] / 365.25, 1), stat="years to settle 1 km, 0.3 um", **kw)
+    c.add("aer.wat.gf_min", round(wa["gf03_min"], 2), stat="growth factor kappa 0.3, driest hourly-mean RH", **kw)
+    c.add("aer.wat.gf_max", round(wa["gf03_max"], 2), stat="growth factor kappa 0.3, wettest hourly-mean RH", **kw)
+    c.add("aer.wat.vol_ratio", round(wa["vol_ratio03"], 1), stat="wet-volume ratio dawn/noon, kappa 0.3", **kw)
+    c.add("aer.wat.kelvin01_pct", round(100 * (wa["kelvin_01"] - 1), 1), stat="Kelvin enhancement, 0.1 um (%)", **kw)
+    c.add("aer.wat.kelvin001_pct", int(_bi.round(100 * (wa["kelvin_001"] - 1))), stat="Kelvin enhancement, 0.01 um (%)", **kw)
+    c.add("aer.wat.A_nm", round(wa["A_nm"], 1), stat="Kelvin length 4 sigma Mw / (R T rho_w) (nm)", **kw)
+    c.add("aer.mie.d_qpeak", round(mi["d_peak_qext"], 2), stat="diameter of the first Qext peak, 550 nm, m 1.53 (um)", **kw)
+    c.add("aer.mie.d_meepeak", round(mi["d_peak_mee"], 2), stat="diameter of the largest MEE, 550 nm (um)", **kw)
+    c.add("aer.mie.mee_peak", round(mi["mee_s_peak"], 1), stat="largest MEE at 550 nm (m2/g)", **kw)
+    c.add("aer.opt.mee_dry", round(op["mee_dry"], 1), stat="mode MEE, dry (m2 per g)", **kw)
+    c.add("aer.opt.mee_wet", round(op["mee_wet"], 1), stat="mode MEE at mean RH, kappa 0.3 (m2 per g dry mass)", **kw)
+    c.add("aer.opt.f_rh", round(op["f_rh"], 1), stat="humidity factor f(RH) at the mean RH", **kw)
+    c.add("aer.opt.gf_mean", round(op["gf_mean"], 2), stat="growth factor at the mean RH, kappa 0.3", **kw)
+    c.add("aer.opt.n_wet", round(op["n_wet"], 2), stat="refractive index of the grown particle", **kw)
+    c.add("aer.opt.h_eff", int(_bi.round(op["h_eff_m"], -1)), stat="effective aerosol height from PM/AOD, wet MEE (m)", **kw)
+    c.add("aer.opt.h_eff_dry", int(_bi.round(op["h_eff_dry_m"], -1)), stat="effective height with the dry MEE (m)", **kw)
+
+
 def guide_2026_10_22(c: Claims) -> None:
     """Descriptive numbers the research study guide uses in its worked examples (CEA daily record, held-out window)."""
     f = DEC / "kandy_cea_baseline_tournament_daily.csv"
@@ -3603,6 +3641,7 @@ def build() -> dict:
     guide_chem_2026_10_26(c)
     guide_atm_2026_10_26(c)
     guide_transport_2026_10_26(c)
+    guide_aerosol_2026_10_26(c)
     diurnal_and_widening(c)
     spatial_tournament(c)
     srep_external(c)
