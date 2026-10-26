@@ -2701,6 +2701,62 @@ def figuq1():
     fig.tight_layout(); save(fig, "figuq1")
 
 
+def figmod1():
+    """Monthly means of the anchor T and the capped background B, 2019-2023: the partition month by month."""
+    import pandas as pd
+    D = KP / "data/processed"; rows = []
+    for y in range(2019, 2024):
+        b = pd.read_parquet(D / f"decomp/B_background_hourly_{y}_v2.parquet")
+        t = pd.read_parquet(D / f"stage1_v3/T_anchor/T_kandy_hourly_{y}.parquet", columns=["datetime_utc", "T_q50"])
+        m = t.merge(b[["datetime_utc", "B"]], on="datetime_utc")
+        m["mon"] = pd.to_datetime(m["datetime_utc"]).dt.to_period("M")
+        rows.append(m.groupby("mon")[["T_q50", "B"]].mean())
+        f = 1 - m["B"].mean() / m["T_q50"].mean()
+        if y == 2023:
+            fc = float(_claims()["partition.f_2023"]["value"])
+            assert abs(f - fc) < 0.005, (f, fc)      # the figure must draw the field the claims describe (gotcha #86)
+    g = pd.concat(rows); x = g.index.to_timestamp()
+    fig, ax = plt.subplots(figsize=(W1, 2.7))
+    ax.fill_between(x, 0, g["B"], step="mid", color=TEAL, alpha=0.55, label="background $B$ (regional)")
+    ax.fill_between(x, g["B"], g["T_q50"], step="mid", color=AMBER, alpha=0.6, label="local increment $T-B$")
+    ax.step(x, g["T_q50"], where="mid", color="k", lw=1.0, label="anchor $T$ (basin mean)")
+    ax.set_ylabel("monthly mean (µg m$^{-3}$)"); ax.set_ylim(0, None)
+    ax.legend(loc="upper right", fontsize=8, ncol=3, frameon=True, framealpha=0.92)
+    ax.set_ylim(0, g["T_q50"].max() * 1.25)
+    fig.tight_layout(); save(fig, "figmod1")
+
+
+def figmod2():
+    """The rebuild chain: the order in which the delivered field is made, and the checks after it."""
+    fig, ax = _canvas(W1, 3.3)
+    steps = [("learn", "three quantile\nboosters", TEAL), ("calibrate", "Mondrian\nconformal", TEAL),
+             ("re-anchor", "β × satellite\nlevel", TEAL), ("sharpen", "hour & month\nfactors, once", TEAL),
+             ("widen", "interval ×k\nabout median", TEAL)]
+    steps2 = [("background", "level × air-mass\nclass × daily shape", SLATE), ("cap", "B ≤ 0.98 min$_{day}$ T", SLATE),
+              ("pattern", "P = S$_{emit}$M\nunit mean", GREEN), ("assemble", "B + max(T−B,0)P\n+ min(T−B,0)", AMBER),
+              ("texture", "+ ε(P − 1)", AMBER)]
+    w, h = 0.165, 0.2
+    for row, (lst, y) in enumerate(((steps, 0.68), (steps2, 0.3))):
+        for i, (t, sub, c) in enumerate(lst):
+            x = 0.02 + i * 0.197
+            _rbox(ax, x, y, w, h, "white", c, lw=1.6, r=0.02)
+            ax.text(x + w / 2, y + h - 0.05, t, ha="center", va="center", fontsize=8.5, weight="bold", color=c)
+            ax.text(x + w / 2, y + 0.07, sub, ha="center", va="center", fontsize=7)
+            if i < len(lst) - 1:
+                _arr(ax, (x + w + 0.004, y + h / 2), (x + 0.197 - 0.004, y + h / 2), c, lw=1.3, ms=10)
+    ax.text(0.02, 0.93, "anchor $T(t)$", fontsize=9, color=TEAL, weight="bold")
+    ax.text(0.02, 0.54, "background $B(t)$ and field", fontsize=9, color=SLATE, weight="bold")
+    _arr(ax, (0.02 + 4 * 0.197 + w * 0.15, 0.68), (0.02 + 1 * 0.197 + w * 0.8, 0.5), TEAL, lw=1.1, ms=9, rad=-0.08)
+    _arr(ax, (0.02 + 4 * 0.197 + w * 0.45, 0.68), (0.02 + 3 * 0.197 + w * 0.6, 0.5), TEAL, lw=1.1, ms=9)
+    ax.text(0.62, 0.6, "T feeds the cap and the field", fontsize=7, color=TEAL, ha="center", style="italic")
+    _rbox(ax, 0.02, 0.03, 0.96, 0.17, "#F3F6F4", GREEN, lw=1.2, r=0.02)
+    ax.text(0.5, 0.115, "after every rebuild:  T-lock (grid mean = T every hour)  ·  reproducibility from stored inputs\n"
+            "release parity with the standalone code  ·  explorer QA within 0.25 µg m$^{-3}$", ha="center", va="center",
+            fontsize=7.8, color=GREEN)
+    _arr(ax, (0.02 + 4 * 0.197 + w / 2, 0.3), (0.02 + 4 * 0.197 + w / 2, 0.2), AMBER, lw=1.2, ms=10)
+    save(fig, "figmod2")
+
+
 FIGS = {k: v for k, v in globals().items() if k.startswith("fig") and callable(v)}
 
 

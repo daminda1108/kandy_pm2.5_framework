@@ -78,6 +78,28 @@ $\varepsilon_0=\claim{guide.model.eps0}$\,µg\,m$^{-3}$ (transferred from Medell
 $\overline{P-1}=0$, it adds texture without changing the mean, and because it applies only where the increment is small, it cannot
 invert the core (F.47).
 
+\subsubsection{The field in one line, and its two guarantees}
+
+\step{Rewriting.} Write $a=T-B$. Since $\max(a,0)+\min(a,0)=a$, the first three terms are $T+\max(a,0)(P-1)$. Adding the texture,
+whose coefficient is $\varepsilon=\max(0,\varepsilon_0-\max(a,0))$, the total coefficient of $(P-1)$ is
+$\max(a,0)+\varepsilon=\max\big(\max(a,0),\varepsilon_0\big)$. So the delivered field is
+\[
+\boxed{\;\mathrm{PM}=T+A(t)\,\big(P-1\big),\qquad A(t)=\max\big(T-B,\;\varepsilon_0\big)\ \text{ (with }\varepsilon_0\ge0).\;}
+\]
+The anchor sets the level; the pattern's departures from one are scaled by the local increment, or by $\varepsilon_0$ when the
+increment is smaller than that.
+
+\step{Guarantee 1: conservation.} Averaging over the grid, $\overline{P-1}=0$ every hour, so $\overline{\mathrm{PM}}=T$ exactly,
+whatever $B$, $P$ or $\varepsilon_0$. This is the T-lock: every check of $T$ against a basin-scale record is a check of the field's level.
+
+\step{Guarantee 2: no inversion.} For two cells with $P_1\ge P_2$, $\mathrm{PM}_1-\mathrm{PM}_2=A(t)(P_1-P_2)\ge0$, because
+$A(t)\ge\varepsilon_0\ge0$. A cell the pattern ranks higher is never cleaner. The naive form $B+(T-B)P$ has coefficient $T-B$, which
+is negative whenever $T<B$; that is the inversion the split removed.
+
+\inthecode{scripts/build\_additive\_field\_v3.py -- the same identity is in its header; each quantile uses its own $T$ and $B$. On
+ventilated hours $P$ is the cell's month-and-hour climatological pattern, and where the median anchor is below $\varepsilon_0$ no
+texture is added (P = 1), so the field cannot be pushed negative.}
+
 % ==================================================================================================
 \subsection{The anchor $T(t)$: from learner to delivered series}
 
@@ -138,6 +160,16 @@ background until the local fraction is
 \[
 f=1-\frac{\overline B}{\overline T}=\claim{partition.f}\qquad(\text{from }\claim{partition.f_lo}\text{ to }\claim{partition.f_hi}\text{ across years}).
 \]
+Figure~\ref{fig:partition-months} shows the partition month by month. Both parts follow the season, the background more steeply:
+in the inter-monsoon peak the regional air carries more of the total, in the south-west monsoon the local increment is a larger
+share of a smaller total.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figmod1}
+\caption{Monthly means of the delivered anchor $T$ and the capped background $B$, 2019--2023 (median quantile). The teal area is
+the regional background; the amber band above it is the local increment. Read from the stored anchor and background products; the
+2023 local fraction computed from them matches the published value.}\label{fig:partition-months}
+\end{figure}
 
 \begin{worked}{the local fraction of one year}
 2023: $\overline T=\claim{partition.T_2023}$, $\overline B=\claim{partition.B_2023}$\,µg\,m$^{-3}$.
@@ -193,7 +225,14 @@ episode tail is corrected by quantile mapping (gotcha \#76). Against the regulat
 \subsection{The rebuild chain and its invariants}
 
 The order is fixed (gotcha \#53): predict the anchor; sharpen once; build the pattern; assemble the split field; add the
-ventilated-hour texture; refit the interval width if the anchor changed; then the exposure, figures and exports. After every rebuild:
+ventilated-hour texture; refit the interval width if the anchor changed; then the exposure, figures and exports
+(Figure~\ref{fig:chain}). After every rebuild:
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figmod2}
+\caption{The rebuild chain. Top row: the anchor, from learner to delivered series. Bottom row: the background, the cap (which reads
+the anchor), the pattern and the assembly. Every rebuild runs from the head of the chain and ends with the four checks.}\label{fig:chain}
+\end{figure}
 
 \begin{center}\small
 \begin{tabularx}{\linewidth}{l X}
@@ -228,36 +267,52 @@ silently discarded it; nothing failed (gotcha \#70). A correction belongs inside
 
 \subsection{Practice problems}
 
-\begin{problem}{11.1 (the field)}
+\begin{problem}{15.1 (the field)}
 $B=9$, $T=21$ and a cell with $P=0.85$. Find the cell's concentration. With $\varepsilon_0=3.06$, what is $\varepsilon$ this hour?
 \end{problem}
 
-\begin{problem}{11.2 (texture)}
+\begin{problem}{15.2 (texture)}
 $B=12$, $T=13$, $\varepsilon_0=3.06$, and a cell with $P=1.4$. Find $\varepsilon$ and the cell's concentration.
 \end{problem}
 
-\begin{problem}{11.3 (re-anchoring)}
+\begin{problem}{15.3 (re-anchoring)}
 In a year the learner's median averages 22.0, the satellite basin mean is 19.0 and $\beta=0.80$. An hour has quantiles 12, 20 and
 35. Give the re-anchored quantiles.
 \end{problem}
 
-\begin{problem}{11.4 (cap)}
+\begin{problem}{15.4 (cap)}
 On a day the anchor's hourly values have a minimum of 9.0 and the uncapped background is 10.5. What is the capped background?
 \end{problem}
 
-\begin{problem}{11.5 (local fraction)}
+\begin{problem}{15.5 (local fraction)}
 A year has $\overline T=15.2$ and $\overline B=7.77$. Compute $f$.
+\end{problem}
+
+\begin{problem}{15.6 (the one-line form)}
+Redo Problem 15.2 with $\mathrm{PM}=T+A(t)(P-1)$. Then take $B=12$, $T=10$, $\varepsilon_0=3.06$ and two cells with $P=1.4$ and
+$P=0.7$: compute both cells by the delivered form and by the naive form $B+(T-B)P$, and say which ranks them correctly.
+\end{problem}
+
+\begin{problem}{15.7 (conservation)}
+A grid has four cells with $P=(1.3,1.1,0.9,0.7)$. With $B=8$, $T=14$ and $\varepsilon_0=3.06$, compute each cell and check that their
+mean is $T$.
 \end{problem}
 
 \subsection{Solutions}
 
-\textbf{11.1.} $9+12\times0.85=19.2$. $\varepsilon=\max(0,3.06-12)=0$: no texture on a strong accumulation hour.
+\textbf{15.1.} $9+12\times0.85=19.2$. $\varepsilon=\max(0,3.06-12)=0$: no texture on a strong accumulation hour.
 
-\textbf{11.2.} Increment 1, so $\varepsilon=3.06-1=2.06$; $\mathrm{PM}=12+1\times1.4+0+2.06\times0.4=14.2$.
+\textbf{15.2.} Increment 1, so $\varepsilon=3.06-1=2.06$; $\mathrm{PM}=12+1\times1.4+0+2.06\times0.4=14.2$.
 
-\textbf{11.3.} Shift $=19.0-22.0=-3.0$; shifted $(9,17,32)$; times 0.80: $(7.2,13.6,25.6)$. The annual median mean becomes
+\textbf{15.3.} Shift $=19.0-22.0=-3.0$; shifted $(9,17,32)$; times 0.80: $(7.2,13.6,25.6)$. The annual median mean becomes
 $19.0\times0.80=15.2$.
 
-\textbf{11.4.} $\min(10.5,\;0.98\times9.0)=8.82$.
+\textbf{15.4.} $\min(10.5,\;0.98\times9.0)=8.82$.
 
-\textbf{11.5.} $1-7.77/15.2=0.489$ (stored for 2020: \claim{partition.f_2020}).
+\textbf{15.5.} $1-7.77/15.2=0.489$ (stored for 2020: \claim{partition.f_2020}).
+
+\textbf{15.6.} $A=\max(1,3.06)=3.06$; $\mathrm{PM}=13+3.06\times0.4=14.2$, as before. Second case: $A=\max(-2,3.06)=3.06$, so the cells are
+$10+3.06\times0.4=11.2$ and $10-3.06\times0.3=9.1$. Naive: $12-2\times1.4=9.2$ and $12-2\times0.7=10.6$, the high-pattern cell
+cleaner. The delivered form ranks them as the pattern does; both forms average to $T$ over a unit-mean grid.
+
+\textbf{15.7.} $A=\max(6,3.06)=6$; cells $14+6\times(0.3,0.1,-0.1,-0.3)=(15.8,14.6,13.4,12.2)$; mean 14.0 $=T$.

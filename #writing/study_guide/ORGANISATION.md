@@ -38,7 +38,7 @@ whenever a Part is written, rewritten or moved.
 | 12 | Spatial statistics and geospatial modelling | D Learning from data | spatial autocorrelation, variograms, IDW/kriging/GWR, land-use regression, scoring maps, change of support | `p12_spatial.tex` | **upgraded to standard** (2026-10-26) |
 | 13 | Machine learning | D Learning from data | supervised learning, trees, ensembles and boosting, quantile learning, the anchor, validation designs, leakage | `p13_machine_learning.tex` | **upgraded to standard** (2026-10-26) |
 | 14 | Uncertainty | D Learning from data | interval types, pinball loss, coverage, conformal calibration, conditional coverage, interval scores | `p14_uncertainty.tex` | **upgraded to standard** (2026-10-26) |
-| 15 | The model | E Model and evidence | the equation, anchor, background, pattern, extension years, rebuild chain and invariants | `p15_model.tex` | written (pre-standard) — revise |
+| 15 | The model | E Model and evidence | the equation, anchor, background, pattern, extension years, rebuild chain and invariants | `p15_model.tex` | **upgraded to standard** (2026-10-26) |
 | 16 | Validation design | E Model and evidence | levels of evidence, the station, the ten cities, the information ladder, protecting analyses | `p16_validation.tex` | written (pre-standard) — revise |
 | 17 | Physics against the data | E Model and evidence | the seven ENS4222 tests at the CEA station and what each found | `p17_physics_tests.tex` | **reduced to the tests** (2026-10-26) |
 | 18 | Data engineering and reproducibility | F Practice | the chain, schemas, claims register, figure currency, safe writes, tests, verifying artefacts | `p18_engineering.tex` | written (pre-standard) — revise |
