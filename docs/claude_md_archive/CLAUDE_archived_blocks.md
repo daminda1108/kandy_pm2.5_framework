@@ -1827,3 +1827,66 @@ Routes, **re-ordered 2026-08-22 by measured value**:
 ### 3b. Parked by dependency
 - **SIATA portal registration** (user email) for Medellín ground data past Sep-2024.
 - ~~Medellín health panel~~ — **DROPPED** 2026-07-25 (user: Kandy only).
+
+
+# Archived from CLAUDE.md on 2026-10-26
+Source: CLAUDE.md sha256 6042dc50fabd (full copy: CLAUDE_2026-10-26_pre-trim.md). Verbatim; line numbers are those of that copy.
+
+<!-- CLAUDE.md lines 150-177 -->
+- 🟢 **Tenth review (tag r16):** diurnal baseline too — model 0.899 vs prior 0.160 vs anchors 0.901 (better 6/10);
+  title "…constrained reconstruction of fine particulate matter…"; abstract re-led (CEA day-to-day + timing, held-out
+  level, station value; f a closing clause; 318 words); Appendix H → `CHANGELOG_thesis.md`. Main-text cut declined
+  by the user; hourly-RH/local-day rebuild declined (fixes neither night nor peak).
+- 🟡 **F.135 (ninth review, tag r15): seasonal transfer = the anchors' climatology.** Model 0.984 vs prior 0.915
+  (better 9/10) vs two-anchor climatology 0.986 (better only 4/10). Thesis reframed: the construction preserves the
+  anchors' seasonal cycle, adds nothing beyond it. Also: "+-11" fixed, night ratios labelled, ledger tags removed,
+  panel Table 2.2, rebuild-deferral + self-registration sentences. Figure audit 33/33 clean.
+- 🟢 **Eighth review answered (tag r13):** 8.95 = 2023 background (f_2023 0.467); 5-yr mean B 7.96; 0.479 = mean of
+  annual fractions — per-year claims `partition.{B,f,T}_{y}`. Network: 9 paired = 3 triplets; +4 drainage sites → 38 LCS.
+  Power assumptions stated (§4.2.3) as claims. CI run links in the guide. Reviewer: "make those corrections and freeze".
+- 🟢 **Thesis reshaped toward the continuation programme (tag r12, user will pursue it):** §4.2 future work = the
+  delivered field as a LOCKED HYPOTHESIS, four phases (CEA provenance/register → collocation over two monsoons → 35-site
+  falsification network, Table `T5_continuation` with stated power → rural background + composition) + outcomes→redesign
+  map; conclusion 6; abstract last sentence; summary "Ongoing work"; pointer in §3.4.1. Proposal
+  `kandy_pm25/docs/continuation_research_proposal_2026-10.md`. Body 103 pp.
+- 🟢 **Seventh review answered (tag r11):** Fig 3.1(c) was drawn from the pre-F.133 partition file → ALL thesis figures
+  regenerated from builders (8 changed). f wording: 0.36 = lower-bound estimate, 0.53 = separate two-sided estimate,
+  not a bracket; E2 held-out (2022-10 on) 0.505. App E gas wording, Table 2.1 + CEA/regional rows, §1.2.4 heading,
+  abstract "+9 per cent", verify report carries sha256 of claims.json + assembled thesis. Body 100 pp; abstract 350.
+- 🟢 **F.134: f measured at the CEA station, two routes (spec committed first):** urban excess over the cleanest
+  regional IQAir town 0.36 [0.25, 0.46] (lower bound; median-town 0.20), CO-tracer intercept 0.53 [0.48, 0.59];
+  model at the station cell 0.51. Thesis §3.2.4 + Table `T3_local_fraction`; abstract/conclusions/discussion/summary
+  say "measured 0.36–0.53, model at the upper end". AirShare: IQAir at 11 sites (history), NBRO 26 (none),
+  Battaramulla IQAir↔AAQMS r 0.95. Tag r10.
+- 🟡 **F.133: f reconciled = 0.479** (0.428–0.489 across cap choices; 48-h 0.521; hourly-RH 0.486). 0.442 was a
+  raw-`basin_mean` bug in 5 analysis scripts after F.132; 0.483 was a file stale since 08-13. Test
+  `test_local_fraction_consistency.py`. Title now "…evaluation under sparse local monitoring…". Tag r9.
+
+<!-- CLAUDE.md lines 205-231 -->
+- 🟢 **2026-10-11, fourth review + clean rerun (F.127), tag `thesis-a-2026-10-11-r4`.** f no longer compared with the old
+  quarter; C.2 is a dispersion diagnostic; abstract "evaluated through three lines of evidence". README burden/per-pixel/
+  deep-night claims removed. Clean clone: lock fixed (unused aiobotocore/s3fs), 2 metadata CSVs tracked, tests 115/1 skip,
+  claims 1,875 exact, dispersion benchmark exact from raw. GitHub Actions `tests.yml` added (windows-latest).
+  Benchmark S is **VIIRS night lights**, not the Kandy traffic surface (§3.3.4 corrected).
+
+- 🟢 **Two external review rounds answered (same day), tag `thesis-a-2026-10-10` pushed.** Round 1: missing Table 3.2/G.1
+  and stale 'Table 7.2/9.1' fixed; `assemble.py` now REFUSES a visual referenced-but-unplaced or a typed 'Table N.N' with no
+  placed visual. Round 2 (F.126): humidity scenario (`kandy_rh_scenario.py`: f 0.483→0.488, peak/trough 1.93→1.68, **night
+  falls below midday**), dispersion benchmark (`r2b_dispersion_benchmark.py`: raw 0.371 / dispersed 0.274 / built-up 0.393),
+  evidence-ledger + validation-by-condition + ladder-status tables, terminology (regional-background estimate / local
+  increment / locally emitted primary), chemistry = model-based consistency check, roadside pair = different days + PM10.
+  Summary rewritten (2 pp). Repo: `THESIS_REPRODUCTION.md`, `VERIFICATION_thesis_a.md`, `requirements-lock.txt`, 12 missing
+  chain scripts now tracked; README f wording fixed. Supervisors named (Ranatunga, Dehideniya). Body 85 pp (limit waived by user for now).
+
+- ✅ **Thesis A restructured to the user's brief and ENS4998** (`#writing/theses/a/`): Methodology now describes T(t), B(t),
+  P (new pool `ch06_the_model/01b/01c/01d`) and a three-line validation design (`theses/a/validation_design.md`);
+  Results §3.2 Validation = Kandy records · 10-city transfer (moved from App. A) · **deployed model on the ladder
+  (§3.2.3, Table `T3_km_rung`)** · interval calibration. **Appendix C (failed approaches) deleted**; E and I condensed
+  (`app_reproducibility.md`, `app_changes.md`); new App. C "The model in detail" holds moved detail. Build COMPLIANT:
+  body **75/75 pages (no slack)**, intro 20 %, results 35 %, abstract 348/350, 0 lint errors.
+- 🔬 **F.125 (exploratory, spec committed before scoring):** deployed T chain as a ladder rung, 104 cities —
+  reconstruction **+32.7 % [25.9, 41.9]** vs Bud0, prospective **+4.8 [−2.8, 25.8]**; r 0.86 / 0.67; level +8 / +18 %;
+  cov90 0.70. Results `kandy_pm25/docs/kandy_model_rung_results_2026-10-10.md`.
+- ⚠ **Summary (`#writing/summary/summary.md`) NOT updated**: still has "What was tried first" (failed arcs) and wrongly
+  says the dispersion step "is not used" (production additive_v2 is built from the 4factor field, so it IS used).
+- Found and fixed: §2.1.2 cited GHAP (Wei2023) as the level anchor (it is van Donkelaar); Table 2.2 note stale.
