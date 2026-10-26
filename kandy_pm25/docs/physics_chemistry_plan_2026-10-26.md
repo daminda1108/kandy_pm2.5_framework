@@ -34,7 +34,7 @@ is frozen, so an adopted change enters only as an error correction in `CHANGELOG
 **Item 1 update (F.154):** on the same days CEA and NBRO agree on the seasonal contrast (not the instrument); NBRO's large
 2021 swing is the Aug–Sep 2021 curfew. CEA's swing varies by year (3.1 in 2019 → 1.8–2.0 from 2022) while the field's is
 fixed at 3.3–3.4×. **Done (F.155):** season carried by the background (zero-fit) beats the fixed shape in 6/6 periods and beats scaled CAMS on
-held-out days. **Next:** register this construction and confirm it on the full CEA record under the agreement; then one
+held-out days. **Registration drafted:** `docs/prereg_background_season_DRAFT_2026-10-26.md` (not lodged). **Next:** confirm on unseen CEA data; then one
 rebuild from the chain head with the FECT seasonal sharpening removed.
 
 ## The plan, in order

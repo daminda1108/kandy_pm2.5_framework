@@ -1,0 +1,82 @@
+# Pre-registration DRAFT — the seasonal cycle of Kandy PM2.5 carried by the regional background
+
+**Status: DRAFT, 2026-10-26. Not lodged.** Lodging waits for the author's own reading (standing rule) and for the CEA R&D
+agreement to permit this use of the data (the agreement asks for written notice of any processing). Bracketed items are
+filled at lodging.
+
+## 1. Background and what is already known
+
+The delivered Kandy field (additive background-plus-increment, ledger F.1–F.151) takes its month-to-month shape from
+one fixed climatology: `sharpen_T_diurnal.py` rescales the temporal anchor so that its monthly profile equals the FECT
+low-cost sensors' 2019–2023 profile in every year. Its monthly max/min is therefore 3.3–3.4× in every year. The CEA
+regulatory station's swing varies by year: 3.12× (2019), 2.52× (2020), 1.84× (Oct 2022 – Sep 2023), 2.00× (2024–26)
+(F.154). CEA and NBRO agree on the seasonal contrast on days they share (F.154).
+
+In an exploratory test whose specification was committed before scoring (F.155, spec `1e5a735`), a construction with
+**no parameters fitted to CEA** — the local increment made aseasonal so that the seasonal cycle comes only from the
+regional background B, which varies from year to year — beat the delivered field in 6 of 6 periods, 2019–2025
+(pooled level-free advantage +0.069 [+0.042, +0.099]). **Every CEA year used there had been looked at before the test
+was designed (F.152–F.154).** This registration asks whether the result holds on CEA data nobody has seen.
+
+## 2. Hypotheses
+
+- **H1 (primary).** In the confirmation window, the background-carried season (V3) has lower level-free daily squared
+  error at the CEA station than the delivered construction (V0). Test: paired difference V0 − V3 per day, mean over the
+  window; one-sided 95 % lower bound from resampling calendar months > 0.
+- **H2 (secondary).** V3's monthly max/min is closer to the station's than V0's (|log(V3/obs)| < |log(V0/obs)|).
+- **H3 (secondary).** V3's level-free daily squared error is lower than that of CAMS scaled to CEA (frozen as F.139:
+  linear fit on CEA 2019-01-01 → 2021-06-30). **Stated prior:** on already-seen data (Oct 2022 – Aug 2023) this
+  comparison was +0.013 [−0.018, …], i.e. not supported; V3's earlier absolute advantage over scaled CAMS was mostly level.
+
+## 3. Constructions (frozen)
+
+For each calendar year, at the CEA cell (7.2906 N, 80.6337 E), daily means (Asia/Colombo days; hours pooled across
+yearly files before averaging):
+- **V0** delivered field: `pm25_q50` of `kandy_decomp_predictions_{y}_additive_v3[_drv].parquet`.
+- **V3** = B + E × clip(Ē_year / Ē_month, 0.25, 4), with E = V0 − B, B the delivered background
+  (`B_background_hourly_{y}_v2[_drv].parquet`), Ē_month and Ē_year the increment's means over that calendar month and
+  year. No parameter is fitted to any observation.
+Both are computed by `scripts/confirm_background_season.py` at commit **[hash at lodging]**, which reproduces the F.155
+value for Oct 2022 – Aug 2023 exactly (`--parity`: +0.0698).
+
+## 4. Confirmation data (not yet seen)
+
+- **Primary window (prospective):** the 12 calendar months starting on the first day of the month after lodging
+  **[e.g. 2026-12-01 → 2027-11-30]**. CEA Kandy AAQMS daily means (≥ 18 hourly values), from the record supplied under the
+  R&D agreement where available, otherwise the public `aq.cea.lk` feed (live feed stamps are local time, gotcha #106).
+  The field for these dates is the driver-anchored tier, built by the builders frozen at the lodging commit
+  (`kandy_driver_tier_build.py` → `kandy_extension_fields.py` → `build_additive_field_v3.py`). Its level is known to be
+  off (F.132); all three hypotheses are level-free for that reason.
+- **Secondary set (retrospective, unseen):** days present in the agreement record but absent from the public pull used
+  so far (pulled to 2026-10-10), if there are at least 60 of them. Scored the same way and reported separately.
+- **Not confirmatory:** agreement-record values for days already seen (reported only as a sensitivity check).
+- Nobody inspects CEA data in the primary window before it closes and the analysis is run; the field is built before
+  the CEA data are joined.
+
+## 5. Power
+
+Resampling the 46 monthly blocks of F.155 (assuming the effect size seen there), the probability that the one-sided
+lower bound exceeds zero is **0.67 (6 months), 0.81 (9), 0.88 (12), 0.97 (18)**. Effects found after looking at data
+usually shrink, so these are upper estimates.
+
+## 6. Decision rules (written now)
+
+- **H1 supported** → the construction is adopted: seasonal sharpening to FECT removed from `sharpen_T_diurnal.py`
+  (the CEA hour-of-day shape is kept) and the increment made aseasonal in the field builders, by one rebuild from the
+  chain head (gotcha #109), checked by parity against `confirm_background_season.py`, then propagated to the release,
+  webapp and reports (gotcha #55).
+- **H1 not supported** → production unchanged; F.152–F.155 reported as a located defect whose fix did not confirm.
+- **Too little data:** if the window has fewer than 9 months with ≥ 10 valid CEA days, it is extended month by month
+  up to 18 months; no other change.
+- H2 and H3 never decide adoption; they are reported whatever they show.
+
+## 7. Deviations
+
+Any change after lodging is written as a dated amendment before the confirmation data are analysed. Bugs found after
+analysis are fixed, and both the registered and corrected results are reported.
+
+## 8. Files
+
+Spec of the exploratory test: `docs/spec_year_varying_season_2026-10-26.md`; exploratory scripts
+`scripts/year_varying_season_2026_10_26.py`, `scripts/physics_plan_tests_2026_10_26.py`; confirmation script
+`scripts/confirm_background_season.py`; ledger F.152–F.155.
