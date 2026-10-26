@@ -98,7 +98,9 @@ Skip if first message is a quick question (<10 words) or `/session-start`.
   (field 3.2–3.8× vs CEA 1.8–2.2×, sharpened to FECT); reproduced at CEA 2024–26, NOT at NBRO 2021–22 (NBRO itself 4.5×)
   → not adopted. Stability-conditioned hour factors: no gain. κ-Köhler: κ 0.02, outside 0.1–0.9 → mechanism not
   supported. **F.154:** CEA and NBRO agree on the same days; NBRO's 4.5× is the 2021 curfew; the true swing varies by year
-  (CEA 3.1 → 1.8–2.0), the field's is fixed 3.3–3.4× → next test: year-varying seasonality. Plan `docs/physics_chemistry_plan_2026-10-26.md`, spec `31342cd`.
+  (CEA 3.1 → 1.8–2.0), the field's is fixed 3.3–3.4× → next test: year-varying seasonality. **F.155:** season carried by B (V3, zero-fit) beats the fixed FECT shape in 6/6
+  periods and beats scaled CAMS on held-out days (+11.3 [+3.0, +19.2]) → candidate: register, confirm on the full CEA record,
+  then rebuild (remove FECT seasonal sharpening). Spec `1e5a735`. Plan `docs/physics_chemistry_plan_2026-10-26.md`, spec `31342cd`.
 - 🟡 **2026-10-26 (F.150, F.151, F.148 addendum): housekeeping after exams.** Deployed anchor intervals: R² 0.327
   [0.196, 0.422], daily r 0.69 [0.63, 0.74], post-conformal cov90 0.847 [0.826, 0.866]. Delivered field vs KOALA 2019:
   diurnal r 0.82, **monthly r 0.52** (README's 0.83 was the retired v1 field; corrected); night ordering splits by

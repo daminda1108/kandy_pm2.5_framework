@@ -7079,3 +7079,26 @@ true one varies with the year; the physically right fix is to let the season com
 background-only arm A2 is that direction), not a fixed damping. NBRO 2021–22 was a weak confirmation set for a
 climatological swing because it is dominated by event months (curfew). The F.153 decision stands (not adopted); this
 reframes the next test: a year-varying seasonal amplitude, scored by year at CEA.
+
+## F.155 — 🟢 a seasonal shape carried by the background beats the fixed FECT shape in every year at CEA, and then beats scaled CAMS on the held-out days (2026-10-26, exploratory; candidate for registration)
+
+Spec `1e5a735` committed before scoring; `scripts/year_varying_season_2026_10_26.py` →
+`decomp/year_varying_season_2026_10_26.json`. Zero parameters fitted to CEA (every CEA year had been seen, F.152–F.154).
+Arms keep the field's annual mean and within-month anomalies and change only the seasonal shape: V0 delivered (FECT
+climatology, fixed); V1 CAMS month shape of the same year; V2 GEOS-CF shape; **V3 local increment made aseasonal, so the
+season comes from the background B (GEOS-CF daily shape × rural floor, varying by year)**. Level-free daily squared error,
+six periods (2019, 2020, 2021 H1, 2022-10 → 2023-08, 2024, 2025-01 → 08), month-block bootstrap.
+**V3 pooled +0.069 [+0.042, +0.099], ≥ 0 in 6/6 periods → supported** (V1 +0.060 [+0.017, +0.101], 6/6, also
+supported; V2 4/6, not). Monthly max/min, observed vs V0 vs V3: 2019 3.12 / 3.70 / 2.30 · 2020 2.52 / 3.95 / 2.40 ·
+2021 H1 2.65 / 2.63 / 1.89 · 2022–23 **1.84 / 3.40 / 1.83** · 2024 1.58 / 1.66 / 1.36 · 2025 1.63 / 2.90 / 1.65. Daily r
+V0 → V3: 0.59 → 0.69 (2019), 0.62 → 0.76 (2020), 0.54 → 0.64 (2022–23). By the pre-written preference rule **V3** is
+the pick (zero-fit physical arm within 20 % of the best). **Descriptive, beyond the spec:** on the F.139 held-out window
+(250 days) V3 r 0.64, RMSE 7.00, bias −7 % vs scaled CAMS 0.58 / 7.77 / −13 %; paired advantage over scaled CAMS **+11.3
+[+3.0, +19.2]** (V1: r 0.72, RMSE 6.30, +20.6 [+9.1, +33.8]) — the F.139 verdict ("no day-to-day skill beyond
+season") would flip for a field built this way. **Caveats:** exploratory; all years seen; 2024–25 carry only 3 + 2
+months; 2019 swing under-shot (2.30 vs 3.12). **Next:** register the V3 construction (season in B; FECT seasonal
+sharpening removed) and confirm on the full CEA record received under the R&D agreement; only then rebuild from the
+chain head (#109) and propagate (#55). **Loader fix (same day):** `physics_plan_tests_2026_10_26.cell_daily` averaged
+each yearly file separately, leaving 1 January as a 6-hour night-only mean (local 1 Jan starts 18:30 UTC 31 Dec, in the
+previous file). Fixed (hours pooled first; now equals the tournament field to 7e-15) and F.153 rerun: changes in the
+third decimal, decisions unchanged (CEA 2024–26 A2 +0.037 [+0.018, +0.065]).

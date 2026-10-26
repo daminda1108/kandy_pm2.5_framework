@@ -53,19 +53,22 @@ def nearest(ll, y, drv):
 
 
 def cell_daily(ll, years, drv=False):
-    """Daily (local) mean of the field's q50 at the nearest cell, plus the background B."""
-    rows = []
+    """Daily (local) mean of the field's q50 at the nearest cell, plus the background B.
+    Hours are pooled across the yearly files BEFORE the daily mean: local 1 January starts at 18:30 UTC on 31 December,
+    which lives in the previous year's file (a per-file mean left a 6-hour night-only 1 January; fixed 2026-10-26)."""
+    ft, bt = [], []
     for y in years:
         la, lo = nearest(ll, y, drv)
-        t = pq.read_table(field_file(y, drv), columns=["time", "lat", "lon", "pm25_q50"],
-                          filters=[("lat", "==", la), ("lon", "==", lo)]).to_pandas()
-        t["day"] = pd.to_datetime(t.time, utc=True).dt.tz_convert(TZ).dt.tz_localize(None).dt.floor("D")
-        b = pd.read_parquet(b_file(y, drv))
-        b["day"] = pd.to_datetime(b.datetime_utc, utc=True).dt.tz_convert(TZ).dt.tz_localize(None).dt.floor("D")
-        d = t.groupby("day").pm25_q50.mean().rename("field").to_frame().join(b.groupby("day").B.mean())
-        rows.append(d)
-    d = pd.concat(rows)
-    return d[~d.index.duplicated(keep="first")]
+        ft.append(pq.read_table(field_file(y, drv), columns=["time", "lat", "lon", "pm25_q50"],
+                                filters=[("lat", "==", la), ("lon", "==", lo)]).to_pandas())
+        bt.append(pd.read_parquet(b_file(y, drv)))
+    t = pd.concat(ft); b = pd.concat(bt)
+    t["day"] = pd.to_datetime(t.time, utc=True).dt.tz_convert(TZ).dt.tz_localize(None).dt.floor("D")
+    b["day"] = pd.to_datetime(b.datetime_utc, utc=True).dt.tz_convert(TZ).dt.tz_localize(None).dt.floor("D")
+    t = t.drop_duplicates("time"); b = b.drop_duplicates("datetime_utc")
+    n = t.groupby("day").size()
+    d = t.groupby("day").pm25_q50.mean().rename("field").to_frame().join(b.groupby("day").B.mean())
+    return d[n.reindex(d.index).values >= 18]          # partial days at the ends of the span are dropped
 
 
 def cea_hourly():
