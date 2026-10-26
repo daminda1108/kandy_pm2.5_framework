@@ -2501,6 +2501,78 @@ def figstat2():
     fig.tight_layout(); save(fig, "figstat2")
 
 
+def figspA():
+    """John Snow's 1854 cholera map of Soho (Wikimedia Commons, public domain)."""
+    from PIL import Image
+    im = np.asarray(Image.open(WEB / "snow_cholera_map.jpg").convert("RGB")); h, w = im.shape[:2]
+    fig = plt.figure(figsize=(W1 * 0.8, W1 * 0.8 * h / w)); ax = fig.add_axes([0, 0, 1, 1]); ax.imshow(im); ax.axis("off")
+    save(fig, "figspA")
+
+
+def _ok_weights(S, s0, cov):
+    n = len(S); D = np.linalg.norm(S[:, None] - S[None], axis=2); d0 = np.linalg.norm(S - s0, axis=1)
+    A = np.zeros((n + 1, n + 1)); A[:n, :n] = cov(D); A[:n, n] = 1; A[n, :n] = 1
+    x = np.linalg.solve(A, np.r_[cov(d0), 1]); return x[:n], x[n], d0
+
+
+def figsp1():
+    """IDW against ordinary-kriging weights when two of three stations are clustered (exponential covariance)."""
+    cov = lambda h: 16 * np.exp(-h / 2)
+    S = np.array([[1, 0], [1.2, 0.3], [-1.5, 0]]); s0 = np.zeros(2); z = np.array([30, 28, 14.])
+    lam, mu, d0 = _ok_weights(S, s0, cov); w = d0 ** -2; w = w / w.sum()
+    fig, axs = plt.subplots(1, 2, figsize=(W1, 2.6))
+    for ax, wt, name, col in ((axs[0], w, "inverse-distance (p = 2)", AMBER), (axs[1], lam, "ordinary kriging", TEAL)):
+        ax.scatter(S[:, 0], S[:, 1], s=1500 * wt, color=col, alpha=0.75, edgecolor="k", lw=0.6, zorder=3)
+        ax.plot(0, 0, marker="X", color=RED, ms=10, zorder=4)
+        for (x, y), v, lab, wi in zip(S, z, "ABC", wt):
+            dy = {"A": -0.62, "B": 0.62, "C": 0.55}[lab]
+            ax.annotate(f"{lab}: {v:.0f} µg m$^{{-3}}$\nweight {wi:.2f}", (x, y), xytext=(x, y + dy), ha="center",
+                        va="center", fontsize=8)
+        ax.text(0, -0.3, "target", color=RED, ha="center", va="top", fontsize=8.5)
+        ax.set_xlim(-2.4, 2.2); ax.set_ylim(-1.15, 1.15); ax.set_aspect("equal"); ax.set_xlabel("km")
+        ax.set_title(f"{name}: estimate {wt @ z:.1f}")
+    axs[0].set_ylabel("km")
+    fig.tight_layout(); save(fig, "figsp1")
+
+
+def figsp2():
+    """Land-use regression buffers: major-road length within 100/300/1000 m of the KOALA/NIFS site, Kandy OSM roads."""
+    import json
+    lat0, lon0 = 7.2839, 80.6322
+    kx, ky = 111.32 * np.cos(np.radians(lat0)), 110.57          # km per degree
+    g = json.load(open(ROOT / "kandy_pm25/data/processed/decomp/osm_kandy/roads.geojson", encoding="utf-8"))
+    cols = {"trunk": RED, "primary": AMBER, "secondary": TEAL, "tertiary": SLATE}
+    fig, ax = plt.subplots(figsize=(W1 * 0.72, W1 * 0.72))
+    radii = (0.1, 0.3, 1.0); length = {r: 0.0 for r in radii}
+    for f in g["features"]:
+        hw = f["properties"].get("highway"); hw = hw[0] if isinstance(hw, list) else hw
+        xy = np.array(f["geometry"]["coordinates"]); x = (xy[:, 0] - lon0) * kx; y = (xy[:, 1] - lat0) * ky
+        if np.min(np.hypot(x, y)) > 2.2:
+            continue
+        ax.plot(x, y, color=cols.get(hw, GREY), lw=1.6 if hw in ("trunk", "primary") else 1.0, zorder=2)
+        # length inside each buffer, by sub-sampling each segment
+        for (xa, ya, xb, yb) in zip(x[:-1], y[:-1], x[1:], y[1:]):
+            t = np.linspace(0, 1, 21); px, py = xa + (xb - xa) * t, ya + (yb - ya) * t
+            seg = np.hypot(xb - xa, yb - ya) / 20; mid = np.hypot((px[1:] + px[:-1]) / 2, (py[1:] + py[:-1]) / 2)
+            for r in radii:
+                length[r] += seg * np.sum(mid <= r)
+    th = np.linspace(0, 2 * np.pi, 300)
+    for r, ls in zip(radii, (":", "--", "-")):
+        ax.plot(r * np.cos(th), r * np.sin(th), color=GREEN, ls=ls, lw=1.3, zorder=3)
+        ax.text(r * np.cos(-0.8) + 0.03, r * np.sin(-0.8) - 0.03, f"{int(r * 1000)} m", color=GREEN, fontsize=8,
+                ha="left", va="top", zorder=5, bbox=dict(fc="white", ec="none", alpha=0.85, pad=0.4))
+    ax.text(1.95, -1.95, "major-road length within\n" + "\n".join(f"{int(r * 1000)} m: {length[r] * 1000:,.0f} m"
+            for r in radii), color=GREEN, fontsize=8.5, ha="right", va="bottom", zorder=5,
+            bbox=dict(fc="white", ec=GREEN, alpha=0.95, pad=0.4))
+    ax.plot(0, 0, marker="*", color="k", ms=12, zorder=4)
+    for k, c in cols.items():
+        ax.plot([], [], color=c, lw=1.6, label=k)
+    ax.legend(loc="lower left", fontsize=8, frameon=True, framealpha=0.92, title="OSM road class", title_fontsize=8)
+    ax.set_xlim(-2, 2); ax.set_ylim(-2, 2); ax.set_aspect("equal"); ax.set_xlabel("km east"); ax.set_ylabel("km north")
+    fig.tight_layout(); save(fig, "figsp2")
+    return length
+
+
 FIGS = {k: v for k, v in globals().items() if k.startswith("fig") and callable(v)}
 
 

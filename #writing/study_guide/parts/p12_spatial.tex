@@ -26,8 +26,19 @@ by the method, and six independent tests in the project point the same way.
 % ==================================================================================================
 \subsection{Spatial autocorrelation and the variogram}
 
-"Everything is related to everything else, but near things are more related than distant things" (Tobler's first law of
-geography). For a variable $Z$ measured at locations $\mathbf s$, the \textbf{semivariogram}
+Spatial analysis began with maps of where things happen. In 1854 John Snow plotted the deaths in a London cholera outbreak
+house by house; they clustered around one street pump (Figure~\ref{fig:snow}), and the pattern pointed to the water
+supply before anyone could see the organism. The idea underneath, that location carries information, was later
+put as "everything is related to everything else, but near things are more related than distant things" (Tobler's first law of
+geography).
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.8\linewidth]{figspA}
+\caption{John Snow's 1854 map of cholera deaths in Soho, London; each bar is a death, drawn at its house. The cluster
+centres on the Broad Street pump. Public domain, via Wikimedia Commons.}\label{fig:snow}
+\end{figure}
+
+For a variable $Z$ measured at locations $\mathbf s$, the \textbf{semivariogram}
 \[
 \gamma(h)=\tfrac12\,\mathbb E\big[(Z(\mathbf s)-Z(\mathbf s+\mathbf h))^2\big],\qquad h=|\mathbf h| ,
 \]
@@ -35,6 +46,22 @@ is half the mean squared difference between values a distance $h$ apart. It is s
 \textbf{sill} (the total variance) beyond the \textbf{range}; a non-zero value at $h\to0$, the \textbf{nugget}, is measurement
 noise plus variation at scales finer than the closest pair (Figure~\ref{fig:variogram}a). A common model is the exponential,
 $\gamma(h)=c_0+c_1\big(1-e^{-h/a}\big)$.
+
+\step{Variogram and covariance.} If the field has a constant mean and a covariance $C(h)$ that depends only on separation
+(\emph{second-order stationarity}), expanding the square gives
+\[
+\gamma(h)=\tfrac12\big[\mathrm{Var}\,Z(\mathbf s)+\mathrm{Var}\,Z(\mathbf s+\mathbf h)-2\,\mathrm{Cov}\big]=C(0)-C(h).
+\]
+The variogram is the covariance turned upside down: it rises from zero to the sill $C(0)$ as the covariance decays to zero. The
+exponential variogram above corresponds to $C(h)=c_1e^{-h/a}$ plus the nugget at $h=0$, and the distance at which
+the covariance has fallen to 5\,\% of its value, $3a$, is called the \emph{practical range}.
+
+\step{Estimating it.} From data, pairs of stations are grouped into distance bins and
+\[
+\hat\gamma(h)=\frac{1}{2N(h)}\sum_{(i,j):\,|\mathbf s_i-\mathbf s_j|\approx h}\big(z_i-z_j\big)^2 ,
+\]
+where $N(h)$ is the number of pairs in the bin \parencite{Wilks2011}. With few stations each bin holds few pairs and the
+estimate is noisy: a network of nine stations has only 36 pairs to spread over every distance.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{fig09_1}
@@ -51,6 +78,29 @@ An exponential model with nugget 1, partial sill 15 and range parameter $a=2$\,k
 
 \step{3. Reading.} Stations 6\,km apart are almost uncorrelated: one tells you little about the other. Kandy's domain is
 15\,km across.
+\end{worked}
+
+\subsubsection{A single number for clustering: Moran's $I$}
+
+The variogram describes how likeness decays; \textbf{Moran's $I$} asks only whether neighbours are alike at all. With values
+$z_i$, their mean $\bar z$, and weights $w_{ij}$ that are 1 for neighbours and 0 otherwise (sum $W$),
+\[
+I=\frac{n}{W}\,\frac{\sum_{i}\sum_{j}w_{ij}(z_i-\bar z)(z_j-\bar z)}{\sum_i (z_i-\bar z)^2}.
+\]
+It is a correlation between each value and its neighbours. With no spatial structure its expected value is $-1/(n-1)$, not 0;
+positive values mean clustering, negative values a checkerboard.
+
+\begin{worked}{Moran's $I$ for four stations on a line}
+Stations in a row read $10,14,22,26$; neighbours are adjacent stations, so $W=6$ (three pairs, each counted twice).
+
+\step{1. Deviations.} $\bar z=18$; $z-\bar z=(-8,-4,4,8)$, $\sum(z-\bar z)^2=160$.
+
+\step{2. Neighbour products.} $2\,[(-8)(-4)+(-4)(4)+(4)(8)]=2(32-16+32)=96$.
+
+\step{3. Index.} $I=(4/6)(96/160)=0.40$, against $-0.33$ expected with no structure: the values are clustered.
+
+\step{4. Shuffle.} The same values in the order $10,26,14,22$ give $I=-0.93$: identical histogram, opposite map. Spatial
+statistics measure arrangement, which no summary of the values alone can see.
 \end{worked}
 
 % ==================================================================================================
@@ -74,17 +124,64 @@ Stations at distances 1, 2 and 4\,km read 30, 20 and 10\,µg\,m$^{-3}$.
 
 \subsubsection{Kriging}
 
-Ordinary kriging also forms a weighted mean, but chooses the weights to minimise the expected squared error given the
-variogram, subject to the weights summing to 1. The weights solve a linear system built from the variogram between all pairs
-of stations and between each station and the target. Kriging accounts for clustering (two stations close together share
-weight) and provides an error variance. \textbf{Regression kriging} first regresses on covariates and then kriges the
-residuals.
+Ordinary kriging also forms a weighted mean, $\hat Z_0=\sum_i\lambda_i Z_i$, but chooses the weights to minimise the expected
+squared error given the covariance (equivalently the variogram), subject to the weights summing to 1 so that the estimate is
+unbiased whatever the unknown mean.
+
+\step{Derivation.} Write $C_{ij}=C(|\mathbf s_i-\mathbf s_j|)$ and $C_{i0}$ for the covariance between station $i$ and the target.
+The error variance of the estimate is
+\[
+\sigma^2_E=\mathrm{Var}\Big(\sum_i\lambda_iZ_i-Z_0\Big)=C(0)-2\sum_i\lambda_iC_{i0}+\sum_i\sum_j\lambda_i\lambda_jC_{ij}.
+\]
+Minimise it subject to $\sum_i\lambda_i=1$ with a Lagrange multiplier $\mu$: differentiating $\sigma^2_E+2\mu(\sum\lambda_i-1)$
+with respect to each $\lambda_i$ gives the \textbf{kriging system}
+\[
+\sum_j\lambda_jC_{ij}+\mu=C_{i0}\quad(i=1,\dots,n),\qquad\sum_j\lambda_j=1 ,
+\]
+$n+1$ linear equations in $n+1$ unknowns. Substituting back, the minimum is the \textbf{kriging variance}
+$\sigma^2_E=C(0)-\sum_i\lambda_iC_{i0}-\mu$. It depends on where the stations are, not on what they read.
+
+\begin{worked}{kriging between two stations}
+Covariance $C(h)=16e^{-h/2}$ ($h$ in km). Station 1 lies 1\,km from the target, station 2 lies 2\,km away on the other side, so
+the stations are 3\,km apart.
+
+\step{1. Covariances.} $C(0)=16$, $C_{10}=16e^{-0.5}=9.704$, $C_{20}=16e^{-1}=5.886$, $C_{12}=16e^{-1.5}=3.570$.
+
+\step{2. System.} $16\lambda_1+3.570\lambda_2+\mu=9.704$; $3.570\lambda_1+16\lambda_2+\mu=5.886$; $\lambda_1+\lambda_2=1$.
+
+\step{3. Solve.} Subtracting the first two: $12.43(\lambda_1-\lambda_2)=3.818$, so $\lambda_1-\lambda_2=0.307$ and
+$\lambda_1=0.654$, $\lambda_2=0.346$, $\mu=-1.990$.
+
+\step{4. Variance.} $\sigma_E^2=16-(0.654\times9.704+0.346\times5.886)+1.990=9.61$, a standard error of 3.1\,µg\,m$^{-3}$
+against a field standard deviation of 4.
+
+\step{5. Compare.} Inverse-distance weighting with $p=2$ would give weights 0.80 and 0.20: it trusts the nearer station
+more than the covariance justifies.
+\end{worked}
+
+The difference matters most when stations cluster (Figure~\ref{fig:krige-weights}). Two stations close together carry
+nearly the same information, and kriging splits their weight between them; inverse-distance weighting counts both in full,
+so the cluster outvotes a lone station on the other side. \textbf{Regression kriging} first regresses on covariates and then
+kriges the residuals.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figsp1}
+\caption{Weights given to three stations by inverse-distance weighting and by ordinary kriging (covariance $16e^{-h/2}$),
+circle area proportional to weight. Stations A and B are 0.36\,km apart; kriging gives B less than half the weight that
+inverse distance does and moves the weight to C.}\label{fig:krige-weights}
+\end{figure}
 
 \subsubsection{Geographically weighted regression}
 
-GWR fits a separate regression at every location, weighting nearby observations by a kernel (the project uses an adaptive
-bisquare kernel whose bandwidth is the number of neighbours, chosen by cross-validation). It lets relationships vary in space,
-at the cost of needing many stations; the project applies it only with at least 25.
+GWR fits a separate regression at every location, weighting nearby observations by a kernel. The project uses the bisquare
+kernel,
+\[
+w_{ij}=\begin{cases}\big[1-(d_{ij}/b_i)^2\big]^2, & d_{ij}<b_i\\ 0, & \text{otherwise,}\end{cases}
+\]
+with an adaptive bandwidth $b_i$: the distance to the $k$-th nearest station, $k$ chosen by cross-validation. At each
+location the coefficients are the weighted least-squares solution $\hat{\boldsymbol\beta}_i=(X^\top W_iX)^{-1}X^\top W_iy$. It
+lets relationships vary in space, at the cost of needing many stations, since each local fit uses only the $k$ nearest; the
+project applies it only with at least 25.
 
 \begin{pitfall}{a library that parallelises inside your workers}
 The GWR library starts its own pool of processes by default. Run inside the project's own parallel workers on Kaggle, that pool
@@ -100,6 +197,25 @@ buffers of 50 to 1000\,m, the distance to the nearest major road, built volume, 
 within 100 to 2400\,m. The project assembled \claim{lur.predictors} such predictors for \claim{lur.total_stations} stations in
 \claim{lur.cities} cities. Because LUR needs no monitors at the prediction site, it is the natural way to map a city that has
 few---provided its relationships transfer.
+
+The model is an ordinary regression, $C(\mathbf s)=\beta_0+\sum_k\beta_kX_k(\mathbf s)+\varepsilon$, in which each predictor
+$X_k$ is computed in a circle (a \emph{buffer}) around the site. Several radii of one variable are offered because the
+distance at which a source matters is not known in advance: a road affects concentrations within about a hundred metres,
+built-up land and population act over a kilometre or more. Figure~\ref{fig:lur-buffers} shows the computation for one Kandy
+site.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.72\linewidth]{figsp2}
+\caption{Land-use regression buffers at the KOALA/NIFS site (star): the length of major road (OpenStreetMap trunk to
+tertiary) within 100, 300 and 1000\,m. One site becomes one row of predictors. The town grid lies to the north.}\label{fig:lur-buffers}
+\end{figure}
+
+\begin{keyidea}{why many buffers and few stations do not mix}
+Each variable at several radii, for a dozen variables, gives dozens of candidate predictors, which are strongly correlated
+with each other (the 300\,m and 1000\,m road lengths rise together). With tens of stations the regression can fit the
+training sites well and transfer poorly. Predictors are therefore chosen with the stations held out, and the score that
+counts is the one on cities never used (next section).
+\end{keyidea}
 
 \begin{pitfall}{features that describe the monitors, not the city}
 A city-level feature averaged over its monitoring sites describes where monitors are placed---near roads and buildings---and a
@@ -206,31 +322,48 @@ has. The measurement that would test the map is a sensor network across the basi
 
 \subsection{Practice problems}
 
-\begin{problem}{9.1 (variogram)}
+\begin{problem}{12.1 (variogram)}
 For an exponential variogram with nugget 2, partial sill 10 and $a=1.5$\,km, find $\gamma$ at 0.5, 1.5 and 4.5\,km.
 \end{problem}
 
-\begin{problem}{9.2 (IDW)}
+\begin{problem}{12.2 (IDW)}
 Stations at 0.5, 1.0 and 3.0\,km read 12, 18 and 30. Estimate the target with $p=2$ and with $p=1$.
 \end{problem}
 
-\begin{problem}{9.3 (semivariance by hand)}
+\begin{problem}{12.3 (semivariance by hand)}
 Three stations on a line at 0, 1 and 2\,km read 10, 14 and 22. Compute the empirical semivariance at lags 1 and 2\,km.
 \end{problem}
 
-\begin{problem}{9.4 (rank correlation)}
+\begin{problem}{12.4 (rank correlation)}
 Observed station means $(12,18,15,25)$, predicted $(14,16,17,22)$. Compute Spearman's $\rho$.
+\end{problem}
+
+\begin{problem}{12.5 (kriging)}
+Two stations lie 1\,km either side of the target, with covariance $C(h)=10e^{-h}$. Find the kriging weights, $\mu$ and the
+kriging variance. What is the kriging variance at a station itself?
+\end{problem}
+
+\begin{problem}{12.6 (Moran's $I$)}
+Five stations in a row read $5,7,9,11,13$, adjacent stations being neighbours. Compute Moran's $I$ and compare it with its
+no-structure expectation.
 \end{problem}
 
 \subsection{Solutions}
 
-\textbf{9.1.} $2+10(1-e^{-1/3})=4.8$; $2+10(1-e^{-1})=8.3$; $2+10(1-e^{-3})=11.5$.
+\textbf{12.1.} $2+10(1-e^{-1/3})=4.8$; $2+10(1-e^{-1})=8.3$; $2+10(1-e^{-3})=11.5$.
 
-\textbf{9.2.} $p=2$: weights 4, 1, 0.111; $(48+18+3.33)/5.111=13.6$. $p=1$: weights 2, 1, 0.333;
+\textbf{12.2.} $p=2$: weights 4, 1, 0.111; $(48+18+3.33)/5.111=13.6$. $p=1$: weights 2, 1, 0.333;
 $(24+18+10)/3.333=15.6$.
 
-\textbf{9.3.} Lag 1: pairs $(10,14)$ and $(14,22)$: $\gamma=\tfrac12\cdot\tfrac{16+64}{2}=20$. Lag 2: pair $(10,22)$:
+\textbf{12.3.} Lag 1: pairs $(10,14)$ and $(14,22)$: $\gamma=\tfrac12\cdot\tfrac{16+64}{2}=20$. Lag 2: pair $(10,22)$:
 $\gamma=\tfrac12\times144=72$.
 
-\textbf{9.4.} Ranks observed $(1,3,2,4)$, predicted $(1,2,3,4)$; $d=(0,1,-1,0)$, $\sum d^2=2$;
+\textbf{12.4.} Ranks observed $(1,3,2,4)$, predicted $(1,2,3,4)$; $d=(0,1,-1,0)$, $\sum d^2=2$;
 $\rho=1-6\times2/(4\times15)=0.80$.
+
+\textbf{12.5.} By symmetry $\lambda_1=\lambda_2=0.5$. $C_{i0}=10e^{-1}=3.679$, $C_{12}=10e^{-2}=1.353$; the first equation
+gives $5+0.677+\mu=3.679$, so $\mu=-1.998$. $\sigma_E^2=10-3.679+1.998=8.32$. At a station the estimate equals the
+reading (with no nugget, kriging is an exact interpolator), so the variance there is zero.
+
+\textbf{12.6.} $\bar z=9$, deviations $(-4,-2,0,2,4)$, $\sum(z-\bar z)^2=40$; neighbour products
+$2(8+0+0+8)=32$; $W=8$; $I=(5/8)(32/40)=0.50$, against $-0.25$ expected: strongly clustered (a smooth gradient).
