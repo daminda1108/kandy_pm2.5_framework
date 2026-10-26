@@ -125,6 +125,14 @@
 \newtcolorbox{problem}[1]{guidebase,colback=white,boxrule=0.5pt,colframe=black!25,
   borderline west={1.6mm}{0pt}{black!45},title={Problem #1},coltitle=black!80}
 
+% block headings in the table of contents (the guide's six blocks, ORGANISATION.md)
+\newcommand{\tocblock}[2]{\par\vspace{1.1em}{\sffamily\bfseries\large\color{gteal}Block #1\quad #2\par}\vspace{0.3em}}
+\newcommand{\guideblock}[2]{\addtocontents{toc}{\protect\tocblock{#1}{#2}}}
+
+% a Part that is planned but not yet written: its outline, so the PDF always shows the whole organisation
+\newtcolorbox{plannedbox}{guidebase,colback=white,boxrule=0.9pt,colframe=gteal!70,arc=1.2mm,
+  borderline={0.6pt}{2pt}{gteal!40,dashed},title={In preparation: what this Part will teach},coltitle=gteal}
+
 % step labels inside worked calculations
 \newcommand{\step}[1]{\textsf{\textbf{\color{ggreen}#1}}\quad}
 \newcommand{\inthecode}[1]{\par{\small\raggedright\color{gslate}\def\_{\textunderscore\allowbreak}\textsf{\textbf{In the code:}} \texttt{#1}\par}}

@@ -75,56 +75,83 @@ difference of two separate summaries (Part~\ref{part:stats}).
 \markboth{Road map}{}
 \addcontentsline{toc}{section}{Road map}
 
-The Parts follow the order in which the reconstruction is built, from the place and its air, through the instruments and the
-methods, to the model and the evidence. Figure~\ref{fig:pipeline} in Part~\ref{part:data} shows the same order as a diagram.
+The guide is built like a textbook of environmental science: the system before the instruments, the instruments before
+the statistics, and the statistics before the model built from them. Its twenty Parts fall into six blocks, and inside
+each block the ideas grow in complexity, so that no Part leans on one not yet taught. Each topic has one home; other
+Parts point to it. Parts marked \emph{planned} appear as a one-page outline until they are written.
 
 \begin{center}
 \small
 \begin{tabularx}{\linewidth}{>{\bfseries}l X l}
 \toprule
-Part & Content & Field \\
+\tabhead Part & Content & Field \\
 \midrule
-1 & The question and the data: PM\textsubscript{2.5} as a quantity, the records and their roles, time and units & foundations \\
+\multicolumn{3}{l}{\textsf{\textbf{\color{gteal}A\quad Foundations}}} \\
+1 & The question and the data: PM\textsubscript{2.5} as a quantity, the records and their roles, time conventions & foundations \\
 2 & Environmental systems science: stocks and flows, conservation, residence time, response to forcing, coupled boxes, feedbacks, scale separation & systems science \\
 3 & Geography and geospatial foundations: coordinates, rasters and vectors, terrain, the grid, exposure geography & geography, GIS \\
-4 & Meteorology of Kandy: seasons, the boundary layer, stability, valley winds, ventilation, humidity, rain & meteorology \\
-5 & Atmospheric chemistry: units, kinetics, photolysis, the NO--NO\textsubscript{2}--O\textsubscript{3} cycle, OH, ozone regimes, secondary inorganic and organic aerosol, combustion & chemistry \\
-6 & Remote sensing and reanalysis: AOD, satellite surfaces, reanalyses, viewing geometry, Earth Engine & remote sensing \\
-7 & Measurement and calibration: reference methods, low-cost sensors, correction, QC, representativeness & measurement \\
-8 & Statistics for environmental records & statistics \\
-9 & Machine learning: boosting, quantile loss, the anchor, validation designs, leakage & machine learning \\
-10 & Uncertainty: intervals, coverage and conformal calibration & statistics \\
-11 & Spatial statistics and geospatial modelling: variograms, interpolation, LUR, the spatial evidence & geostatistics \\
-12 & The physical basis of the model: the bridge to ENS\,4222, with seven tests & atmospheric science \\
-13 & The model: the equation, the anchor, the background, the pattern, the rebuild chain & synthesis \\
-14 & Validation design: levels of evidence, the station, the ten cities, the ladder & evaluation \\
-15 & Data engineering and reproducibility & data science \\
-16 & Health, standards and communication & health, policy \\
-17 & Toolkit: formulas, key and retired numbers, where everything lives, glossary, viva bank & reference \\
+\midrule
+\multicolumn{3}{l}{\textsf{\textbf{\color{gteal}B\quad The atmosphere: physics, transport, chemistry, particles}}} \\
+4 & The physical atmosphere: radiation, gas laws, moisture, stability, winds and monsoons, the boundary layer, rain & physics, meteorology \\
+5 & Transport and dispersion: advection, turbulence, plumes, valley flows, trajectories \emph{(planned)} & physics \\
+6 & Atmospheric chemistry: units, kinetics, photolysis, odd oxygen, OH, ozone regimes, secondary inorganic and organic aerosol, combustion & chemistry \\
+7 & Aerosol physics: size distributions, growth with water, removal, optics and AOD \emph{(planned)} & aerosol science \\
+\midrule
+\multicolumn{3}{l}{\textsf{\textbf{\color{gteal}C\quad Observation}}} \\
+8 & Measuring PM\textsubscript{2.5}: reference methods, optical sensors, calibration, QC, representativeness & measurement \\
+9 & Remote sensing and reanalysis: AOD, satellite surfaces, reanalyses, viewing geometry, Earth Engine & remote sensing \\
+\midrule
+\multicolumn{3}{l}{\textsf{\textbf{\color{gteal}D\quad Learning from data}}} \\
+10 & Statistics for environmental records: description, error, correlation, regression, bootstrap, pairing, tests & statistics \\
+11 & Time series: rhythms, memory, spectra, trends, prediction baselines \emph{(planned)} & statistics \\
+12 & Spatial statistics and geospatial modelling: variograms, interpolation, LUR, the spatial evidence & geostatistics \\
+13 & Machine learning: trees, boosting, quantile loss, the anchor, validation designs, leakage & machine learning \\
+14 & Uncertainty: intervals, coverage and conformal calibration & statistics \\
+\midrule
+\multicolumn{3}{l}{\textsf{\textbf{\color{gteal}E\quad The model and its evidence}}} \\
+15 & The model: the equation, the anchor, the background, the pattern, the rebuild chain & synthesis \\
+16 & Validation design: levels of evidence, the station, the ten cities, the ladder & evaluation \\
+17 & Physics against the data: seven tests of the theory at the regulatory station & atmospheric science \\
+\midrule
+\multicolumn{3}{l}{\textsf{\textbf{\color{gteal}F\quad Practice}}} \\
+18 & Data engineering and reproducibility & data science \\
+19 & Health, standards and communication & health, policy \\
+20 & Toolkit: formulas, key and retired numbers, where everything lives, glossary, viva bank & reference \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
+Figure~\ref{fig:pipeline} in Part~\ref{part:data} shows the order in which the reconstruction itself is built.
+
 \clearpage
 \pagenumbering{arabic}
 
+\guideblock{A}{Foundations}
 \input{parts/p01_question_data}
-\input{parts/p02s_systems}
-\input{parts/p02_geography}
-\input{parts/p03_meteorology}
-\input{parts/p03c_chemistry}
-\input{parts/p04_remote_sensing}
-\input{parts/p05_measurement}
-\input{parts/p06_statistics}
-\input{parts/p07_machine_learning}
-\input{parts/p08_uncertainty}
-\input{parts/p09_spatial}
-\input{parts/p10_physical_basis}
-\input{parts/p11_model}
-\input{parts/p12_validation}
-\input{parts/p13_engineering}
-\input{parts/p14_health}
-\input{parts/p15_toolkit}
+\input{parts/p02_systems}
+\input{parts/p03_geography}
+\guideblock{B}{The atmosphere: physics, transport, chemistry, particles}
+\input{parts/p04_atmosphere}
+\input{parts/p05_transport}
+\input{parts/p06_chemistry}
+\input{parts/p07_aerosols}
+\guideblock{C}{Observation}
+\input{parts/p08_measurement}
+\input{parts/p09_remote_sensing}
+\guideblock{D}{Learning from data}
+\input{parts/p10_statistics}
+\input{parts/p11_time_series}
+\input{parts/p12_spatial}
+\input{parts/p13_machine_learning}
+\input{parts/p14_uncertainty}
+\guideblock{E}{The model and its evidence}
+\input{parts/p15_model}
+\input{parts/p16_validation}
+\input{parts/p17_physics_tests}
+\guideblock{F}{Practice}
+\input{parts/p18_engineering}
+\input{parts/p19_health}
+\input{parts/p20_toolkit}
 
 \clearpage
 \section*{References}

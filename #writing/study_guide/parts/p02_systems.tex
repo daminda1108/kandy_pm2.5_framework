@@ -131,7 +131,7 @@ numbers tells you whether a result is plausible, which term of an equation domin
 calculation is worth doing.
 
 \begin{worked}{how many particles are in a cubic centimetre of Kandy air?}
-Most PM\textsubscript{2.5} \emph{mass} sits in particles of a few tenths of a micrometre (Part~\ref{part:physics}).
+Most PM\textsubscript{2.5} \emph{mass} sits in particles of a few tenths of a micrometre (Part~\ref{part:aerosol}).
 Take a representative diameter $d=0.3$\,µm and a density $\rho=1.5$\,g\,cm$^{-3}$.
 
 \step{1. Mass of one particle.} $m=\rho\,\pi d^{3}/6=1500\,\mathrm{kg\,m^{-3}}\times\pi\times(0.3\times10^{-6}\,
@@ -410,7 +410,7 @@ forward over a time step $\Delta t$ (one hour). The exact solution over one step
 C_{n+1}=\varphi\,C_n+\varepsilon_n,\qquad \varphi=e^{-\Delta t/\tau},
 \]
 where $\varepsilon_n$ collects the input received during the step. This is the \textbf{first-order autoregressive
-model}, AR(1), of statistics (Part~\ref{part:stats}). If the inputs are independent from hour to hour, the
+model}, AR(1), of statistics (Part~\ref{part:ts}). If the inputs are independent from hour to hour, the
 correlation between the series and itself $k$ steps later is
 \[
 \rho(k)=\varphi^{k}=e^{-k\Delta t/\tau}.
@@ -636,7 +636,7 @@ years & economy, ENSO, policy & the 2021 lockdowns, the 2022 fuel crisis \\
 \subsubsection{The spectrum: variance by time scale}
 
 A time series can be decomposed into oscillations of all periods. The \textbf{power spectrum} reports how much of the
-variance sits at each period (Part~\ref{part:stats}). Figure~\ref{fig:sys:spectrum} shows it for hourly PM\textsubscript{2.5}
+variance sits at each period (Part~\ref{part:ts}). Figure~\ref{fig:sys:spectrum} shows it for hourly PM\textsubscript{2.5}
 at the CEA station. Three features carry the physics.
 \begin{enumerate}
 \item \textbf{Lines at 24\,h and its harmonics} (12, 8, 6\,h). A daily cycle with two rush-hour peaks is not a pure
