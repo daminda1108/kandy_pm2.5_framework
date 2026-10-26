@@ -811,8 +811,9 @@ Forward list only; history in `memory/SESLOG.md`. The 2026-10-06 list is archive
 ### 1. Model-side, open
 - **F.148 closed 2026-10-26 (addendum):** `K_INVEHICLE = 1.5` kept and now sourced — open vehicles 1.5× (Apte 2011,
   Delhi) to 3.4× (Adikaram & Arambepola 2025, Colombo three-wheelers; non-AC bus 2.1×, AC car 0.5×); uplift still
-  quoted 1.6–5.7 % as mode-mix-dependent. Thesis, guide, code comment, changelog updated. **User: add Hudda2013,
-  Apte2011 and Adikaram2025 to Zotero** (hand-added to `references.json`; the next Better BibTeX export would drop them).
+  quoted 1.6–5.7 % as mode-mix-dependent. Thesis, guide, code comment, changelog updated. Hudda2013, Apte2011 and
+  Adikaram2025 are now in Zotero (2026-10-26, `4962967`). **`references.json` is written by Zotero only — never
+  hand-edit it**; workflow in `docs/writing_and_sharing_guide.md` (local).
 - **At the next scheduled rebuild:** correct the Barkjohn coefficients in `calibrate_fect.py:107` to the paper's
   0.0862 / 5.75 (F.147); optionally move the conformal hour bands to local time (F.149b).
 - Research guide (`#writing/study_guide/`): rebuild with `python build.py --figs` after any model or claims change
