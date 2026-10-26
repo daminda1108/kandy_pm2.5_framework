@@ -2573,6 +2573,102 @@ def figsp2():
     return length
 
 
+def figml1():
+    """Bias-variance trade-off: training and held-out error against polynomial degree (synthetic, 200 repeats)."""
+    rng = np.random.default_rng(3)
+    f = lambda x: np.sin(2 * np.pi * x) * 8 + 20
+    degs = np.arange(0, 13); tr, te = np.zeros((200, len(degs))), np.zeros((200, len(degs)))
+    xt = np.linspace(0, 1, 200)
+    for r in range(200):
+        x = rng.uniform(0, 1, 25); y = f(x) + rng.normal(0, 3, 25)
+        y2 = f(xt) + rng.normal(0, 3, xt.size)
+        for k, d in enumerate(degs):
+            c = np.polyfit(x, y, d); tr[r, k] = np.mean((np.polyval(c, x) - y) ** 2)
+            te[r, k] = np.mean((np.polyval(c, xt) - y2) ** 2)
+    tr, te = np.median(tr, axis=0), np.median(te, axis=0)      # median over repeats: a few explosive fits do not dominate
+    fig, axs = plt.subplots(1, 2, figsize=(W1, 2.6), gridspec_kw={"width_ratios": [1.25, 1]})
+    ax = axs[0]
+    ax.plot(degs, np.sqrt(tr), "o-", color=TEAL, ms=4, label="training")
+    ax.plot(degs, np.sqrt(te), "o-", color=RED, ms=4, label="held-out")
+    ax.axhline(3, color=GREY, ls=":", lw=1.1); ax.text(12, 3.15, "noise σ", color=GREY, ha="right", fontsize=8.5)
+    ax.set_yscale("log"); ax.set_xlabel("polynomial degree (flexibility)"); ax.set_ylabel("RMSE (median of 200 samples)")
+    ax.set_xticks(degs[::2])
+    from matplotlib.ticker import NullFormatter
+    ax.set_yticks([2, 3, 5, 10, 20, 40]); ax.set_yticklabels(["2", "3", "5", "10", "20", "40"])
+    ax.yaxis.set_minor_formatter(NullFormatter())
+    ax.legend(loc="upper center", fontsize=8.5); ax.set_title("(a) error against flexibility")
+    ax = axs[1]
+    x = rng.uniform(0, 1, 25); y = f(x) + rng.normal(0, 3, 25)
+    ax.plot(x, y, "o", color="k", ms=3.5, zorder=4)
+    for d, col, lab in ((1, AMBER, "degree 1: bias"), (4, GREEN, "degree 4"), (12, SLATE, "degree 12: variance")):
+        ax.plot(xt, np.polyval(np.polyfit(x, y, d), xt), color=col, lw=1.4, label=lab)
+    ax.set_ylim(5, 35); ax.set_xlabel("x"); ax.set_ylabel("y"); ax.legend(loc="upper right", fontsize=7.5)
+    ax.set_title("(b) three fits to one sample")
+    fig.tight_layout(); save(fig, "figml1")
+
+
+def figml2():
+    """A depth-2 regression tree fitted to the FECT hourly record: mixing height and 10 m wind speed."""
+    import pandas as pd
+    from sklearn.tree import DecisionTreeRegressor
+    from matplotlib.patches import Rectangle
+    d = pd.read_parquet(KP / "data/processed/stage1_v3/dataset_v3_hourly.parquet",
+                        columns=["pm25_observed", "blh_m", "wind_speed_10m"]).dropna()
+    X = d[["blh_m", "wind_speed_10m"]].to_numpy(); y = d["pm25_observed"].to_numpy()
+    t = DecisionTreeRegressor(max_depth=2, min_samples_leaf=300, random_state=0).fit(X, y).tree_
+    names = ["mixing height", "wind speed"]; units = ["m", "m s$^{-1}$"]
+    fig = plt.figure(figsize=(W1, 2.9))
+    ax = fig.add_axes([0, 0, 0.52, 1]); ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off")
+    pos = {0: (0.5, 0.86)}; kids = []
+    for node, (xn, yn) in list(pos.items()):
+        pass
+    def place(n, x, y, dx):
+        pos[n] = (x, y)
+        if t.children_left[n] != -1:
+            place(t.children_left[n], x - dx, y - 0.36, dx / 2); place(t.children_right[n], x + dx, y - 0.36, dx / 2)
+    place(0, 0.5, 0.86, 0.25)
+    leaves = [n for n in pos if t.children_left[n] == -1]
+    vals = t.value.ravel(); vmin, vmax = vals[leaves].min(), vals[leaves].max()
+    cmap = plt.get_cmap("YlOrRd")
+    for n, (x, yy) in pos.items():
+        if t.children_left[n] != -1:
+            for c, lab in ((t.children_left[n], "yes"), (t.children_right[n], "no")):
+                cx, cy = pos[c]; ax.plot([x, cx], [yy - 0.07, cy + 0.07], color=SLATE, lw=1.1, zorder=1)
+                ax.text((x + cx) / 2 + (-0.03 if lab == "yes" else 0.03), (yy + cy) / 2, lab, fontsize=7.5,
+                        ha="right" if lab == "yes" else "left", color=SLATE)
+            f = t.feature[n]; thr = t.threshold[n]
+            txt = f"{names[f]} < {thr:.0f} {units[f]}?" if f == 0 else f"{names[f]} < {thr:.1f} {units[f]}?"
+            _rbox(ax, x - 0.2, yy - 0.07, 0.4, 0.14, "#EEF4F6", TEAL, lw=1.1, r=0.02, z=2)
+            ax.text(x, yy, txt + f"\n{t.n_node_samples[n]:,} h", ha="center", va="center", fontsize=7.5, zorder=3)
+        else:
+            col = cmap(0.25 + 0.65 * (vals[n] - vmin) / (vmax - vmin + 1e-9))
+            _rbox(ax, x - 0.115, yy - 0.075, 0.23, 0.15, col, "k", lw=0.8, r=0.02, z=2)
+            ax.text(x, yy, f"{vals[n]:.1f}\n{t.n_node_samples[n]:,} h", ha="center", va="center", fontsize=7.5, zorder=3)
+    ax.text(0.5, 0.02, "leaf value = mean PM$_{2.5}$ (µg m$^{-3}$) of the training hours in it", ha="center", fontsize=7.5,
+            color=SLATE)
+    # partition
+    ax2 = fig.add_axes([0.62, 0.17, 0.36, 0.74])
+    rng = np.random.default_rng(0); i = rng.choice(len(y), 2500, replace=False)
+    ax2.scatter(X[i, 0], X[i, 1], s=2, color="k", alpha=0.25, zorder=3, lw=0)
+    xmax, ymax = np.quantile(X[:, 0], 0.995), np.quantile(X[:, 1], 0.995)
+    def rect(n, x0, x1, y0, y1):
+        if t.children_left[n] == -1:
+            col = cmap(0.25 + 0.65 * (vals[n] - vmin) / (vmax - vmin + 1e-9))
+            ax2.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fc=col, ec="k", lw=0.6, zorder=1))
+            ax2.text((x0 + x1) / 2, (y0 + y1) / 2, f"{vals[n]:.1f}", ha="center", va="center", fontsize=8, zorder=4,
+                     bbox=dict(fc="white", ec="none", alpha=0.8, pad=0.3))
+            return
+        f, th = t.feature[n], t.threshold[n]
+        if f == 0:
+            rect(t.children_left[n], x0, th, y0, y1); rect(t.children_right[n], th, x1, y0, y1)
+        else:
+            rect(t.children_left[n], x0, x1, y0, th); rect(t.children_right[n], x0, x1, th, y1)
+    rect(0, 0, xmax, 0, ymax)
+    ax2.set_xlim(0, xmax); ax2.set_ylim(0, ymax); ax2.set_xlabel("mixing height (m)"); ax2.set_ylabel("wind speed (m s$^{-1}$)")
+    save(fig, "figml2")
+    return {int(n): (int(t.feature[n]), float(t.threshold[n]), float(vals[n]), int(t.n_node_samples[n])) for n in pos}
+
+
 FIGS = {k: v for k, v in globals().items() if k.startswith("fig") and callable(v)}
 
 
