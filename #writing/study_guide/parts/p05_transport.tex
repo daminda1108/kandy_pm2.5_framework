@@ -1,22 +1,398 @@
 \guidepart{Transport and dispersion}\label{part:transport}
 
-How pollution moves once it is in the air: carried by the wind, spread by turbulence, trapped or flushed by the shape
-of the land. This Part turns the conservation law of Part~\ref{part:systems} and the stability of
-Part~\ref{part:met} into the tools that predict where a plume goes and how fast a valley is ventilated.
+\partsources{\textcite{SeinfeldPandis2016}, chapters 16 and 18; \textcite{Stull1988}, chapters 2 and 6; \textcite{Jacob1999},
+chapters 4--5; ENS\,4222 notes, Parts 6 and 7 \parencite{ENS4222Notes}; \textcite{Whiteman2000}; \textcite{Sherman1978};
+\textcite{Forthofer2014}; \textcite{Stohl1998}; \textcite{Stein2015}. Project: \texttt{transport\_part\_numbers\_2026\_10\_26.py},
+\texttt{w2\_trajectories.py} (ledger F.93), \texttt{theory\_tests\_2026\_10\_22.py} (F.144, F.146); claims \texttt{trn.*}.}
 
-\begin{plannedbox}
+Part~\ref{part:systems} wrote down the law every pollutant obeys---what accumulates is what flows in minus what flows out
+plus what is made inside---and Part~\ref{part:met} described the air that does the carrying. This Part puts the two
+together. It asks how far and how fast a pollutant travels, how it spreads, why the same chimney gives clean air at noon
+and dirty air at midnight, why a road matters most within a hundred metres, why cold air pools in Kandy's valley at night,
+and how the project traces the air that reaches Kandy back to where it came from, a thousand kilometres away and three days
+earlier.
+
+\begin{sixsentences}
+A pollutant moves with the wind (advection) and is spread by turbulent eddies, which act like a diffusion millions of times
+faster than molecular diffusion: spreading over 100\,m takes molecules \claim{trn.diff.t_mol_yr} years and turbulence
+about \claim{trn.diff.t_turb_min} minutes. A puff released into eddies that act as a diffusion spreads into a Gaussian
+whose width grows with time, and a continuous source in a steady wind becomes a Gaussian plume whose ground-level
+concentration depends on the emission, the wind and the plume's vertical spread. Stability decides that spread: the same
+source gives a ground-level peak close to the stack on a sunny day and a concentration
+\claim{trn.plume.ratio1km} times higher a kilometre downwind on a clear night. A road is a line of sources, and its
+increment falls off within a hundred metres; when a plume fills the whole mixed layer, the Gaussian becomes the box model of
+Part~\ref{part:systems}. At night Kandy's air is too stable to climb its ridges (Froude number \claim{trn.fr.night}), so it
+drains into and pools on the valley floor, while by day it just crosses them (\claim{trn.fr.mid}). Back-trajectories,
+computed by integrating the wind backwards in time, show that air arriving over Kandy has typically travelled
+\claim{trn.traj.dist}\,km in three days---from the Bay of Bengal in the north-east monsoon, from the Arabian Sea in the
+south-west---which is how the project classifies its regional background.
+\end{sixsentences}
+
+% ==================================================================================================
+\subsection{Carried and spread: advection and turbulent diffusion}\label{sec:trn:flux}
+
+\subsubsection{Two ways to move}
+
+A pollutant at a point moves for two reasons. The wind carries it bodily, the \textbf{advective} flux $\mathbf u\,C$. And
+the air is full of eddies, swirls of every size that the wind field in a model is too coarse to resolve; each eddy carries
+air from one place to another, and when there is a concentration gradient, more pollutant is carried down the gradient than
+up it. That net carrying is the \textbf{turbulent flux}.
+
+Using the mean--fluctuation split of Part~\ref{part:systems}, write the vertical wind as $\bar w+w'$ and the concentration
+as $\bar C+C'$. The mean of their product, the vertical flux, is
+\[
+\overline{wC}=\bar w\,\bar C+\overline{w'C'} ,
+\]
+and the second term---the covariance of vertical wind and concentration---is the turbulent flux. It is non-zero whenever
+upward-moving air carries systematically different concentrations from downward-moving air.
+
+\subsubsection{K-theory: turbulence as a diffusion}
+
+The simplest model treats the turbulent flux like molecular diffusion, proportional to the gradient:
+\[
+\overline{w'C'}=-K\,\frac{\partial\bar C}{\partial z},
+\]
+with an \textbf{eddy diffusivity} $K$ (m$^2$\,s$^{-1}$).
+
+\step{Where $K$ comes from: the mixing length.} Picture an eddy that lifts air through a distance $l$ before mixing it with
+its new surroundings. It carries the concentration of its origin, so it arrives with a departure
+$C'\approx-l\,\partial\bar C/\partial z$. Its vertical speed is of the order of the change in wind across that distance,
+$w'\approx l\,|\partial\bar u/\partial z|$. Multiplying,
+\[
+\overline{w'C'}\approx-l^2\left|\frac{\partial\bar u}{\partial z}\right|\frac{\partial\bar C}{\partial z}
+\quad\Longrightarrow\quad K=l^2\left|\frac{\partial\bar u}{\partial z}\right| .
+\]
+Near the ground the largest eddies scale with height above it, $l=\kappa z$ with von Kármán's constant $\kappa\approx0.4$
+\parencite{Stull1988}. $K$ is a property of the flow, not of the pollutant, and it is enormous compared with molecular
+diffusivities.
+
+\begin{worked}{molecules against eddies}
+\step{1. Spreading time.} A cloud spreading by diffusivity $D$ grows to a width $L$ in a time of order $L^2/(2D)$ (derived in
+the next section).
+
+\step{2. Molecules.} For a gas in air $D\approx2\times10^{-5}$\,m$^2$\,s$^{-1}$: spreading over 100\,m takes
+$100^2/(2\times2\times10^{-5})=2.5\times10^{8}$\,s, \claim{trn.diff.t_mol_yr} years.
+
+\step{3. Eddies.} With a modest $K=10$\,m$^2$\,s$^{-1}$: $100^2/20=500$\,s, \claim{trn.diff.t_turb_min} minutes.
+
+\step{4. Reading.} Molecular diffusion never matters for dispersion in the open air. Turbulence is everything---and
+turbulence is what stability switches on and off (Part~\ref{part:met}).
+\end{worked}
+
+% ==================================================================================================
+\subsection{From a puff to a plume: the Gaussian solution}\label{sec:trn:gauss}
+
+\subsubsection{A puff spreads into a bell}
+
+Release a mass $M$ at $x=0$ into air with eddy diffusivity $K$ and no mean wind. In one dimension the concentration obeys the
+diffusion equation $\partial C/\partial t=K\,\partial^2C/\partial x^2$, and its solution for a point release is
+\[
+C(x,t)=\frac{M}{\sqrt{2\pi}\,\sigma}\exp\!\left(-\frac{x^2}{2\sigma^2}\right),\qquad \sigma^2=2Kt .
+\]
+\step{Check by substitution.} Differentiating, $\partial C/\partial t=C\,(K/\sigma^2)(x^2/\sigma^2-1)$ and
+$K\,\partial^2C/\partial x^2=C\,(K/\sigma^2)(x^2/\sigma^2-1)$: the two sides agree, and the integral over $x$ is $M$ at every
+time, so mass is conserved.
+
+\step{Why a bell.} The same answer comes from thinking of each molecule of pollutant as taking a random walk of many small,
+independent steps. By the central limit theorem the sum of many independent steps is normally distributed, with a variance
+that grows in proportion to the number of steps, that is, to time. The Gaussian is the shape of accumulated randomness
+(Part~\ref{part:stats}).
+
+\subsubsection{A continuous source in a wind}
+
+Now let a source emit $Q$ grams per second at height $H$ into a steady wind $u$ along $x$. Think of the plume as a stream of
+thin slices: each slice receives mass $Q\,dt$ at the stack, is carried downwind, and reaches distance $x$ after a travel
+time $t=x/u$. If the wind is strong enough that spreading along the wind is negligible, each slice spreads only crosswind
+($y$) and vertically ($z$), as a two-dimensional puff with widths $\sigma_y(x)$ and $\sigma_z(x)$. A slice of thickness
+$u\,dt$ holds $Q\,dt$, so its mass per unit length is $Q/u$, and
+\[
+C(x,y,z)=\frac{Q}{2\pi\,u\,\sigma_y\sigma_z}\exp\!\left(-\frac{y^2}{2\sigma_y^2}\right)
+\left[\exp\!\left(-\frac{(z-H)^2}{2\sigma_z^2}\right)+\exp\!\left(-\frac{(z+H)^2}{2\sigma_z^2}\right)\right].
+\]
+The second exponential is an \emph{image source} at $-H$: it reflects the plume off the ground, which absorbs nothing. This is
+the \textbf{Gaussian plume} of the course notes (ENS\,4222 Part 7). At ground level on the centreline,
+\[
+C(x,0,0)=\frac{Q}{\pi\,u\,\sigma_y\sigma_z}\exp\!\left(-\frac{H^2}{2\sigma_z^2}\right).
+\]
+
+\step{Where the plume touches down.} Near the stack $\sigma_z\ll H$ and the exponential is tiny; far away the prefactor
+shrinks. If $\sigma_y/\sigma_z$ is constant, setting $dC/d\sigma_z=0$ gives the maximum where $\sigma_z=H/\sqrt2$. Doubling
+the effective height cuts the maximum by four; doubling the wind halves it.
+
+\subsubsection{The widths in the real atmosphere}
+
+In real turbulence the plume does not spread as $\sqrt t$, because it meets eddies of growing size as it grows. The widths are
+therefore taken from tracer experiments, as empirical functions of distance for each \textbf{Pasquill stability class}, from
+A (very unstable: strong sun, light wind) to F (very stable: clear night, light wind). The guide uses the urban formulas of the
+course notes (Briggs's forms as fitted by McElroy and Pooler), for example
+\[
+\sigma_z^{\,\text{A--B}}=0.24\,x(1+0.001x)^{1/2},\qquad \sigma_z^{\,\text{E--F}}=0.08\,x(1+0.0015x)^{-1/2}\qquad(x\ \text{in m}).
+\]
+The vertical width differs between them by a factor of three at 100\,m (25\,m against 7\,m) and of fourteen at 3\,km
+(1\,440\,m against 102\,m).
+
+\begin{worked}{one chimney, day and night}
+A small source---say a furnace flue---emits 1\,g\,s$^{-1}$ at an effective height of 20\,m.
+
+\step{1. Day.} Kandy's median midday wind is \claim{trn.plume.day.u}\,m\,s$^{-1}$ under strong sun: class A--B. The ground-level
+maximum is \claim{trn.plume.day.cmax}\,µg\,m$^{-3}$, only \claim{trn.plume.day.xmax}\,m from the stack, and the concentration at
+1\,km is \claim{trn.plume.day.c1km}\,µg\,m$^{-3}$.
+
+\step{2. Night.} Median wind \claim{trn.plume.night.u}\,m\,s$^{-1}$ under a clear sky: class E--F. The maximum is
+\claim{trn.plume.night.cmax}\,µg\,m$^{-3}$, \claim{trn.plume.night.xmax}\,m away, and at 1\,km \claim{trn.plume.night.c1km}\,µg\,m$^{-3}$.
+
+\step{3. Reading.} By day the plume is mixed to the ground almost at once and then diluted fast; by night it reaches the ground
+later but hardly dilutes after that, and a kilometre away the night concentration is \claim{trn.plume.ratio1km} times the day
+value. Stability, not the source, sets who breathes it.
+\end{worked}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figtrn1}
+\caption{A Gaussian plume from a 1\,g\,s$^{-1}$ source at 20\,m. Left: ground-level concentration in plan view on a clear night
+(class E--F, Kandy's median night wind). Right: the ground-level centreline for four stability classes; dots mark the maxima. Urban
+dispersion widths from the ENS\,4222 notes.}\label{fig:trn:plume}
+\end{figure}
+
+\subsubsection{What a plume looks like}
+
+The temperature profile can be read from the shape of a smoke plume (Figure~\ref{fig:trn:plumetypes}): a looping plume in
+unstable air, a cone in neutral air, a thin fan spreading sideways in an inversion, a plume that lofts away above a stable
+surface layer, and the two dangerous cases---\textbf{fumigation}, when morning heating erodes a night inversion from below
+and mixes an elevated plume down to the ground, and \textbf{trapping} beneath an inversion lid above the stack.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.96\linewidth]{figtrn2}
+\caption{Plume types and the temperature profiles that make them (red: the actual profile; grey dashed: the dry adiabat; violet
+dotted: an inversion lid). After the ENS\,4222 notes, Part 6.}\label{fig:trn:plumetypes}
+\end{figure}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.8\linewidth]{figtrnA}
+\caption{Trapping seen from above: a layer of polluted air with a sharp, flat top, held down by a temperature inversion and
+viewed edge-on from a hill that rises through the lid. Photograph: Dave Dunford, Cheshire Plain (England), Wikimedia Commons /
+geograph.org.uk, CC BY-SA 2.0 (labels added).}\label{fig:trn:lid}
+\end{figure}
+
+% ==================================================================================================
+\subsection{Roads and the mixed layer: two limits of the plume}\label{sec:trn:limits}
+
+\subsubsection{A road is a line of sources}
+
+Traffic emits along a road, not from a point. Let a long straight road at ground level emit $q$ grams per metre per second, with
+the wind blowing across it. Add up point sources along the road: integrating the crosswind Gaussian
+$\exp(-y^2/2\sigma_y^2)$ over $y$ gives $\sqrt{2\pi}\,\sigma_y$, which cancels $\sigma_y$ from the point-source formula, and with
+$H=0$ the two reflection terms are equal:
+\[
+C(x)=\frac{2q}{\sqrt{2\pi}\,u\,\sigma_z(x)}=\sqrt{\frac{2}{\pi}}\,\frac{q}{u\,\sigma_z(x)} .
+\]
+A line source falls off as $1/\sigma_z$, roughly as one over the distance, instead of one over distance squared: a road's
+influence is narrow but not negligible.
+
+\begin{worked}{an average Kandy road}
+\step{1. The emission.} EDGAR v8.1 puts road-transport PM\textsubscript{2.5} in the 15\,km domain at \claim{trn.line.tro_gs}\,g\,s$^{-1}$
+(2019). OpenStreetMap holds \claim{trn.line.road_km}\,km of road inside the same box, so the average road emits
+$q=$\,\claim{trn.line.q}\,µg\,m$^{-1}$\,s$^{-1}$.
+
+\step{2. Increment.} Using $\sigma_z$ for class A--B by day and E--F at night, the increment 50\,m downwind is
+\claim{trn.line.day.50}\,µg\,m$^{-3}$ by day and \claim{trn.line.night.50}\,µg\,m$^{-3}$ at night; at 20\,m it is
+\claim{trn.line.day.20} and \claim{trn.line.night.20} (Figure~\ref{fig:trn:road}).
+
+\step{3. Reading.} The shape is right---a sharp roadside peak, five times higher at night---but the size is suspiciously small,
+because the input is. In EDGAR, road transport is only \claim{trn.line.tro_pct}\,\% of the domain's primary PM\textsubscript{2.5};
+residential combustion is \claim{trn.line.rco_pct}\,\%.
+\end{worked}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.78\linewidth]{figtrn5}
+\caption{The increment downwind of an average Kandy road, treating it as an infinite line source across the wind, by day (class
+A--B) and at night (class E--F). Emission: EDGAR road transport divided by the OpenStreetMap road length.}\label{fig:trn:road}
+\end{figure}
+
+\begin{pitfall}{an inventory is an input, not a measurement}
+A dispersion calculation is only as large as the emission fed into it. The project's budget closure found the local excess over
+Kandy to be about seven times what EDGAR's \emph{total} primary emission could sustain (Part~\ref{part:physics}, F.146), and the
+Katugastota PMF puts traffic at \claim{chm.pmf.traffic}\,\% of the measured fine mass, far more than EDGAR's road share implies
+(Part~\ref{part:chem}). The roadside increments above are therefore lower bounds. Before a modelled concentration is compared
+with anything, check the inventory against an independent constraint.
+\end{pitfall}
+
+\subsubsection{When the plume fills the mixed layer}
+
+A plume cannot spread above the mixed layer: the inversion at its top reflects it, just as the ground does. Far downwind, after
+many reflections between the ground and the lid at height $h$, the vertical profile becomes uniform. The vertical Gaussian
+integrates to one over the layer, so the vertical factor becomes $1/h$, and
+\[
+C(x,y)=\frac{Q}{\sqrt{2\pi}\,u\,\sigma_y\,h}\exp\!\left(-\frac{y^2}{2\sigma_y^2}\right).
+\]
+Summing over many sources spread across a city of width $W$ removes the last Gaussian and leaves $C=E/(u\,h\,W)$: the
+\textbf{urban box model} of Part~\ref{part:systems}. The box model is the far-field, many-source limit of the plume. The
+ventilation index $u\,h$ of Part~\ref{part:met} measures exactly this denominator---and the station's failure to follow it at
+night (F.144) is a failure of the layer it is computed for, not of the algebra.
+
+% ==================================================================================================
+\subsection{Air and terrain}\label{sec:trn:terrain}
+
+\subsubsection{Can the air climb the ridge? The Froude number}
+
+Stable air resists being lifted: a parcel raised through a height $h$ in air with buoyancy frequency $N$ (Part~\ref{part:met})
+must do work against a restoring force that grows with $N^2h$. Moving air can pay for that climb only from its kinetic energy.
+Comparing the two gives the \textbf{Froude number}
+\[
+\mathrm{Fr}=\frac{U}{N\,h},
+\]
+the ratio of the wind speed to the speed needed to climb a ridge of height $h$ against the stratification. With
+$\mathrm{Fr}\gg1$ the air flows over the ridge almost as if it were not there. With $\mathrm{Fr}<1$ the low-level air cannot
+climb: it is blocked, flows round or along the valley, or stagnates and pools in front of the ridge \parencite{Whiteman2000}.
+
+\begin{worked}{Kandy by night and by day}
+\step{1. Night.} ERA5's median night wind is \claim{trn.plume.night.u}\,m\,s$^{-1}$, the buoyancy frequency
+\claim{atm.lapse.N_night}\,s$^{-1}$ (Part~\ref{part:met}), and the ridge-height scale of the confinement factor is 300\,m:
+$\mathrm{Fr}=1.26/(0.019\times300)=$\,\claim{trn.fr.night}.
+
+\step{2. Midday.} Wind \claim{trn.plume.day.u}\,m\,s$^{-1}$, $N=$\,\claim{trn.fr.n_mid}\,s$^{-1}$: $\mathrm{Fr}=$\,\claim{trn.fr.mid}.
+
+\step{3. Reading.} At night the air near the ground is held in the valley; the regional wind passes over its top
+(Figure~\ref{fig:trn:froude}). The valley floor is then ventilated not by that wind but by drainage flows coming down the slopes
+and along the river valley (Figure~\ref{fig:windninja}). By day the air is just able to cross the ridges, and the basin exchanges
+air with the region. The two numbers explain, in one line each, why the reanalysis describes Kandy's day better than its night.
+\end{worked}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figtrn3}
+\caption{Flow across a ridge. By day ($\mathrm{Fr}\approx1$) air rises over it; at night ($\mathrm{Fr}\ll1$) the lowest air is
+blocked, cold air drains into the valleys and pools there, and the wind above passes over the top. Schematic, with Kandy's
+Froude numbers.}\label{fig:trn:froude}
+\end{figure}
+
+\subsubsection{Winds that respect the terrain: mass-consistent models}
+
+A reanalysis wind on a 31\,km grid knows nothing of a 1\,km valley. A \textbf{mass-consistent} model adjusts it to the terrain
+with as little change as possible. Take the first-guess wind $\mathbf u_0$ interpolated from the reanalysis, and find the field
+$\mathbf u$ that minimises the squared adjustment
+\[
+\int\!\bigl[\alpha_h^2(u-u_0)^2+\alpha_h^2(v-v_0)^2+\alpha_v^2(w-w_0)^2\bigr]\,dV
+\quad\text{subject to}\quad\nabla\cdot\mathbf u=0
+\]
+and to no flow through the ground. Adding the constraint with a Lagrange multiplier $\lambda(x,y,z)$ and setting the variation to
+zero gives $\mathbf u=\mathbf u_0+\tfrac12\bigl(\nabla_h\lambda/\alpha_h^2,\ \partial_z\lambda/\alpha_v^2\bigr)$, and substituting into
+the continuity equation leaves one elliptic equation for $\lambda$, solved once over the terrain grid \parencite{Sherman1978}. The
+weights $\alpha$ say how much vertical motion is allowed relative to horizontal: stable air gets a small vertical weight, so it is
+steered round obstacles rather than over them---the Froude-number behaviour in another guise. WindNinja, which the project used
+for its terrain winds, is a model of this kind with added slope flows \parencite{Forthofer2014}; its Kandy library is described in
+Part~\ref{part:met}.
+
+% ==================================================================================================
+\subsection{Following the air: trajectories}\label{sec:trn:traj}
+
+\subsubsection{Two points of view}
+
+So far the description has been \textbf{Eulerian}: concentrations at fixed points as air streams past. The \textbf{Lagrangian}
+view follows a parcel of air as it moves. Its path, the \textbf{trajectory}, obeys
+\[
+\frac{d\mathbf x}{dt}=\mathbf u\bigl(\mathbf x(t),t\bigr),
+\]
+and integrating it \emph{backwards} in time from an arrival point shows where the air came from. A back-trajectory does not
+carry any chemistry; it is a statement about the wind field alone.
+
+\step{The numerical method.} The wind is known only at grid points every few hours, so it is interpolated in space (bilinearly)
+and in time (linearly). A simple forward step $\mathbf x_{n+1}=\mathbf x_n+\mathbf u(\mathbf x_n)\,\Delta t$ drifts off the true
+path in curved flow; the standard remedy, used by HYSPLIT \parencite{Stein2015}, is a \emph{midpoint} step: take half a step with
+the wind at the start, evaluate the wind there, and use that wind for the full step. Its error falls with the square of the step
+instead of the step itself.
+
+\subsubsection{How the project traced Kandy's air}
+
+The project computed its own back-trajectories with exactly that method: 72-hour kinematic
+trajectories on the 850\,hPa surface (about 1.5\,km, the level at which long-range transport reaches the basin), from ERA5 winds
+on a 0.5° grid every six hours, with one-hour midpoint steps, arriving at Kandy four times a day from 2018 to 2025:
+\claim{trn.traj.n} arrivals (script \texttt{w2\_trajectories.py}). Each is classified by where the air was three days before
+arrival (Figure~\ref{fig:trn:traj}).
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figtrn4}
+\caption{Where Kandy's air was three days earlier: 72-hour endpoints of 850\,hPa back-trajectories, 2018--2025 (a random 4,000 of
+\claim{trn.traj.n}, coloured by origin sector), with the four arrivals of one north-east-monsoon day (red) and one south-west-monsoon
+day (teal) drawn in full.}\label{fig:trn:traj}
+\end{figure}
+
+\begin{worked}{what the trajectories say about the seasons}
+\step{1. North-east monsoon (December--February).} \claim{trn.traj.DJF.BoB_marine}\,\% of arrivals come across the Bay of Bengal
+and \claim{trn.traj.DJF.IGP_E_India}\,\% directly from the Indo-Gangetic Plain; the air has travelled a median
+\claim{trn.traj.dist_djf}\,km in three days.
+
+\step{2. South-west monsoon (June--August).} \claim{trn.traj.JJA.SW_marine}\,\% come from the Arabian Sea and the equatorial
+ocean, faster and farther: a median \claim{trn.traj.dist_jja}\,km.
+
+\step{3. Speed.} Over all seasons the median endpoint lies \claim{trn.traj.dist}\,km away, an average transport speed of
+\claim{trn.traj.speed}\,m\,s$^{-1}$---three days is enough to bring air from eastern India.
+
+\step{4. Use.} These classes are independent of any chemistry, which is what made the chemical-origin test admissible: air the
+trajectories call continental is measurably more secondary than air they call marine (Part~\ref{part:chem}, ledger F.93).
+\end{worked}
+
+\begin{pitfall}{a trajectory is a line, the air is a cloud}
+A single trajectory looks precise and is not. Errors in the interpolated winds, in the assumed vertical motion (here, none: the
+parcel stays on 850\,hPa) and in the resolution of the wind field accumulate along the path; typical position errors are 15--30\,\%
+of the distance travelled \parencite{Stohl1998,ARLTrajError}, so a 72-hour endpoint 1,500\,km away is uncertain by a few hundred
+kilometres. The air arriving at Kandy was spread over a region, not a line. Classify by broad sector, as the project does, and use
+many trajectories, never one.
+\end{pitfall}
+
+\begin{aside}{HYSPLIT and the ARL archive}
+NOAA's HYSPLIT model computes full three-dimensional trajectories and dispersion from archived meteorology. The NCEP/NCAR
+reanalysis in HYSPLIT's format for 2019--2023 was scheduled for download on the free-data day of 27 October 2026 (physics plan
+item 5), so that the kinematic 850\,hPa trajectories can be checked against three-dimensional ones.
+\end{aside}
+
+% ==================================================================================================
+\subsection{Transport in the Kandy model}\label{sec:trn:model}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.27\linewidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\tabhead Transport process & In the model & Evidence \\
+\midrule
+Long-range transport into the basin & the regional background $B$, shaped by GEOS-CF, a chemistry-transport model that solves the
+advection--diffusion equation on a global grid & air-mass ageing by trajectory sector (F.93); odd oxygen follows $B$ (F.145) \\
+Ventilation of the basin & the confinement factor $M$ switches with ERA5 mixing height & the station's excess barely responds to
+ERA5 ventilation (F.144) \\
+Dispersion from local sources & not modelled: the local pattern $P=S_{\text{emit}}\times M$ is static & no record can score a
+pattern inside the basin (F.140) \\
+Terrain flows & WindNinja transport factor, a scenario only & removed from the field: untestable and worse in the analogue cities
+(F.128) \\
+Night drainage and pooling & not modelled & Froude number \claim{trn.fr.night}; station night cleaner than midday \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The model is therefore deliberately transport-light: long-range transport is taken from a model that solves it, and transport
+inside the basin is represented only by a fixed pattern and a switch. That choice is defensible because no measurement inside
+the basin can test anything finer; the cost is that the night-time behaviour of the valley floor, which transport controls, is the
+part the model gets least right.
+
+\begin{viva}{why not run a dispersion model over Kandy instead of a statistical pattern?}
+A dispersion model needs three things the project does not have: a credible emission inventory (EDGAR is about seven times short
+of the budget and puts traffic at \claim{trn.line.tro_pct}\,\% of emissions), a wind field resolving the night-time drainage that
+controls the valley floor (Fr\,=\,\claim{trn.fr.night}), and measurements at more than one point to check the result. The
+terrain-transport scenario that was built was removed for exactly that reason. The right answer names the measurements---a few
+sensors across the basin, and wind on the valley floor---that would make a dispersion model worth running.
+\end{viva}
+
+% ==================================================================================================
+\subsection{Check yourself}
 \begin{enumerate}
-\item \textbf{Advection and turbulent diffusion.} The flux $\mathbf uC-K\nabla C$; eddy diffusivity from mixing-length
-  theory; why turbulence, not molecular diffusion, spreads pollution.
-\item \textbf{The Gaussian plume.} Derivation from the diffusion equation; dispersion coefficients and stability classes
-  (Pasquill, Briggs); ground reflection; effective stack height; where the plume touches the ground (ENS\,4222 Part 7).
-\item \textbf{Mixing and ventilation.} The ventilation coefficient $u\,H$; dilution in a box; fumigation and trapping
-  under inversions.
-\item \textbf{Flow over terrain.} Valley and slope winds, drainage flows at night, channelling; why the valley floor
-  breaks the box model at Kandy (ledger F.144).
-\item \textbf{Diagnostic wind models.} Mass-consistent winds (WindNinja) and the terrain-transport scenario.
-\item \textbf{Trajectories.} Back-trajectories, the HYSPLIT model and the ARL reanalysis; how the chemical-origin test
-  sorted air masses (ledger F.93).
-\item \textbf{Transport in the Kandy model}, and check yourself.
+\item Write the vertical flux as a mean and a turbulent part, and say what the turbulent part measures physically.
+\item Derive the mixing-length expression for the eddy diffusivity.
+\item Show by substitution that a Gaussian with $\sigma^2=2Kt$ solves the one-dimensional diffusion equation.
+\item Compare the time to spread over 100\,m by molecular and by turbulent diffusion.
+\item Derive the Gaussian plume from a stream of puffs, and explain the image source.
+\item Show that the ground-level maximum occurs where $\sigma_z=H/\sqrt2$, and state how it scales with $H$ and $u$.
+\item Why is the night concentration a kilometre downwind of a chimney so much higher than the day concentration?
+\item Derive the ground-level concentration downwind of an infinite line source.
+\item Why are the roadside increments computed from EDGAR lower bounds?
+\item Show how the Gaussian plume becomes the urban box model far downwind.
+\item Define the Froude number, and compute it for Kandy by night and by day.
+\item Explain what a mass-consistent wind model minimises and what constraint it imposes.
+\item Why does a midpoint step follow a curved trajectory better than a simple forward step?
+\item How large are typical trajectory errors, and how does the project protect its conclusions from them?
 \end{enumerate}
-\end{plannedbox}

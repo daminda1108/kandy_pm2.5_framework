@@ -1870,6 +1870,183 @@ def figatmB():
     save(fig, "figatmB")
 
 
+# ── Part: Transport and dispersion (2026-10-26) ──────────────────────────────────────────────────
+def _trn():
+    if "trn" not in _cache:
+        _cache["trn"] = json.load(open(DEC / "transport_part_2026_10_26.json", encoding="utf-8"))
+    return _cache["trn"]
+
+
+_URB = {  # McElroy-Pooler urban, the ENS4222 notes Part 7 (same as transport_part_numbers_2026_10_26.py)
+    "A-B": (lambda x: 0.32 * x * (1 + 0.0004 * x) ** -0.5, lambda x: 0.24 * x * (1 + 0.001 * x) ** 0.5),
+    "C": (lambda x: 0.22 * x * (1 + 0.0004 * x) ** -0.5, lambda x: 0.20 * x),
+    "D": (lambda x: 0.16 * x * (1 + 0.0004 * x) ** -0.5, lambda x: 0.14 * x * (1 + 0.0003 * x) ** -0.5),
+    "E-F": (lambda x: 0.11 * x * (1 + 0.0004 * x) ** -0.5, lambda x: 0.08 * x * (1 + 0.0015 * x) ** -0.5),
+}
+
+
+def figtrn1():
+    """Gaussian plume of a 1 g/s source at 20 m: night plan view, and ground-level centreline by stability class."""
+    t = _trn(); ud, un = t["plume"]["A-B"]["u"], t["plume"]["E-F"]["u"]
+    fig, ax = plt.subplots(1, 2, figsize=(W2, 2.9), gridspec_kw=dict(width_ratios=[1.15, 1]))
+    x = np.linspace(20, 2000, 400); y = np.linspace(-250, 250, 300); X, Y = np.meshgrid(x, y)
+    sy, sz = _URB["E-F"][0](X), _URB["E-F"][1](X)
+    C = 1 / (np.pi * un * sy * sz) * np.exp(-Y ** 2 / (2 * sy ** 2)) * np.exp(-20 ** 2 / (2 * sz ** 2)) * 1e6
+    from matplotlib.colors import LogNorm
+    cf = ax[0].contourf(X, Y, np.clip(C, 0.5, None), levels=np.logspace(np.log10(0.5), np.log10(400), 14), norm=LogNorm(),
+                        cmap="YlOrRd")
+    ax[0].plot(0, 0, marker="^", color=SLATE, ms=8); ax[0].set_xlim(0, 2000)
+    cb = fig.colorbar(cf, ax=ax[0], pad=0.02, ticks=[1, 10, 100]); cb.set_label(f"ground level ({UG})", fontsize=8)
+    ax[0].set_xlabel("downwind (m)"); ax[0].set_ylabel("crosswind (m)")
+    ax[0].set_title("Night (class E–F): ground-level plume")
+    xs = np.linspace(10, 3000, 600)
+    for cls, col, u, lab in (("A-B", AMBER, ud, "A–B sunny day"), ("C", GREEN, ud, "C"), ("D", SLATE, ud, "D overcast"),
+                             ("E-F", VIOLET, un, "E–F clear night")):
+        c = 1 / (np.pi * u * _URB[cls][0](xs) * _URB[cls][1](xs)) * np.exp(-20 ** 2 / (2 * _URB[cls][1](xs) ** 2)) * 1e6
+        ax[1].plot(xs, c, color=col, lw=2, label=lab)
+        i = np.argmax(c); ax[1].plot(xs[i], c[i], "o", color=col, ms=5)
+    ax[1].set_yscale("log"); ax[1].set_ylim(0.5, 600); ax[1].set_xlabel("downwind (m)")
+    ax[1].set_ylabel(f"centreline, ground ({UG})"); ax[1].legend(fontsize=7.4, loc="upper right")
+    ax[1].set_title("Same source, four stability classes")
+    fig.tight_layout(); save(fig, "figtrn1")
+
+
+def figtrn2():
+    """Plume shapes and the temperature profiles that make them (after the ENS4222 notes, Part 6)."""
+    fig, axs = plt.subplots(2, 3, figsize=(W2, 3.9))
+    names = ["Looping", "Coning", "Fanning", "Lofting", "Fumigation", "Trapping"]
+    notes = ["unstable", "neutral", "stable (inversion)", "stable below, neutral above", "inversion aloft, unstable below",
+             "lid above the stack"]
+    x = np.linspace(0.30, 1.0, 120); hs = 0.42
+    for k, ax in enumerate(axs.flat):
+        ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.set_xticks([]); ax.set_yticks([])
+        for sp in ax.spines.values():
+            sp.set_visible(True); sp.set_color("#C9D1D9")
+        ax.set_title(names[k], fontsize=9.5, color=TEAL)
+        ax.text(0.5, -0.09, notes[k], transform=ax.transAxes, ha="center", fontsize=7.4, color=SLATE)
+        # temperature profile (left strip)
+        z = np.linspace(0.05, 0.95, 10)
+        ax.plot(0.20 - 0.10 * (z - 0.05), z, color=GREY, lw=1, ls="--")          # dry adiabat
+        prof = {0: 0.21 - 0.16 * (z - 0.05), 1: 0.20 - 0.10 * (z - 0.05), 2: 0.10 + 0.08 * (z - 0.05),
+                3: np.where(z < hs, 0.10 + 0.08 * (z - 0.05), 0.13 - 0.10 * (z - hs)),
+                4: np.where(z < 0.62, 0.20 - 0.10 * (z - 0.05), 0.143 + 0.08 * (z - 0.62)),
+                5: np.where(z < 0.58, 0.20 - 0.10 * (z - 0.05), 0.147 + 0.08 * (z - 0.58))}[k]
+        ax.plot(prof, z, color=RED, lw=1.6)
+        ax.text(0.03, 0.02, "T", fontsize=7, color=RED)
+        ax.add_patch(mpl.patches.Rectangle((0.30, 0.0), 0.035, hs, color=SLATE))
+        d = (x - 0.33)
+        if k == 0:
+            cz = hs + 0.18 * np.sin(d * 14) * d / 0.7; w = 0.05 + 0.1 * d
+        elif k == 1:
+            cz = hs + 0 * d; w = 0.03 + 0.42 * d
+        elif k == 2:
+            cz = hs + 0 * d; w = 0.025 + 0.02 * d
+        if k in (0, 1, 2):
+            lo, hi = cz - w, cz + w
+        elif k == 3:
+            lo, hi = hs + 0 * d, hs + 0.03 + 0.55 * d
+        elif k == 4:
+            lo, hi = np.maximum(hs - 0.03 - 0.9 * d, 0), np.minimum(hs + 0.03 + 0.4 * d, 0.62)
+            ax.axhline(0.62, xmin=0.25, color=VIOLET, lw=1, ls=":")
+        else:
+            lo, hi = np.maximum(hs - 0.03 - 0.45 * d, 0), np.minimum(hs + 0.03 + 0.45 * d, 0.58)
+            ax.axhline(0.58, xmin=0.25, color=VIOLET, lw=1, ls=":")
+        ax.fill_between(x, np.clip(lo, 0, 1), np.clip(hi, 0, 1), color="#8C8C8C", alpha=0.55, lw=0)
+        ax.plot([0.25, 1], [0, 0], color=GREEN, lw=2)
+    fig.tight_layout(h_pad=1.6); save(fig, "figtrn2")
+
+
+def figtrn3():
+    """Flow over a ridge by day and by night: the Froude number decides whether air crosses or pools."""
+    t = _trn()["froude"]
+    fig, ax = plt.subplots(1, 2, figsize=(W2, 2.6))
+    xs = np.linspace(-3, 3, 400); ridge = 0.3 * np.exp(-xs ** 2 / 0.35)
+    for a, night in zip(ax, (False, True)):
+        a.fill_between(xs, 0, ridge, color="#9DBF8E", zorder=3); a.plot(xs, ridge, color=GREEN, lw=1.2, zorder=4)
+        a.set_xlim(-3, 3); a.set_ylim(0, 1.0); a.set_xticks([]); a.set_yticks([])
+        for sp in a.spines.values():
+            sp.set_visible(False)
+        if not night:
+            for z0 in (0.08, 0.2, 0.35, 0.5, 0.65, 0.8):
+                zz = z0 + 0.3 * np.exp(-xs ** 2 / 0.35) * (1 - z0) ** 1.5
+                a.plot(xs, zz, color=AMBER, lw=1.3)
+            a.set_title(f"Midday: Fr = {t['fr_mid']:.2f}, air crosses the ridge", fontsize=9.5)
+        else:
+            a.fill_between(xs, 0, 0.22, where=xs < -0.45, color="#C9D7EA", zorder=2)
+            a.fill_between(xs, 0, 0.22, where=xs > 0.45, color="#C9D7EA", zorder=2)
+            a.text(-2.1, 0.08, "cold pool", fontsize=8, color=SKY)
+            a.text(1.45, 0.08, "cold pool", fontsize=8, color=SKY)
+            for z0 in (0.42, 0.55, 0.7, 0.85):
+                zz = z0 + 0.06 * np.exp(-xs ** 2 / 0.35)
+                a.plot(xs, zz, color=VIOLET, lw=1.3)
+            a.plot(xs[xs < -0.6], 0.15 + 0 * xs[xs < -0.6], color=VIOLET, lw=1.0, ls=":")
+            a.set_title(f"Night: Fr = {t['fr_night']:.2f}, low air is blocked", fontsize=9.5)
+    fig.text(0.5, 0.01, f"Fr = U/(N h) with h = {t['h']:.0f} m; N and U from ERA5 at Kandy", ha="center", fontsize=8, color=SLATE)
+    fig.tight_layout(rect=(0, 0.05, 1, 1)); save(fig, "figtrn3")
+
+
+def figtrn4():
+    """Back-trajectories arriving at Kandy at 850 hPa, 2018-2025: 72-h endpoints by sector and two example days."""
+    import cartopy.crs as ccrs
+    import cartopy.feature as cfeature
+    t = _trn()["traj"]
+    tr = pd.read_parquet(DEC / "w2" / "d1_trajectories_850.parquet").sample(4000, random_state=1)
+    col = {"BoB_marine": SKY, "SW_marine": TEAL, "IGP_E_India": RED, "Penin_India": AMBER, "local_recirc": VIOLET, "other": GREY}
+    lab = {"BoB_marine": "Bay of Bengal", "SW_marine": "SW monsoon (sea)", "IGP_E_India": "Indo-Gangetic / E India",
+           "Penin_India": "peninsular India", "local_recirc": "local", "other": "other"}
+    fig = plt.figure(figsize=(W1, 4.2)); ax = fig.add_axes([0.02, 0.1, 0.96, 0.85], projection=ccrs.PlateCarree())
+    ax.set_extent([62, 98, -2, 27], crs=ccrs.PlateCarree())
+    ax.add_feature(cfeature.LAND.with_scale("50m"), facecolor="#F1EEE6"); ax.add_feature(cfeature.OCEAN.with_scale("50m"), facecolor="#EAF2F8")
+    ax.coastlines("50m", lw=0.6, color=SLATE)
+    for s, g in tr.groupby("sector"):
+        ax.scatter(g.end_lon, g.end_lat, s=3, color=col[s], alpha=0.35, transform=ccrs.PlateCarree(), label=lab[s])
+    for tag, c, ls in (("NE", RED, "-"), ("SW", TEAL, "-")):
+        for p in t["examples"][tag]["paths"]:
+            p = np.array(p); ax.plot(p[:, 1], p[:, 0], color=c, lw=1.8, ls=ls, transform=ccrs.PlateCarree())
+    ax.plot(80.63, 7.29, marker="*", ms=14, mfc="gold", mec="k", transform=ccrs.PlateCarree(), zorder=5)
+    ax.text(81.3, 6.6, "Kandy", fontsize=9, fontweight="bold", transform=ccrs.PlateCarree())
+    ax.text(88.5, 12.2, f"{t['examples']['NE']['date']}\n(north-east monsoon)", color=RED, fontsize=8.5, fontweight="bold",
+            transform=ccrs.PlateCarree(), bbox=dict(boxstyle="round,pad=0.25", fc="white", ec=RED, alpha=0.9))
+    ax.text(63, 1.5, f"{t['examples']['SW']['date']} (south-west monsoon)", color=TEAL, fontsize=8.5, fontweight="bold",
+            transform=ccrs.PlateCarree(), bbox=dict(boxstyle="round,pad=0.25", fc="white", ec=TEAL, alpha=0.9))
+    leg = ax.legend(loc="upper left", fontsize=7.2, markerscale=4, framealpha=0.9, title="72-h origin", title_fontsize=7.5)
+    gl = ax.gridlines(draw_labels=True, lw=0.3, color="#BBBBBB"); gl.top_labels = gl.right_labels = False
+    gl.xlabel_style = gl.ylabel_style = dict(size=7.5)
+    save(fig, "figtrn4")
+
+
+def figtrn5():
+    """Traffic as a line source: increment downwind of an average Kandy road, by day and by night."""
+    t = _trn()["line"]; q = t["q_ug_m_s"] * 1e-6
+    d = np.linspace(10, 300, 200)
+    fig, ax = plt.subplots(figsize=(W1 * 0.75, 2.7))
+    for cls, col, u, lab in (("A-B", AMBER, _trn()["plume"]["A-B"]["u"], "sunny day (A–B)"),
+                             ("E-F", VIOLET, _trn()["plume"]["E-F"]["u"], "clear night (E–F)")):
+        ax.plot(d, np.sqrt(2 / np.pi) * q / (u * _URB[cls][1](d)) * 1e6, color=col, lw=2.2, label=lab)
+    ax.set_xlabel("distance downwind of the road (m)"); ax.set_ylabel(f"increment ({UG})")
+    ax.legend(fontsize=8)
+    ax.set_title(f"An average road: {t['q_ug_m_s']:.1f} µg m$^{{-1}}$ s$^{{-1}}$ (EDGAR ÷ OSM)")
+    fig.tight_layout(); save(fig, "figtrn5")
+
+
+def figtrnA():
+    """A polluted layer capped by an inversion, seen from above it (Wikimedia Commons)."""
+    from PIL import Image
+    im = np.asarray(Image.open(WEB / "inversion_cheshire.jpg").convert("RGB")); h, w = im.shape[:2]
+    fig = plt.figure(figsize=(W1 * 0.8, W1 * 0.8 * h / w)); ax = fig.add_axes([0, 0, 1, 1]); ax.imshow(im); ax.axis("off")
+    lab = dict(fontsize=8.4, color="white", fontweight="bold")
+    ax.annotate("", xy=(0.62 * w, 0.497 * h), xytext=(0.62 * w, 0.30 * h), arrowprops=dict(arrowstyle="-|>", color="white", lw=1.8))
+    ax.text(0.43 * w, 0.24 * h, "flat top of the hazy layer = the inversion", **lab,
+            bbox=dict(boxstyle="round,pad=0.3", fc=VIOLET, ec="none", alpha=0.9))
+    ax.annotate("", xy=(0.25 * w, 0.525 * h), xytext=(0.18 * w, 0.38 * h), arrowprops=dict(arrowstyle="-|>", color="white", lw=1.8))
+    ax.text(0.03 * w, 0.36 * h, "polluted air below it, seen edge-on", **lab, va="bottom",
+            bbox=dict(boxstyle="round,pad=0.3", fc=AMBER, ec="none", alpha=0.9))
+    ax.text(0.03 * w, 0.06 * h, "clean air above", **lab, bbox=dict(boxstyle="round,pad=0.3", fc=SKY, ec="none", alpha=0.9))
+    ax.text(0.03 * w, 0.93 * h, "viewer on a hill above the lid", **lab, va="bottom",
+            bbox=dict(boxstyle="round,pad=0.3", fc=SLATE, ec="none", alpha=0.9))
+    save(fig, "figtrnA")
+
+
 FIGS = {k: v for k, v in globals().items() if k.startswith("fig") and callable(v)}
 
 

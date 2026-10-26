@@ -2723,6 +2723,49 @@ def guide_atm_2026_10_26(c: Claims) -> None:
     c.add("atm.bl.rho", round(bl["rho"], 2), stat="air density at the station (kg m-3)", **kw)
 
 
+def guide_transport_2026_10_26(c: Claims) -> None:
+    """Study guide, Part 'Transport and dispersion': diffusion times, Gaussian plume, traffic line source, Froude numbers,
+    back-trajectory statistics (scripts/transport_part_numbers_2026_10_26.py)."""
+    f = DEC / "transport_part_2026_10_26.json"
+    if not f.exists():
+        return
+    s = json.load(open(f, encoding="utf-8"))
+    di, pl, li, fr, tr = (s[k] for k in ("diffusion", "plume", "line", "froude", "traj"))
+    kw = dict(n=None, source=f.name, ledger="guide")
+    c.add("trn.diff.t_mol_yr", round(di["t_mol_s"] / 3.156e7, 1), stat="molecular spreading over 100 m (years)", **kw)
+    c.add("trn.diff.t_turb_min", round(di["t_turb_s"] / 60, 1), stat="turbulent spreading over 100 m, K 10 (min)", **kw)
+    for cls, tag in (("A-B", "day"), ("E-F", "night")):
+        p = pl[cls]
+        c.add(f"trn.plume.{tag}.u", round(p["u"], 1), stat=f"ERA5 median wind, {tag} (m/s)", **kw)
+        c.add(f"trn.plume.{tag}.cmax", int(_bi.round(p["cmax"])), stat=f"plume max ground conc, {tag} (ug m-3 per g/s)", **kw)
+        c.add(f"trn.plume.{tag}.xmax", int(_bi.round(p["xmax"])), stat=f"distance of the maximum, {tag} (m)", **kw)
+        c.add(f"trn.plume.{tag}.c1km", round(p["c_1km"], 1), stat=f"ground conc at 1 km, {tag} (ug m-3 per g/s)", **kw)
+        for d in ("20", "50", "100", "200"):
+            c.add(f"trn.line.{tag}.{d}", round(li["conc"][cls][d], 2), stat=f"line-source increment {d} m downwind, {tag}", **kw)
+    c.add("trn.plume.ratio1km", int(_bi.round(pl["E-F"]["c_1km"] / pl["A-B"]["c_1km"])), stat="night/day at 1 km", **kw)
+    c.add("trn.line.tro_gs", round(li["edgar_tro_gs"], 2), stat="EDGAR road-transport PM2.5 in the domain, 2019 (g/s)", **kw)
+    c.add("trn.line.rco_gs", round(li["edgar_rco_gs"], 1), stat="EDGAR residential-combustion PM2.5, 2019 (g/s)", **kw)
+    c.add("trn.line.tot_gs", round(li["edgar_tot_gs"], 1), stat="EDGAR total primary PM2.5, 2019 (g/s)", **kw)
+    c.add("trn.line.tro_pct", round(100 * li["tro_share"], 1), stat="road transport share of EDGAR total (%)", **kw)
+    c.add("trn.line.rco_pct", int(_bi.round(100 * li["rco_share"])), stat="residential share of EDGAR total (%)", **kw)
+    c.add("trn.line.road_km", int(_bi.round(li["road_km"])), stat="OSM road length in the domain (km)", **kw)
+    c.add("trn.line.q", round(li["q_ug_m_s"], 1), stat="average road emission (ug m-1 s-1)", **kw)
+    c.add("trn.fr.night", round(fr["fr_night"], 2), stat="Froude number U/(Nh), night", **kw)
+    c.add("trn.fr.mid", round(fr["fr_mid"], 2), stat="Froude number U/(Nh), midday", **kw)
+    c.add("trn.fr.n_mid", round(fr["n_mid"], 4), stat="Brunt-Vaisala frequency, midday (s-1)", **kw)
+    c.add("trn.traj.n", tr["n"], stat="back-trajectory arrivals, 2018-2025", **kw)
+    c.add("trn.traj.dist", int(_bi.round(tr["dist_median_km"], -1)), stat="median 72-h endpoint distance (km)", **kw)
+    c.add("trn.traj.speed", round(tr["speed_median_ms"], 1), stat="implied median transport speed (m/s)", **kw)
+    c.add("trn.traj.dist_djf", int(_bi.round(tr["dist_djf_km"], -1)), stat="median 72-h distance, DJF (km)", **kw)
+    c.add("trn.traj.dist_jja", int(_bi.round(tr["dist_jja_km"], -1)), stat="median 72-h distance, JJA (km)", **kw)
+    for sea in ("DJF", "JJA", "all"):
+        for sec in ("BoB_marine", "SW_marine", "IGP_E_India", "local_recirc"):
+            c.add(f"trn.traj.{sea}.{sec}", int(_bi.round(100 * tr["share"][sea].get(sec, 0.0))),
+                  stat=f"share of arrivals from {sec}, {sea} (%)", **kw)
+    c.add("trn.traj.ex_ne", tr["examples"]["NE"]["date"], stat="example north-east-monsoon arrival day", **kw)
+    c.add("trn.traj.ex_sw", tr["examples"]["SW"]["date"], stat="example south-west-monsoon arrival day", **kw)
+
+
 def guide_2026_10_22(c: Claims) -> None:
     """Descriptive numbers the research study guide uses in its worked examples (CEA daily record, held-out window)."""
     f = DEC / "kandy_cea_baseline_tournament_daily.csv"
@@ -3559,6 +3602,7 @@ def build() -> dict:
     guide_systems_2026_10_26(c)
     guide_chem_2026_10_26(c)
     guide_atm_2026_10_26(c)
+    guide_transport_2026_10_26(c)
     diurnal_and_widening(c)
     spatial_tournament(c)
     srep_external(c)
