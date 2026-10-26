@@ -94,6 +94,10 @@ Skip if first message is a quick question (<10 words) or `/session-start`.
 
 ## Current State (updated 2026-10-11, 🔴 **CEA REFERENCE STATION OBTAINED (public platform): LEVEL ~24 % HIGH, NIGHTS TOO HIGH; DRIFT FIXED (F.129/F.130)**)
 
+- 🟡 **2026-10-26 (F.152, F.153): forensic audit + physics plan tests 1–3.** Held-out error is the seasonal swing
+  (field 3.2–3.8× vs CEA 1.8–2.2×, sharpened to FECT); reproduced at CEA 2024–26, NOT at NBRO 2021–22 (NBRO itself 4.5×)
+  → not adopted. Stability-conditioned hour factors: no gain. κ-Köhler: κ 0.02, outside 0.1–0.9 → mechanism not
+  supported. Plan `docs/physics_chemistry_plan_2026-10-26.md`, spec `31342cd`.
 - 🟡 **2026-10-26 (F.150, F.151, F.148 addendum): housekeeping after exams.** Deployed anchor intervals: R² 0.327
   [0.196, 0.422], daily r 0.69 [0.63, 0.74], post-conformal cov90 0.847 [0.826, 0.866]. Delivered field vs KOALA 2019:
   diurnal r 0.82, **monthly r 0.52** (README's 0.83 was the retired v1 field; corrected); night ordering splits by

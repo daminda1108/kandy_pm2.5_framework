@@ -7037,3 +7037,28 @@ seeing held-out errors), so it is a hypothesis to register and confirm on data n
 the agreement; NBRO), not a result. **Say:** *the field's day-to-day signal is better than reanalysis within months;
 its seasonal swing, sharpened to low-cost sensors outside the core, is about twice too large, and that is the main
 held-out error.* Do not change production before a registered test.
+
+## F.153 — 🟡 physics-plan tests 1–3: the seasonal-amplitude defect reappears at CEA in new years but not at NBRO; stability classes and humidity growth do not help (2026-10-26, exploratory)
+
+Spec `31342cd` committed before scoring; `scripts/physics_plan_tests_2026_10_26.py` →
+`decomp/physics_plan_tests_2026_10_26.json`. Plan `docs/physics_chemistry_plan_2026-10-26.md` items 1–3.
+**(1) Seasonal amplitude (confirmation of F.152).** Level-free (each series ÷ its own annual mean). **CEA 2024-01 →
+2026-10** (203 days, 14 months, driver tier): monthly max/min observed **2.00**, delivered **3.20**, damping A1 1.77,
+background-only season A2 **2.00**; paired advantage A1 **+0.032 [+0.014, +0.058]**, A2 **+0.036 [+0.018, +0.063]** —
+the defect and both fixes reproduce on the reference station in years never used. **NBRO 2021–22** (578 digitised days,
+24 months): observed max/min **4.48**, delivered 4.03 — NBRO's own seasonal swing is as large as the field's; A1 +0.048
+[−0.027, +0.138], A2 +0.041 [−0.020, +0.112], daily r falls 0.40 → 0.31. Pre-written rule (both sets) → **not adopted;
+keep production.** Reading: the two records 1 km apart disagree on the seasonal swing (CEA 1.8–2.2× in every period,
+NBRO 4.5× in 2021–22, which includes the 2022 fuel crisis that cut traffic from April). Which one is right is the open
+question; the delivered field follows the low-cost FECT swing. (2) **Stability-conditioned daily cycle:** S0 − S1
+−0.0011 [−0.0034, +0.0013], S0 − S2 +0.0003 [−0.0026, +0.0031] (250 held-out days) → fixed hour factors stay.
+Observed night/midday by ERA5 night-inversion tercile: weak 0.67, medium 0.52, strong 0.78 — non-monotonic, so ERA5's
+inversion does not organise the floor's daily cycle either (extends F.144). (3) **Humidity growth (κ-Köhler) in FECT
+Akurana:** 60 fit / 58 held-out days with both records (FECT and ERA5 stamps floored from :30 to the hour). Ambient-RH
+κ fitted **0.02**, paired advantage over the production label **+0.050 [+0.027, +0.076]**, night/midday 1.15 → 0.84
+(CEA 0.53); sensor-RH κ 0.95, worse (−0.25 [−0.39, −0.14]). **κ = 0.02 is below the range Petters & Kreidenweis (2007)
+give for atmospheric particulate matter (0.1–0.9)**, so by the pre-written rule the humidity mechanism is **not
+supported**; the gain is a shape adjustment, not physical growth (ERA5 RH median 90 % at the grid point may also be
+biased high). No production change from any of the three. **Say:** *the field's seasonal swing is 1.6–1.9× the
+regulatory station's in every period tested, but a second Kandy record swings even more, so the swing is not yet known;
+neither reanalysis stability nor humidity growth explains the valley floor's daily cycle.*

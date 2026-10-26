@@ -22,6 +22,18 @@ is frozen, so an adopted change enters only as an error correction in `CHANGELOG
 | ARL NCEP/NCAR reanalysis (HYSPLIT met) | `scripts/download_arl_reanalysis.py`; 1 partial file | 2019–2023 = 60 files ≈ **7.4 GB** → a free-data day |
 | HYSPLIT, aerosol thermodynamics | not installed | HYSPLIT from NOAA ARL (free); thermodynamics package to verify before use |
 
+## Status (2026-10-26, F.153)
+
+| item | result |
+|---|---|
+| 1 seasonal amplitude | CEA 2024–26 confirms (A2 +0.036 [+0.018, +0.063]); NBRO 2021–22 does not (its own swing 4.5×) → **not adopted**; open: which record's swing is right (2022 fuel crisis in NBRO's years) |
+| 3 stability-conditioned hours | no gain (S0 − S1 −0.0011 [−0.0034, +0.0013]); night/midday non-monotonic in ERA5 inversion class |
+| 2 humidity growth | κ fitted 0.02, below the 0.1–0.9 range for atmospheric PM → mechanism not supported |
+| 4, 5 | waiting: GEE reset 1 Nov; ARL download 27 Oct + HYSPLIT install |
+
+**Next for item 1:** compare CEA and NBRO on the same days (2022 overlap if any; else 2021 vs 2021) to see whether the
+disagreement is the instrument or the year; the CEA R&D agreement (instrument type) settles part of it.
+
 ## The plan, in order
 
 ### 1. Seasonal cycle in the background, not the whole level (Part 8.4 mass balance) — **do first**
