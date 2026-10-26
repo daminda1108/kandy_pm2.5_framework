@@ -2156,6 +2156,90 @@ def figaerA():
     save(fig, "figaerA")
 
 
+# ── Part: Time series (2026-10-26) ───────────────────────────────────────────────────────────────
+def _ts():
+    if "ts" not in _cache:
+        _cache["ts"] = json.load(open(DEC / "ts_part_2026_10_26.json", encoding="utf-8"))
+    return _cache["ts"]
+
+
+def _cea_hourly():
+    h = pd.read_csv(KP / "data" / "external" / "cea" / "kandy_aqms_hourly.csv", parse_dates=["t_local"])
+    h["t"] = h.t_local.dt.floor("h")
+    return h.groupby("t").pm2_5.mean().dropna()
+
+
+def figts1():
+    """Rhythms at the CEA station: three weeks of hourly PM2.5 with its day means, and the variance by time scale."""
+    s = _cea_hourly(); v = _ts()["variance"]
+    w = s["2020-02-03":"2020-02-23"]
+    fig, ax = plt.subplots(1, 2, figsize=(W2, 2.8), gridspec_kw=dict(width_ratios=[2.1, 1]))
+    ax[0].plot(w.index, w.values, color=GREY, lw=0.8, label="hourly")
+    dm = w.resample("D").mean()
+    ax[0].step(dm.index, dm.values, where="post", color=TEAL, lw=2, label="day mean")
+    ax[0].axhline(s[s.index.month == 2].mean(), color=AMBER, lw=1.6, ls="--", label="February mean")
+    ax[0].set_ylabel(f"PM$_{{2.5}}$ ({UG})"); ax[0].legend(fontsize=7.6, loc="upper left", ncol=3)
+    ax[0].xaxis.set_major_formatter(mpl.dates.DateFormatter("%d %b")); ax[0].set_title("Three weeks at the CEA station, 2020")
+    parts = [("season", v["season"], AMBER), ("day-to-day weather", v["weather"], TEAL), ("daily cycle", v["diurnal"], RED),
+             ("within-day noise", v["within_day"], GREY)]
+    bottom = 0
+    for lab, val, col in parts:
+        ax[1].bar(0, 100 * val, bottom=bottom, color=col, width=0.55)
+        ax[1].text(0.34, bottom + 50 * val, f"{lab} {100 * val:.0f}%", va="center", fontsize=8, color=col)
+        bottom += 100 * val
+    ax[1].set_xlim(-0.4, 1.9); ax[1].set_ylim(0, 100); ax[1].set_xticks([])
+    ax[1].set_ylabel("% of variance of ln PM$_{2.5}$"); ax[1].set_title("By time scale, 2019–2023")
+    fig.tight_layout(); save(fig, "figts1")
+
+
+def figts2():
+    """Memory of daily anomalies at the CEA station: observed autocorrelation against an AR(1) process."""
+    m = _ts()["memory"]; k = np.arange(31)
+    fig, ax = plt.subplots(figsize=(W1 * 0.82, 2.7))
+    ax.axhspan(-m["bound95"], m["bound95"], color="#EEF1F5", zorder=0)
+    ax.bar(k, m["acf"], color=TEAL, width=0.6, label="observed")
+    ax.plot(k, m["ar1"], color=RED, lw=2, marker="o", ms=3, label=f"AR(1), ρ$_1$ = {m['rho1']:.2f}")
+    ax.text(25, m["bound95"] + 0.02, "95 % band\nfor no memory", fontsize=7.6, color=SLATE)
+    ax.set_xlabel("lag (days)"); ax.set_ylabel("autocorrelation"); ax.set_xlim(-0.6, 30.6)
+    ax.legend(fontsize=8); ax.set_title(f"Daily anomalies forget in about {m['efold_d']:.0f} days")
+    fig.tight_layout(); save(fig, "figts2")
+
+
+def figts3():
+    """The mean daily cycle at the CEA station and its reconstruction from 1, 2 and 4 Fourier harmonics."""
+    h = _ts()["harmonics"]; p = np.array(h["profile"]); F = np.fft.rfft(p - p.mean()); hrs = np.arange(24)
+    fig, ax = plt.subplots(figsize=(W1 * 0.82, 2.8))
+    ax.plot(hrs, p, "o", color="k", ms=5, label="observed mean", zorder=5)
+    for nh, col in ((1, AMBER), (2, TEAL), (4, RED)):
+        G = np.zeros_like(F); G[1:nh + 1] = F[1:nh + 1]
+        ax.plot(np.linspace(0, 23, 200), p.mean() + np.interp(np.linspace(0, 23, 200), hrs, np.fft.irfft(G, 24)),
+                color=col, lw=2, label=f"{nh} harmonic{'s' if nh > 1 else ''}: {100 * h['share'][nh - 1]:.0f}% of the cycle")
+    ax.set_xticks(range(0, 25, 3)); ax.set_xlabel("hour (local time)"); ax.set_ylabel(f"PM$_{{2.5}}$ ({UG})")
+    ax.legend(fontsize=7.6, loc="upper right"); ax.set_title("Two peaks a day need two harmonics")
+    fig.tight_layout(); save(fig, "figts3")
+
+
+def figts4():
+    """Monthly anomalies at the CEA station, 2019-2025, with the Theil-Sen trend and its block-bootstrap range."""
+    t = _ts()["trend"]
+    d = pd.to_datetime([r[0] for r in t["series"]]); y = np.array([r[1] for r in t["series"]])
+    yr = (d - pd.Timestamp("2019-01-01")).days / 365.25
+    fig, ax = plt.subplots(figsize=(W2, 2.6))
+    ax.axhline(0, color=GREY, lw=0.6)
+    ax.plot(d, y, "o-", color=SLATE, ms=4, lw=0.9)
+    xx = np.linspace(yr.min(), yr.max(), 50); dd = pd.Timestamp("2019-01-01") + pd.to_timedelta(xx * 365.25, "D")
+    mid = np.median(y) - t["sen"] * np.median(yr)
+    for sl, col, ls in ((t["sen"], RED, "-"), (t["sen_lo"], RED, ":"), (t["sen_hi"], RED, ":")):
+        ax.plot(dd, mid + sl * xx, color=col, ls=ls, lw=2 if ls == "-" else 1.2)
+    for a, b in zip(d[:-1], d[1:]):
+        if (b - a).days > 95:
+            ax.axvspan(a + pd.Timedelta(days=31), b - pd.Timedelta(days=1), color="#EEF1F5", zorder=0)
+            ax.text(a + pd.Timedelta(days=45), ax.get_ylim()[1] * 0.72, "no usable\nmonths", fontsize=7.6, color=SLATE)
+    ax.set_ylabel(f"anomaly ({UG})")
+    ax.set_title(f"Trend {t['sen']:+.1f} µg m$^{{-3}}$ yr$^{{-1}}$, range [{t['sen_lo']:+.1f}, {t['sen_hi']:+.1f}] (dotted)")
+    fig.tight_layout(); save(fig, "figts4")
+
+
 FIGS = {k: v for k, v in globals().items() if k.startswith("fig") and callable(v)}
 
 

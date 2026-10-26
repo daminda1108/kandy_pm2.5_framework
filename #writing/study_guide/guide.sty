@@ -75,7 +75,11 @@
 \let\guide@oldsubsection\subsection
 \renewcommand{\subsection}{\clearpage\guide@oldsubsection}
 \let\guide@oldsubsubsection\subsubsection
-\renewcommand{\subsubsection}{\needspace{14\baselineskip}\guide@oldsubsubsection}
+% like \needspace, but without its \penalty-100: that bonus break point, placed right after a section heading, let TeX
+% leave the section heading alone at the foot of a page (seen 2026-10-26 at 11.6)
+\newcommand{\guide@needspace}[1]{\par\begingroup\setlength{\dimen@}{#1}\dimen@ii\pagegoal\advance\dimen@ii-\pagetotal
+  \ifdim\dimen@>\dimen@ii\ifdim\dimen@ii>\z@\vfil\fi\penalty-\@M\fi\endgroup}
+\renewcommand{\subsubsection}{\guide@needspace{14\baselineskip}\guide@oldsubsubsection}
 % coloured header row for tables: put \tabhead at the start of the header row
 \newcommand{\tabhead}{\rowcolor{gtealbg}}
 \newcommand{\partsources}[1]{{\small\raggedright\color{ggrey}\def\_{\textunderscore\allowbreak}\textsf{\textbf{Project sources:}} #1\par}\vspace{0.6em}}

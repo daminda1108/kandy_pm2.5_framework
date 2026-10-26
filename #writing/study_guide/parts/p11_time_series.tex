@@ -1,17 +1,330 @@
 \guidepart{Time series}\label{part:ts}
 
-An hourly PM\textsubscript{2.5} record is not a sample of independent numbers: each hour remembers the last, and the
-day, the week and the year each leave a rhythm. This Part teaches the methods built for such records, starting from the
-physical memory of Part~\ref{part:systems} and the statistics of Part~\ref{part:stats}.
+\partsources{\textcite{Wilks2011}, chapters 5 and 10; \textcite{Bretherton1999}; \textcite{Sen1968}; \textcite{Mann1945};
+\textcite{Kunsch1989}. Project: \texttt{ts\_part\_numbers\_2026\_10\_26.py} (CEA Kandy hourly record, local time);
+\texttt{kandy\_cea\_baseline\_tournament.py} (ledger F.139); claims \texttt{ts.*}, \texttt{guide.cea.*}, \texttt{ceabase.*}.}
 
-\begin{plannedbox}
+An hourly PM\textsubscript{2.5} record is not a bag of independent numbers. Each hour remembers the last; the day, the week
+and the year each leave a rhythm; and a few years of data can look like a trend that is really a run of unusual weather. The
+statistics of Part~\ref{part:stats} assume that observations are independent, and almost every mistake in the analysis of
+environmental records comes from forgetting that they are not. This Part teaches the methods built for ordered data: how to
+separate the rhythms, how to measure memory and what it does to uncertainty, how to read a record as a sum of oscillations,
+when a trend can be claimed, and how to tell whether a model has any skill beyond simply repeating yesterday or the calendar.
+Its physical foundation is Part~\ref{part:systems}: the memory a time series shows is the residence time of the system that
+produced it.
+
+\begin{sixsentences}
+A time series is the sum of rhythms, memory and noise, and at the Kandy station the variance of log PM\textsubscript{2.5} splits
+into \claim{ts.var.weather}\,\% day-to-day weather, \claim{ts.var.diurnal}\,\% daily cycle, \claim{ts.var.season}\,\% season and
+\claim{ts.var.within_day}\,\% hour-to-hour noise. Removing the climatology leaves anomalies whose memory is well described by a
+first-order autoregressive process with lag-one correlation \claim{guide.cea.rho1}, forgetting in about \claim{ts.mem.efold}
+days---the same time scale as the regional background's memory. Memory shrinks the information in a record: 858 days of
+anomalies carry about as much information about their mean as \claim{guide.cea.neff} independent days. Any periodic signal is a
+sum of harmonics, and Kandy's two-peaked day needs at least two of them (one captures \claim{ts.harm.share1}\,\%, two capture
+\claim{ts.harm.share2}\,\%). A trend fitted to a short, gappy, autocorrelated record looks significant under a test that assumes
+independence (\claim{ts.trend.mk_p}) and is not once the memory is respected (range \claim{ts.trend.sen_lo} to
+\claim{ts.trend.sen_hi}\,µg\,m$^{-3}$ per year). Skill is measured against baselines---persistence, climatology and scaled
+reanalysis---and a reconstruction that beats climatology but not scaled reanalysis must say so.
+\end{sixsentences}
+
+% ==================================================================================================
+\subsection{A record in time}\label{sec:ts:what}
+
+A \textbf{time series} is a sequence of observations ordered in time, $x_1,x_2,\dots,x_n$, usually at a fixed step (an hour, a
+day). Three properties set it apart from an ordinary sample.
+\begin{itemize}
+\item \textbf{Rhythms.} The value depends on the time of day, the day of the week and the season, because the processes behind it
+  do: sunlight, traffic, the monsoon.
+\item \textbf{Memory.} Neighbouring values are alike, because the system that produces them has a residence time
+  (Part~\ref{part:systems}). An hour of high pollution is usually followed by another.
+\item \textbf{Change.} The mean itself can drift, because emissions, instruments or the climate change.
+\end{itemize}
+A series whose mean, variance and autocorrelation do not change with time is \textbf{stationary}. Almost no raw environmental
+series is; the usual strategy is to remove the rhythms and the trend, and treat what is left---the \textbf{anomalies}---as
+stationary.
+
+% ==================================================================================================
+\subsection{Rhythms: climatology and anomalies}\label{sec:ts:rhythm}
+
+\subsubsection{Climatology}
+
+The \textbf{climatology} of a series is its expected value for a given position in the calendar: the mean for each month (the
+seasonal climatology), for each hour of the day (the diurnal climatology), or for each hour of each month. The \textbf{anomaly}
+is the departure from it, $x'_t=x_t-\bar x(\text{month}(t),\text{hour}(t))$. Anomalies are what a model must explain beyond the
+calendar; a model that only reproduces the climatology has no skill at predicting \emph{this} day (Section~\ref{sec:ts:baseline}).
+
+\subsubsection{Additive and multiplicative}
+
+Rhythms can combine additively, $x=\text{season}+\text{hour}+\varepsilon$, or multiplicatively, $x=\text{season}\times
+\text{hour}\times\varepsilon$, in which case a log transform makes them additive. PM\textsubscript{2.5} behaves multiplicatively:
+the daily cycle is larger in polluted months than in clean ones, and the distribution is right-skewed (Part~\ref{part:stats}). The
+project therefore analyses $\ln$ PM\textsubscript{2.5} and builds its daily and seasonal factors as ratios.
+
+\subsubsection{Where the variance lives}
+
+\step{A nested decomposition.} Split each hourly value of $y=\ln\mathrm{PM}_{2.5}$ into four parts, each the mean of what remains
+over a coarser grouping:
+\[
+y_t=\underbrace{\bar y_{\text{month}}}_{\text{season}}
++\underbrace{(\bar y_{\text{day}}-\bar y_{\text{month}})}_{\text{weather}}
++\underbrace{\overline{(y-\bar y_{\text{day}})}_{\text{month, hour}}}_{\text{daily cycle}}
++\underbrace{\varepsilon_t}_{\text{within-day noise}} .
+\]
+Because each part is a mean of residuals from the parts before it, the parts are nearly uncorrelated and their variances add up to
+the total. Their shares say which time scale carries the variability.
+
+\begin{worked}{the time scales of Kandy's PM\textsubscript{2.5}}
+Using \claim{ts.var.hours} hours on \claim{ts.var.days} days at the CEA station, 2019--2023 (Figure~\ref{fig:ts:rhythm}):
+
+\step{1. Season:} \claim{ts.var.season}\,\% of the variance of $\ln$ PM\textsubscript{2.5}.
+
+\step{2. Day-to-day weather:} \claim{ts.var.weather}\,\%.
+
+\step{3. The daily cycle:} \claim{ts.var.diurnal}\,\%.
+
+\step{4. Within-day noise:} \claim{ts.var.within_day}\,\%.
+
+\step{5. Reading.} The seasonal cycle that dominates every monthly plot carries only a small share of the hourly variance. Most of
+it is weather: one day differs from the next because the air mass, the wind and the rain differ. A model of Kandy's PM\textsubscript{2.5}
+is judged mainly by whether it gets the days right, and then the hours.
+\end{worked}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figts1}
+\caption{Left: three weeks of hourly PM\textsubscript{2.5} at the CEA station with the daily means and the February mean. Right: the
+variance of hourly $\ln$ PM\textsubscript{2.5}, 2019--2023, split by time scale.}\label{fig:ts:rhythm}
+\end{figure}
+
+% ==================================================================================================
+\subsection{Memory}\label{sec:ts:memory}
+
+\subsubsection{The autocorrelation function}
+
+The \textbf{autocorrelation} at lag $k$ is the correlation of the anomaly series with itself shifted by $k$ steps,
+\[
+\rho_k=\frac{\overline{x'_t\,x'_{t+k}}}{\overline{x'^2}} ,
+\]
+and the set of $\rho_k$ for all lags is the \textbf{autocorrelation function} (ACF). For independent data $\rho_k=0$ for every
+$k\neq0$, and a sample estimate from $n$ values falls within $\pm1.96/\sqrt n$ of zero 95\,\% of the time.
+
+\subsubsection{The first-order autoregressive process}
+
+\step{Definition.} The simplest model with memory is
+\[
+x'_t=\rho\,x'_{t-1}+\varepsilon_t ,
+\]
+where $\varepsilon_t$ is independent noise. Each value keeps a fraction $\rho$ of the last and adds something new. This is the AR(1)
+process, and it is exactly the first-order box of Part~\ref{part:systems} sampled at a fixed step, with $\rho=e^{-\Delta t/\tau}$.
+
+\step{Its autocorrelation.} Multiply both sides by $x'_{t-k}$ and average; the noise is independent of the past, so
+$\rho_k=\rho\,\rho_{k-1}$, and therefore $\rho_k=\rho^k$. The memory decays exponentially, with an e-folding time
+$-\Delta t/\ln\rho$.
+
+\begin{worked}{how long does Kandy's air remember?}
+\step{1. Lag one.} The daily anomalies at the CEA station (month climatology removed) have $\rho_1=$\,\claim{guide.cea.rho1}.
+
+\step{2. E-folding.} $-1/\ln0.724=$\,\claim{ts.mem.efold} days.
+
+\step{3. Check the model.} An AR(1) predicts $\rho_7=0.724^7=$\,\claim{ts.mem.ar1_7}; the observed value is \claim{ts.mem.acf7}.
+For a week the AR(1) describes the memory well (Figure~\ref{fig:ts:acf}).
+
+\step{4. Reading.} Three days is the memory of the regional air mass found in Part~\ref{part:systems}: a polluted spell persists
+because the weather that brought it persists. Beyond two weeks the observed ACF has a weak positive bump that an AR(1) cannot
+produce; it may reflect slower weather regimes or the way the monthly climatology was removed, and it has not been investigated.
+\end{worked}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.84\linewidth]{figts2}
+\caption{Autocorrelation of daily PM\textsubscript{2.5} anomalies at the CEA station, 2019--2023, against an AR(1) process with the same
+lag-one correlation. Grey: the band within which an estimate from independent data would fall 95\,\% of the time.}\label{fig:ts:acf}
+\end{figure}
+
+\subsubsection{What memory does to uncertainty}
+
+\step{Derivation.} The variance of the mean of $n$ values is
+$\mathrm{Var}(\bar x)=\frac{\sigma^2}{n}\bigl[1+2\sum_{k=1}^{n-1}(1-\tfrac kn)\rho_k\bigr]$. For an AR(1) with $n$ large the sum is
+$\rho/(1-\rho)$, so
+\[
+\mathrm{Var}(\bar x)\approx\frac{\sigma^2}{n}\,\frac{1+\rho}{1-\rho}\equiv\frac{\sigma^2}{n_{\text{eff}}},\qquad
+n_{\text{eff}}=n\,\frac{1-\rho}{1+\rho}
+\]
+\parencite{Bretherton1999}. With $\rho=0.72$ the \claim{guide.cea.n} station days are worth \claim{guide.cea.neff} independent ones.
+Every confidence interval, correlation test and $p$-value computed as though the days were independent is too narrow by a factor of
+about $\sqrt{858/137}=2.5$. The project's answer is the \textbf{block bootstrap}: resample whole blocks of consecutive days, long
+enough (seven days) to carry the memory inside them \parencite{Kunsch1989}, so that the resampled series keep their autocorrelation
+(Part~\ref{part:stats}).
+
+% ==================================================================================================
+\subsection{Frequency: a record as a sum of oscillations}\label{sec:ts:freq}
+
+\subsubsection{Fourier series}
+
+Any periodic function with period $P$ can be written as a sum of sines and cosines at the fundamental frequency and its integer
+multiples, the \textbf{harmonics}:
+\[
+x(t)=\bar x+\sum_{k=1}^{\infty}\Bigl[a_k\cos\frac{2\pi kt}{P}+b_k\sin\frac{2\pi kt}{P}\Bigr],
+\]
+with amplitude $A_k=\sqrt{a_k^2+b_k^2}$. The harmonics are orthogonal, so the variance of $x$ is the sum of the variances of the
+harmonics, $A_k^2/2$ each (Parseval's theorem): each harmonic's share of the variance can be read off separately. A single
+sine wave has one peak per period; a cycle with two peaks needs the second harmonic.
+
+\begin{worked}{how many harmonics is Kandy's day?}
+\step{1. The cycle.} The mean daily cycle at the CEA station peaks in the morning and the evening rush hours, with a midday dip
+(Figure~\ref{fig:ts:harm}).
+
+\step{2. Amplitudes.} The 24-hour harmonic has amplitude \claim{ts.harm.amp1}\,µg\,m$^{-3}$, the 12-hour harmonic
+\claim{ts.harm.amp2}: the twice-daily rhythm is the stronger.
+
+\step{3. Shares.} One harmonic captures \claim{ts.harm.share1}\,\% of the cycle's variance, two \claim{ts.harm.share2}\,\%, three
+\claim{ts.harm.share3}\,\%, four \claim{ts.harm.share4}\,\%.
+
+\step{4. Reading.} A model that represents the daily cycle with a single sinusoid in hour of day, a common choice, would miss most of
+Kandy's. The project's anchor uses both the sine and cosine of the hour and learns their combinations, and its daily factors are set
+for each hour separately (Part~\ref{part:model}).
+\end{worked}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.84\linewidth]{figts3}
+\caption{The mean daily cycle at the CEA station, 2019--2023, rebuilt from its first 1, 2 and 4 Fourier
+harmonics.}\label{fig:ts:harm}
+\end{figure}
+
+\subsubsection{The spectrum}
+
+For a record that is not periodic, the same idea gives the \textbf{periodogram}: the variance at each frequency, from the squared
+amplitudes of the discrete Fourier transform. A record with gaps cannot be transformed directly; the \textbf{Lomb--Scargle} method
+fits sinusoids to the observed times by least squares instead, and is what Part~\ref{part:systems} used for the station's spectrum
+(Figure~\ref{fig:sys:spectrum}). There, the 24, 12, 8 and 6\,h lines are the harmonics of this section, and the rising red
+continuum is the AR(1) memory of Section~\ref{sec:ts:memory} seen in frequency: an AR(1) spectrum is flat at low frequencies and
+falls as $1/(1+\omega^2\tau^2)$ at high ones.
+
+% ==================================================================================================
+\subsection{Trends}\label{sec:ts:trend}
+
+\subsubsection{Two estimators}
+
+The ordinary least-squares slope of anomalies against time is the obvious trend estimator, but one outlying month can swing it. The
+\textbf{Theil--Sen} estimator takes the slope between every pair of points and reports the median of these slopes
+\parencite{Sen1968}; it ignores up to 29\,\% of wild points. The \textbf{Mann--Kendall test} \parencite{Mann1945} counts, over all
+pairs, how often the later value exceeds the earlier one; under no trend and independent data the count has a known distribution,
+giving a $p$-value.
+
+\subsubsection{The assumption that breaks}
+
+Both the test and the usual interval for the slope assume independent values. Positive autocorrelation makes runs of high and low
+values look like trends far more often than chance under independence would allow, and the nominal $p$-value is then much too
+small.
+
+\begin{worked}{is Kandy's PM\textsubscript{2.5} rising?}
+\step{1. Data.} Monthly anomalies at the CEA station with at least 240 hours: \claim{ts.trend.months} months between 2019 and
+\claim{ts.trend.last}, with long gaps when the station was not operating (Figure~\ref{fig:ts:trend}).
+
+\step{2. Slopes.} Theil--Sen \claim{ts.trend.sen}\,µg\,m$^{-3}$ per year; least squares \claim{ts.trend.ols}.
+
+\step{3. Naive test.} The Mann--Kendall test, assuming independent months, gives $p=$\,\claim{ts.trend.mk_p}: "significant".
+
+\step{4. Memory.} The monthly anomalies have a lag-one autocorrelation of \claim{ts.trend.rho1}. Resampling blocks of twelve
+consecutive months, the Theil--Sen slope ranges from \claim{ts.trend.sen_lo} to \claim{ts.trend.sen_hi} (95\,\%): zero is well
+inside.
+
+\step{5. Reading.} There is no defensible trend. The record is short, the gaps fall unevenly across the years, the 2020--2021
+lockdowns and the 2022 fuel crisis changed emissions abruptly, and the station's data were served in different sets with different
+timestamp conventions (gotcha \#106). A trend from such a record measures its history, not a tendency.
+\end{worked}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figts4}
+\caption{Monthly PM\textsubscript{2.5} anomalies at the CEA station, 2019--2025, with the Theil--Sen trend (solid) and the range of
+slopes from a 12-month block bootstrap (dotted). Shaded: stretches with no usable months.}\label{fig:ts:trend}
+\end{figure}
+
+\begin{pitfall}{a significant trend from a short, remembering record}
+A test that assumes independence will find "significant" trends in autocorrelated records far more often than its nominal error
+rate. Before reporting a trend, measure the autocorrelation of the residuals, use an interval that respects it (block bootstrap, or
+an effective sample size), and ask whether a known event---a lockdown, an instrument change, a gap---could produce the same
+slope.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Prediction baselines}\label{sec:ts:baseline}
+
+\subsubsection{Skill is relative}
+
+A model's error means nothing on its own; it means something against a \textbf{baseline}, a cheap forecast that any model must
+beat to claim skill. Three baselines matter for PM\textsubscript{2.5}.
+\begin{itemize}
+\item \textbf{Climatology}: the calendar mean. Captures the rhythms and nothing else.
+\item \textbf{Persistence}: yesterday's value (or anomaly) as today's. Captures memory and nothing else, and needs yesterday's
+  observation---which a reconstruction for places and times without monitors does not have.
+\item \textbf{Scaled reanalysis}: a chemistry-transport model's PM\textsubscript{2.5}, rescaled to the local level. Captures the
+  regional weather without any local learning.
+\end{itemize}
+The \textbf{skill score} against a baseline is
+\[
+\mathrm{SS}=1-\frac{\mathrm{MSE}_{\text{model}}}{\mathrm{MSE}_{\text{baseline}}} ,
+\]
+1 for a perfect model, 0 for no better than the baseline, negative for worse.
+
+\begin{worked}{what the baselines score at Kandy}
+\step{1. Persistence.} Predicting each day's anomaly by the previous day's gives $r=$\,\claim{ts.pers.r} and RMSE
+\claim{ts.pers.rmse}\,µg\,m$^{-3}$, against \claim{ts.pers.rmse_clim} for climatology: a skill score of \claim{ts.pers.skill}.
+Yesterday is a strong predictor because the anomalies remember for three days.
+
+\step{2. The reconstruction on held-out days.} On \claim{ceabase.days} CEA days not used in fitting, the delivered field has daily
+$r=$\,\claim{ceabase.field.r}, climatology \claim{ceabase.clim.r}, scaled CAMS reanalysis \claim{ceabase.cams.r} (F.139).
+
+\step{3. Paired comparison.} By squared error the field beats neither baseline reliably: against scaled CAMS the paired advantage
+is \claim{ceabase.vs_cams.mean} [\claim{ceabase.vs_cams.lo}, \claim{ceabase.vs_cams.hi}].
+
+\step{4. Reading.} The honest statement is the one the project makes: the field reproduces the station's days about as well as
+scaled reanalysis, and much better than climatology; it has no day-to-day skill beyond the regional weather that reanalysis already
+carries. Persistence is not a fair competitor for a reconstruction, because it uses the very observation the reconstruction is meant
+to replace.
+\end{worked}
+
+\begin{viva}{your hourly model is just persistence. How do you know it learned anything?}
+The deployed anchor uses no past observations at all: it is lag-free, so persistence cannot be what it learned. For the earlier
+lagged blend, which did use past observations, the standard answer is the daily cycle: persistence has no hour-of-day phase, so it
+cannot reproduce the observed diurnal cycle, while the model reproduced Senarathna's at $r=+0.865$, and an ablation removing the
+reanalysis inputs cost skill. The general rule: name the baseline, score against it on held-out data, pair the comparison, and
+report the result even when the baseline wins.
+\end{viva}
+
+% ==================================================================================================
+\subsection{Time in the Kandy model}\label{sec:ts:model}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.3\linewidth} >{\raggedright\arraybackslash}X}
+\toprule
+\tabhead Time-series idea & Where it appears \\
+\midrule
+Rhythms (multiplicative) & daily and seasonal factors applied to the anchor as ratios; daily cycle refitted to the CEA station
+(F.137) \\
+Memory & the anchor is lag-free (no persistence); the regional background carries a 3-day memory \\
+Effective sample size & every interval from a 7-day moving-block bootstrap over days \\
+Harmonics & hour of day entered as sine and cosine, with hour-specific daily factors \\
+Held-out time split & level and daily cycle fitted on 2019 to mid-2021, checked on 2022--2023 (F.132, F.137) \\
+Baselines & climatology, scaled GEOS-CF and scaled CAMS scored on the same held-out days (F.139) \\
+Seasonal amplitude & the field's seasonal swing exceeds the station's (F.152--F.155); a background-carried season is pre-registered for
+confirmation \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ==================================================================================================
+\subsection{Check yourself}
 \begin{enumerate}
-\item \textbf{Rhythms.} Climatologies by hour, weekday and month; anomalies; additive and multiplicative decomposition.
-\item \textbf{Memory.} The autocorrelation function, the AR(1) process and its physical meaning, the effective sample size.
-\item \textbf{Frequency.} The Fourier transform, the periodogram, the Lomb--Scargle method for gappy records, harmonics.
-\item \textbf{Trends.} Linear and Theil--Sen slopes, the Mann--Kendall test, and why short records cannot carry a trend.
-\item \textbf{Prediction baselines.} Persistence, climatology and scaled reanalysis; why a model must beat them to claim
-  skill (ledger F.139).
-\item \textbf{Time in the Kandy model}, and check yourself.
+\item What makes a time series different from a random sample, and what is stationarity?
+\item Why is PM\textsubscript{2.5} analysed on a log scale when rhythms are removed?
+\item Describe the nested decomposition of variance and state Kandy's shares. Which time scale dominates?
+\item Derive the autocorrelation function of an AR(1) process and its e-folding time.
+\item Relate the AR(1) coefficient to the residence time of a first-order box.
+\item Derive the effective sample size of an AR(1) record and compute it for 858 days at $\rho=0.72$.
+\item Why does the block bootstrap use blocks of several days?
+\item State Parseval's theorem for a Fourier series and use it to explain why Kandy's day needs two harmonics.
+\item What does the Lomb--Scargle method do that the ordinary periodogram cannot?
+\item Explain the Theil--Sen estimator and why it is robust.
+\item Why did the naive Mann--Kendall test call Kandy's trend significant, and why is it not?
+\item Define a skill score, and name three baselines and what each captures.
+\item Why is persistence not a fair baseline for a reconstruction?
 \end{enumerate}
-\end{plannedbox}

@@ -2804,6 +2804,42 @@ def guide_aerosol_2026_10_26(c: Claims) -> None:
     c.add("aer.opt.h_eff_dry", int(_bi.round(op["h_eff_dry_m"], -1)), stat="effective height with the dry MEE (m)", **kw)
 
 
+def guide_ts_2026_10_26(c: Claims) -> None:
+    """Study guide, Part 'Time series': variance by time scale, memory, harmonics, trend, persistence at the CEA station
+    (scripts/ts_part_numbers_2026_10_26.py)."""
+    f = DEC / "ts_part_2026_10_26.json"
+    if not f.exists():
+        return
+    s = json.load(open(f, encoding="utf-8"))
+    va, me, ha, tr, pe = (s[k] for k in ("variance", "memory", "harmonics", "trend", "persistence"))
+    kw = dict(n=None, source=f.name, ledger="guide")
+    for k in ("season", "weather", "diurnal", "within_day"):
+        c.add(f"ts.var.{k}", int(_bi.round(100 * va[k])), stat=f"share of ln PM2.5 variance, {k} (%)", **kw)
+    c.add("ts.var.hours", va["hours"], stat="CEA hours in the decomposition", **kw)
+    c.add("ts.var.days", va["days"], stat="CEA days in the decomposition", **kw)
+    c.add("ts.mem.efold", round(me["efold_d"], 1), stat="e-folding time of daily anomalies (days)", **kw)
+    c.add("ts.mem.acf7", round(me["acf7"], 2), stat="observed autocorrelation at 7 days", **kw)
+    c.add("ts.mem.ar1_7", round(me["ar1_7"], 2), stat="AR(1) autocorrelation at 7 days", **kw)
+    c.add("ts.mem.bound", round(me["bound95"], 3), stat="95 % bound for a zero autocorrelation", **kw)
+    for k in range(4):
+        c.add(f"ts.harm.share{k + 1}", int(_bi.round(100 * ha["share"][k])), stat=f"diurnal variance in {k + 1} harmonics (%)", **kw)
+    c.add("ts.harm.amp1", round(ha["amp"][0], 1), stat="24-h harmonic amplitude (ug m-3)", **kw)
+    c.add("ts.harm.amp2", round(ha["amp"][1], 1), stat="12-h harmonic amplitude (ug m-3)", **kw)
+    c.add("ts.trend.months", tr["months"], stat="months with >= 240 hours, 2019-2025", **kw)
+    c.add("ts.trend.last", tr["last"], stat="last month in the trend series", **kw)
+    c.add("ts.trend.sen", round(tr["sen"], 2), stat="Theil-Sen slope (ug m-3 per year)", **kw)
+    c.add("ts.trend.sen_lo", round(tr["sen_lo"], 2), stat="12-month block bootstrap 2.5 %", **kw)
+    c.add("ts.trend.sen_hi", round(tr["sen_hi"], 2), stat="12-month block bootstrap 97.5 %", **kw)
+    c.add("ts.trend.ols", round(tr["ols"], 2), stat="OLS slope (ug m-3 per year)", **kw)
+    c.add("ts.trend.mk_p", round(tr["mk_p_naive"], 3), stat="naive Mann-Kendall p (independence assumed)", **kw)
+    c.add("ts.trend.rho1", round(tr["rho1_month"], 2), stat="lag-1 autocorrelation of monthly anomalies", **kw)
+    c.add("ts.pers.r", round(pe["r"], 2), stat="persistence r of daily anomalies", **kw)
+    c.add("ts.pers.rmse", round(pe["rmse"], 1), stat="persistence RMSE (ug m-3)", **kw)
+    c.add("ts.pers.rmse_clim", round(pe["rmse_clim"], 1), stat="climatology RMSE (ug m-3)", **kw)
+    c.add("ts.pers.skill", round(pe["skill"], 2), stat="persistence skill score against climatology", **kw)
+    c.add("ts.pers.days", pe["days"], stat="day pairs scored", **kw)
+
+
 def guide_2026_10_22(c: Claims) -> None:
     """Descriptive numbers the research study guide uses in its worked examples (CEA daily record, held-out window)."""
     f = DEC / "kandy_cea_baseline_tournament_daily.csv"
@@ -3642,6 +3678,7 @@ def build() -> dict:
     guide_atm_2026_10_26(c)
     guide_transport_2026_10_26(c)
     guide_aerosol_2026_10_26(c)
+    guide_ts_2026_10_26(c)
     diurnal_and_widening(c)
     spatial_tournament(c)
     srep_external(c)
