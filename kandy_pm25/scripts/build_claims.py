@@ -2594,6 +2594,39 @@ def theory_2026_10_22(c: Claims) -> None:
         print("F.148 exposure claims skipped:", exc)
 
 
+def guide_systems_2026_10_26(c: Claims) -> None:
+    """Study guide, Part 'Environmental systems science': memory of the local excess, basin stocks and times, deposition
+    lifetimes and the periodic response of a first-order box (scripts/systems_part_numbers_2026_10_26.py)."""
+    f = DEC / "systems_part_2026_10_26.json"
+    if not f.exists():
+        return
+    s = json.load(open(f, encoding="utf-8"))
+    m, st, d, r = s["memory"], s["stocks"], s["deposition"], s["response"]
+    kw = dict(n=None, source=f.name, ledger="guide")
+    c.add("sys.mem.t1_h", round(m["t1_h"], 1), stat="fast time scale of the local-excess memory (h)", **kw)
+    c.add("sys.mem.w_fast_pct", int(_bi.round(100 * m["w_fast"])), stat="share of the fast process (%)", **kw)
+    c.add("sys.mem.t2_d", round(m["t2_d"], 1), stat="slow time scale of the local-excess memory (d)", **kw)
+    c.add("sys.mem.rmse", round(m["rmse"], 3), stat="rmse of the fast+slow fit to the autocorrelation", **kw)
+    c.add("sys.mem.onebox_rmse", round(m["one_box_rmse"], 2), stat="rmse of a single flushing box", **kw)
+    c.add("sys.mem.onebox_tau_h", round(m["one_box_tau_h"], 1), stat="flushing time used for the single box (h)", **kw)
+    c.add("sys.mem.obs_acf_6h", round(m["obs_acf_6h"], 2), stat="observed autocorrelation at 6 h", **kw)
+    c.add("sys.mem.onebox_acf_6h", round(m["one_box_acf_6h"], 2), stat="single-box autocorrelation at 6 h", **kw)
+    c.add("sys.stock.T_mean", round(st["T_mean"], 1), stat="2019-2023 mean of the annual basin means", **kw)
+    c.add("sys.stock.mass_mid_t", round(st["mass_mid_t"], 1), stat="PM2.5 mass in the midday basin box (t)", **kw)
+    c.add("sys.stock.mass_night_t", round(st["mass_night_t"], 1), stat="PM2.5 mass in the night basin box (t)", **kw)
+    c.add("sys.stock.excess_mass_t", round(st["excess_mass_mid_t"], 2), stat="local-excess mass, midday 2019 (t)", **kw)
+    c.add("sys.stock.outflow_gs", int(_bi.round(st["outflow_gs"])), stat="outflow implied by flushing (g/s)", **kw)
+    c.add("sys.stock.refill_h", int(_bi.round(st["refill_h"])), stat="refill time at EDGAR emission (h)", **kw)
+    c.add("sys.stock.edgar_t_day", round(st["edgar_t_per_day"], 1), stat="EDGAR emission (t/day)", **kw)
+    for vd in ("0.01", "0.1"):
+        tag = vd.replace(".", "")
+        c.add(f"sys.dep.vd{tag}.mid_d", int(_bi.round(d[f"vd_{vd}"]["mid_d"])), stat=f"H/vd, midday, vd {vd} cm/s (d)", **kw)
+        c.add(f"sys.dep.vd{tag}.night_d", round(d[f"vd_{vd}"]["night_d"], 1), stat=f"H/vd, night, vd {vd} cm/s (d)", **kw)
+    for k, v in r.items():
+        c.add(f"sys.resp.{k}.amp", round(v["amp"], 2), stat=f"periodic response amplitude, {k}", **kw)
+        c.add(f"sys.resp.{k}.lag_h", round(v["lag_h"], 1), stat=f"periodic response lag, {k} (h)", **kw)
+
+
 def guide_2026_10_22(c: Claims) -> None:
     """Descriptive numbers the research study guide uses in its worked examples (CEA daily record, held-out window)."""
     f = DEC / "kandy_cea_baseline_tournament_daily.csv"
@@ -3427,6 +3460,7 @@ def build() -> dict:
     audit_support_2026_10_21(c)
     theory_2026_10_22(c)
     guide_2026_10_22(c)
+    guide_systems_2026_10_26(c)
     diurnal_and_widening(c)
     spatial_tournament(c)
     srep_external(c)

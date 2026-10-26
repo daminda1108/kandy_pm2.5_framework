@@ -1,0 +1,676 @@
+\guidepart{Environmental systems science}\label{part:systems}
+
+\partsources{\textcite{Harte1988}, Parts I--II; \textcite{Jacob1999}, chapters 1--3; \textcite{Meadows2008};
+\textcite{BolinRodhe1973}; \textcite{SeinfeldPandis2016}, chapters 1, 19, 20; ENS\,4222 notes, Part~8
+\parencite{ENS4222Notes}. Project: \texttt{systems\_part\_numbers\_2026\_10\_26.py}, \texttt{theory\_tests\_2026\_10\_22.py}
+(ledger F.144--F.146); claims \texttt{sys.*}, \texttt{thy.*}.}
+
+Every other Part of this guide describes a piece of the Kandy reconstruction: a sensor, a satellite product, a
+statistical estimator, a learned model. This Part supplies the frame they all hang on. Air over a city is a
+\emph{system}: a body of matter with a boundary, things flowing in and out, and stores that fill and empty on
+characteristic time scales. Once you see it that way, most of the methods later in the guide turn out to be
+measuring or exploiting properties of that system---its memory, its response to forcing, the separation of its
+time scales---even when they are written in the language of statistics. The Part builds the frame from first
+principles: what a system is, how its stocks are measured, the conservation law that governs them, steady state
+and residence time, the response to change, coupled systems, feedbacks, and the separation of scales. It ends by
+mapping every term of the Kandy model onto the frame.
+
+\begin{sixsentences}
+A system is a chosen volume with a boundary; its state is the amount of material it holds (the stock), and it
+changes only through flows across the boundary and through production or loss inside it. Conservation of mass,
+applied to an infinitesimal volume, gives the advection--diffusion--reaction equation; applied to a whole
+well-mixed volume, it gives the box model $dM/dt=\text{inputs}-\text{outputs}$. At steady state the residence
+time $\tau=M/\text{outflow}$ is the single number that sets how strongly a source shows up as a concentration, how
+fast the system forgets, and how much of a periodic forcing it passes on. A first-order box acts as a low-pass
+filter: forcing faster than $1/\tau$ is smoothed away, which is why the Kandy background is flat within a day and
+the city's local excess is not. Driven by random weather, the same box is a first-order autoregressive process,
+so the memory you measure in a time series is a residence time, and the Kandy excess turns out to hold two of
+them---the \claim{sys.mem.t1_h}-hour flushing of the basin and a \claim{sys.mem.t2_d}-day weather memory. Linear
+systems add (superposition), which is what licenses splitting PM\textsubscript{2.5} into a background and a local
+part; non-linear chemistry and feedbacks are where that licence runs out.
+\end{sixsentences}
+
+% ==================================================================================================
+\subsection{What a system is}\label{sec:sys:what}
+
+A \textbf{system} is any part of the world that you choose to treat as a unit: a lake, a forest, a city's air, the
+whole atmosphere. Choosing it means drawing a \textbf{boundary}. Everything inside is the system; everything
+outside is its \textbf{environment}. The boundary is a modelling decision, not a fact of nature, and it is the first
+decision that can be wrong.
+
+Four kinds of quantity describe a system:
+\begin{itemize}
+\item \textbf{Stocks} (state variables): how much of something the system holds at a moment. The mass of
+  PM\textsubscript{2.5} suspended in the air over Kandy at noon is a stock.
+\item \textbf{Flows} (fluxes): rates at which material crosses the boundary or is created and destroyed inside.
+  Emission from vehicles and stoves, air blowing in and out, particles settling onto leaves, rain washing them out.
+\item \textbf{Forcings}: external drivers the system does not influence---sunshine, the monsoon wind, the daily
+  rhythm of traffic.
+\item \textbf{Parameters}: properties that set how flows depend on stocks---the depth of the mixed layer, the
+  speed of the wind, the deposition velocity of a particle.
+\end{itemize}
+
+\textbf{Open} systems exchange matter with their surroundings, \textbf{closed} ones only energy. The air over a
+city is as open as a system can be: on a typical afternoon the entire volume is replaced in about two hours.
+
+\begin{keyidea}{the box you draw decides what you can learn}
+For Kandy the project draws the box as the 15\,km\,$\times$\,15\,km reconstruction domain, from the ground to the
+top of the mixed layer. Everything in this guide that speaks of a ``basin mean'' refers to that box. A monitoring
+station measures a point inside it, a satellite measures a column over it, and a reanalysis describes a grid cell
+of about 30\,km that contains it. Each sees a different system. Much of the project's history is the discovery that
+two records disagree because they describe different boxes (Part~\ref{part:meas} on representativeness; gotcha
+\#51 on area versus floor).
+\end{keyidea}
+
+% ==================================================================================================
+\subsection{Measuring a system: quantities, units and estimates}\label{sec:sys:measure}
+
+\subsubsection{Extensive and intensive quantities}
+
+An \textbf{extensive} quantity scales with the size of the system: mass, volume, number of particles, energy.
+Double the box and you double it. An \textbf{intensive} quantity does not: concentration, temperature, pressure,
+density. PM\textsubscript{2.5} is reported as an intensive quantity, a mass concentration in micrograms per cubic
+metre, but every budget is written in extensive quantities, because only extensive quantities are conserved. To go
+from one to the other you multiply by a volume:
+\[
+M = C\,V,\qquad\text{(mass in the box)}=\text{(concentration)}\times\text{(volume)}.
+\]
+A concentration can rise because mass was added or because the volume shrank. That single fact explains a good
+part of the daily cycle of air pollution, as the next calculation shows.
+
+\begin{worked}{how much PM\textsubscript{2.5} is over Kandy?}
+The box is $15\,000\times15\,000$\,m in plan. Its depth is the mixed-layer height: the ERA5 median at midday is
+\claim{thy.t1.blh_midday}\,m and at night \claim{thy.t1.blh_night}\,m. Take the 2019--2023 mean basin
+concentration, \claim{sys.stock.T_mean}\,µg\,m$^{-3}$.
+
+\step{1. Volumes.} Midday: $2.25\times10^{8}\,\mathrm{m^2}\times974\,\mathrm{m}=2.19\times10^{11}\,\mathrm{m^3}$.
+Night: $2.25\times10^{8}\times147=3.31\times10^{10}\,\mathrm{m^3}$.
+
+\step{2. Masses at the same concentration.} Midday $2.19\times10^{11}\times15.3\times10^{-6}\,\mathrm{g}
+=3.3\times10^{6}$\,g, that is \claim{sys.stock.mass_mid_t}\,tonnes. Night: \claim{sys.stock.mass_night_t}\,tonnes.
+
+\step{3. Reading.} At the \emph{same} concentration the box holds almost seven times more particle mass at noon than
+at night, because it is seven times deeper. A shallow night layer can show a high concentration while holding very
+little material: concentration measures crowding, not quantity.
+\end{worked}
+
+\subsubsection{Units and dimensional analysis}
+
+Every equation in this guide must balance in units, and checking that it does is the quickest way to catch an
+error. In \emph{dimensional analysis} you replace each symbol by its dimensions---mass [M], length [L], time [T]---and
+require both sides to match. The urban box result derived in Section~\ref{sec:sys:steady},
+\[
+C-C_{\text{in}}=\frac{E}{u\,H\,W},
+\qquad
+\left[\frac{\mathrm{M\,T^{-1}}}{\mathrm{L\,T^{-1}}\cdot\mathrm{L}\cdot\mathrm{L}}\right]=[\mathrm{M\,L^{-3}}],
+\]
+turns an emission rate (mass per time) into a concentration (mass per volume) by dividing by a \emph{volume flux},
+the volume of air swept through the city per second. Read physically: concentration is emission divided by the
+amount of air available to dilute it. That reading survives every refinement in this Part.
+
+\subsubsection{Order-of-magnitude (Fermi) estimates}
+
+Environmental scientists estimate before they compute \parencite{Harte1988}. A rough estimate with honest round
+numbers tells you whether a result is plausible, which term of an equation dominates, and whether a careful
+calculation is worth doing.
+
+\begin{worked}{how many particles are in a cubic centimetre of Kandy air?}
+Most PM\textsubscript{2.5} \emph{mass} sits in particles of a few tenths of a micrometre (Part~\ref{part:physics}).
+Take a representative diameter $d=0.3$\,µm and a density $\rho=1.5$\,g\,cm$^{-3}$.
+
+\step{1. Mass of one particle.} $m=\rho\,\pi d^{3}/6=1500\,\mathrm{kg\,m^{-3}}\times\pi\times(0.3\times10^{-6}\,
+\mathrm{m})^{3}/6=2.1\times10^{-17}$\,kg $=2.1\times10^{-8}$\,µg.
+
+\step{2. Number per cubic metre.} $15\,\mathrm{µg\,m^{-3}}\,/\,2.1\times10^{-8}\,\mathrm{µg}=7\times10^{8}\,
+\mathrm{m^{-3}}$, about $700$ particles per cm$^3$ in the size range that carries the mass.
+
+\step{3. Reading.} The total \emph{number} of particles in city air is usually ten to a hundred times larger, but the
+extra particles are ultrafine (below 0.1\,µm) and carry almost no mass. Mass and number are different stocks of the
+same system, dominated by different particles; a sensor that counts particles and converts to mass must assume a
+size distribution (Part~\ref{part:meas}).
+\end{worked}
+
+% ==================================================================================================
+\subsection{Conservation: the budget equation}\label{sec:sys:conservation}
+
+Mass is neither created nor destroyed by transport. Chemistry can turn one species into another, but the total
+mass of each \emph{element} is conserved, and the mass of a species changes only through flows and through
+reactions that produce or consume it. Everything quantitative in this Part follows from writing that statement
+carefully.
+
+\subsubsection{From a small box to the transport equation}
+
+Take an infinitesimal box of sides $\Delta x,\Delta y,\Delta z$ fixed in space, holding a species at
+concentration $C(x,y,z,t)$ (mass per volume). Its mass is $C\,\Delta x\Delta y\Delta z$. Let $F_x$ be the
+\emph{flux} of the species in the $x$ direction: mass crossing a unit area perpendicular to $x$ per unit time.
+
+\step{Flow in and out.} The mass entering through the face at $x$ per unit time is $F_x(x)\,\Delta y\Delta z$; the
+mass leaving through the face at $x+\Delta x$ is $F_x(x+\Delta x)\,\Delta y\Delta z$. The net gain from the $x$
+direction is
+\[
+\bigl[F_x(x)-F_x(x+\Delta x)\bigr]\Delta y\Delta z \;\approx\; -\frac{\partial F_x}{\partial x}\,\Delta x\Delta y\Delta z ,
+\]
+using the first term of a Taylor expansion. The $y$ and $z$ directions add the same way.
+
+\step{Sources and sinks inside.} Let $S$ be the net production rate per unit volume (emission plus chemical
+production minus chemical loss and deposition).
+
+\step{Balance.} Dividing by the volume,
+\[
+\frac{\partial C}{\partial t}=-\left(\frac{\partial F_x}{\partial x}+\frac{\partial F_y}{\partial y}
++\frac{\partial F_z}{\partial z}\right)+S=-\nabla\cdot\mathbf F+S .
+\]
+This is the \textbf{continuity equation}. It says only that what accumulates is what flows in minus what flows out
+plus what is made inside.
+
+\step{What the flux is.} Two processes carry material in air. The wind $\mathbf u$ carries it bodily
+(\emph{advection}, flux $\mathbf u\,C$). Turbulent eddies too small to resolve mix it down its gradient, which is
+modelled like diffusion with an eddy diffusivity $K$ (flux $-K\nabla C$). Substituting,
+\[
+\boxed{\;\frac{\partial C}{\partial t}+\nabla\cdot(\mathbf u\,C)=\nabla\cdot(K\nabla C)+E-\frac{C}{\tau_{\text{chem}}}
+-\frac{C}{\tau_{\text{dep}}}\;}
+\]
+the \textbf{advection--diffusion--reaction equation}, with emission $E$ and first-order chemical and depositional
+losses written as $C$ divided by a lifetime. It is the equation every chemical transport model solves on a grid
+(CAMS and GEOS-CF in Part~\ref{part:rs} are such models), and the one the project's terrain-transport scenario
+solves over the Kandy basin.
+
+\subsubsection{From the transport equation back to the box}
+
+Integrate the continuity equation over a whole volume $V$. By the divergence theorem, the volume integral of
+$\nabla\cdot\mathbf F$ equals the net flux through the boundary, so
+\[
+\frac{dM}{dt}=\underbrace{F_{\text{in}}-F_{\text{out}}}_{\text{boundary flows}}
++\underbrace{E+P-L-D}_{\text{inside}},\qquad M=\int_V C\,dV .
+\]
+If the box is \emph{well mixed}---the same concentration everywhere inside---then $M=CV$ and the outflow carries
+air at concentration $C$. That is the \textbf{box model}, the workhorse of environmental systems science
+\parencite{Jacob1999,Harte1988}. Its price is the loss of all spatial detail inside the box; its reward is that every
+term becomes a number you can estimate.
+
+\begin{aside}{Where conservation lives in the Kandy model}
+The delivered field obeys a conservation law by construction. The temporal anchor $T(t)$ is the basin-mean
+concentration, and the spatial pattern $P$ has mean one over the basin every hour, so the basin mean of the field is
+exactly $T(t)$. The project calls this the \emph{T-lock} (Part~\ref{part:model}); it is mass conservation for the box,
+and \texttt{test\_conservation.py} checks it on every rebuild.
+\end{aside}
+
+% ==================================================================================================
+\subsection{Steady state and residence time}\label{sec:sys:steady}
+
+\subsubsection{The steady state of a box}
+
+A box is in \textbf{steady state} when its stock does not change: inputs balance outputs. Take the simplest
+ventilated box: air enters at concentration $C_{\text{in}}$ with wind speed $u$ through a face of height $H$ and width
+$W$, the box has length $L$ along the wind, emission inside is $E$ (mass per time), and losses other than outflow are
+negligible. Then
+\[
+V\frac{dC}{dt}=u H W\,C_{\text{in}}-u H W\,C+E .
+\]
+At steady state the left side is zero and
+\[
+C=C_{\text{in}}+\frac{E}{u\,H\,W}.
+\]
+The concentration in the city is the concentration of the air arriving plus an excess set by local emission
+divided by the volume flux of ventilating air. This is the result checked dimensionally in
+Section~\ref{sec:sys:measure}, and it is the physical skeleton of the project's additive model: $C_{\text{in}}$ is
+the regional background $B$, the excess is the local increment $T-B$ (Section~\ref{sec:sys:coupled}).
+
+\subsubsection{Residence time, three ways}
+
+The \textbf{residence time} (or turnover time) of a box at steady state is the stock divided by the throughput:
+\[
+\tau=\frac{M}{F_{\text{out}}}=\frac{M}{F_{\text{in}}} .
+\]
+\textcite{BolinRodhe1973} showed that the same symbol hides three different questions, and that they share an
+answer only under conditions worth knowing:
+\begin{enumerate}
+\item \textbf{Turnover time}, $M/F$: how long the throughput would take to replace the stock.
+\item \textbf{Mean transit time}: the average time a parcel spends in the box between entering and leaving. For any
+  box at steady state it equals the turnover time.
+\item \textbf{Mean age} of what is in the box at a given moment, and the \textbf{e-folding time} of a perturbation.
+  For a well-mixed box with first-order removal these too equal $M/F$; for a poorly mixed box they do not---a
+  stagnant corner holds old material that the throughput rarely reaches.
+\end{enumerate}
+For a well-mixed ventilated box, $F_{\text{out}}=uHW\,C$ and $M=LWH\,C$, so
+\[
+\tau_{\text{vent}}=\frac{L}{u},
+\]
+the time the wind takes to cross the box. The project calls this the \emph{flushing time}.
+
+\subsubsection{Several sinks: rates add}
+
+If material leaves by several independent first-order routes, each with its own lifetime $\tau_i$, the loss rates
+add and the lifetimes combine like resistors in parallel:
+\[
+\frac{1}{\tau}=\sum_i\frac{1}{\tau_i}.
+\]
+The fastest sink dominates the residence time. That is the most useful fact in this Part for deciding which process
+matters.
+
+\begin{worked}{which sink empties the Kandy box?}
+\step{1. Ventilation.} The median midday flushing time, from ERA5 wind across 15\,km, is
+\claim{thy.t7.flush_day}\,h; at night \claim{thy.t7.flush_night}\,h. Rate by day: $1/1.8\,\mathrm{h}=0.56\,
+\mathrm{h^{-1}}$.
+
+\step{2. Dry deposition.} Particles of 0.1--1\,µm settle and stick to surfaces with a deposition velocity $v_d$ of
+order 0.01--0.1\,cm\,s$^{-1}$ \parencite[ch.\,19]{SeinfeldPandis2016}. A layer of depth $H$ loses them on the time
+scale $H/v_d$. At $v_d=0.1$\,cm\,s$^{-1}$: \claim{sys.dep.vd01.mid_d}\,days for the midday layer, \claim{sys.dep.vd01.night_d}
+days for the night layer; at 0.01\,cm\,s$^{-1}$, \claim{sys.dep.vd001.mid_d} and \claim{sys.dep.vd001.night_d}\,days.
+Rate by day, at best: $1/(11\times24\,\mathrm{h})=0.004\,\mathrm{h^{-1}}$.
+
+\step{3. Rain.} Washout acts only when it rains and is strongest for the regional air mass (the background falls by
+about a fifth on wet days, ledger F.145).
+
+\step{4. Combine.} By day the ventilation rate is about 150 times the deposition rate, so
+$\tau\approx\tau_{\text{vent}}$: \textbf{the wind empties the city box; settling is irrelevant to it.} For the
+regional air mass the reverse holds: there is no ``outside'' to flush to on the scale of South Asia, so its residence
+time is set by rain and deposition---days to a week.
+\end{worked}
+
+\subsubsection{The closure test: does the budget balance?}
+
+A budget is a hypothesis. If the stock, the residence time and the inflow are all measured independently, the
+budget must close; when it does not, one of them is wrong, and finding which is research.
+
+\begin{worked}{the Kandy budget does not close}
+\step{1. Stock of the local excess.} The mean daytime excess over the background in 2019 was
+\claim{thy.t2.excess_2019}\,µg\,m$^{-3}$. Over the midday volume that is \claim{sys.stock.excess_mass_t}\,tonnes.
+
+\step{2. Outflow implied by flushing.} At steady state the outflow equals stock over residence time:
+$1.45\times10^{6}\,\mathrm{g}/(1.8\times3600\,\mathrm{s})=$ \claim{sys.stock.outflow_gs}\,g\,s$^{-1}$, so the
+inflow from local emission must be the same.
+
+\step{3. Inventory.} EDGAR v8.1 puts primary PM\textsubscript{2.5} emission in the domain at
+\claim{thy.t2.edgar_2019}\,g\,s$^{-1}$ (\claim{sys.stock.edgar_t_day}\,t\,day$^{-1}$).
+
+\step{4. Closure.} The budget needs about eight times the inventory. Put the other way: at the inventory's rate it
+would take \claim{sys.stock.refill_h}\,h to refill the excess that the wind removes in 1.8\,h.
+
+\step{5. Which term is wrong?} Three candidates, all plausible (ledger F.146): the ventilation of a sheltered valley
+is slower than ERA5's 31\,km wind implies (F.144); part of the excess is \emph{secondary} mass formed from gases, which
+no primary inventory counts (Part~\ref{part:physics}); and the inventory misses sources such as domestic biomass
+burning. The closure gap is a measured fact; its attribution is open.
+\end{worked}
+
+\begin{viva}{why should the examiner believe the local fraction if the budget does not close?}
+Because the local fraction is not computed from the budget. It is measured at the station from the composition of
+the air (a combustion tracer) and from the excess over clean regional towns (ledger F.134), and the decomposition
+reproduces it. The budget gap concerns the \emph{source} of the excess, not its \emph{size}. A good answer separates
+``how much local excess is there'' (measured) from ``where it comes from'' (open), and names the three candidate
+explanations.
+\end{viva}
+
+% ==================================================================================================
+\subsection{Response to change}\label{sec:sys:response}
+
+Real systems are never at steady state for long: emissions follow the traffic, the mixing height follows the sun,
+the wind follows the weather. How a box responds to a changing input is what links its residence time to the time
+series a monitor records.
+
+\subsubsection{The first-order equation}
+
+Write the box in concentration units, with input $s(t)$ (concentration added per unit time, emission divided by
+volume) and first-order removal with residence time $\tau$:
+\[
+\frac{dC}{dt}=s(t)-\frac{C}{\tau}.
+\]
+This one equation describes a ventilated city, a lake receiving a pollutant, a body clearing a drug and a capacitor
+charging through a resistor. Its behaviour under three kinds of input is all you need.
+
+\textbf{Step input.} Switch on a constant $s_0$ at $t=0$ with $C(0)=0$. The solution is
+\[
+C(t)=s_0\tau\left(1-e^{-t/\tau}\right).
+\]
+The box approaches its steady state $s_0\tau$ exponentially, reaching 63\,\% of it after one residence time and 95\,\%
+after three. \emph{Steady state concentration equals input rate times residence time}: double the residence time
+and you double the concentration, for the same emission.
+
+\textbf{Pulse input.} Release a single puff that raises the concentration by $C_0$. It decays as
+$C(t)=C_0e^{-t/\tau}$. The function $h(t)=e^{-t/\tau}$ is the box's \emph{impulse response}; any input can be built
+from pulses, and because the equation is linear the response to any input is the sum of the responses to its
+pulses (the convolution $C=h*s$).
+
+\textbf{Periodic input.} Let the input oscillate: $s(t)=s_0+s_1\cos\omega t$, with angular frequency
+$\omega=2\pi/\text{period}$.
+
+\step{Trial solution.} The steady part responds as before, $s_0\tau$. For the oscillating part try
+$C_1(t)=a\cos\omega t+b\sin\omega t$. Substituting,
+\[
+-a\omega\sin\omega t+b\omega\cos\omega t=s_1\cos\omega t-\frac{a}{\tau}\cos\omega t-\frac{b}{\tau}\sin\omega t .
+\]
+\step{Match coefficients.} Cosine: $b\omega=s_1-a/\tau$. Sine: $-a\omega=-b/\tau$, so $b=a\omega\tau$. Then
+$a=s_1\tau/(1+\omega^2\tau^2)$ and $b=s_1\omega\tau^2/(1+\omega^2\tau^2)$.
+\step{Amplitude and phase.} Writing $C_1=A\cos(\omega t-\phi)$,
+\[
+A=\sqrt{a^2+b^2}=\frac{s_1\tau}{\sqrt{1+(\omega\tau)^2}},\qquad \tan\phi=\omega\tau .
+\]
+
+\begin{keyidea}{a box is a low-pass filter}
+Compared with the response it would have if it adjusted instantly ($s_1\tau$), the box passes a fraction
+$1/\sqrt{1+(\omega\tau)^2}$ of a periodic forcing and delays it by $\phi/\omega$. Forcing slower than the residence
+time ($\omega\tau\ll1$) passes through almost untouched; forcing faster than it ($\omega\tau\gg1$) is smoothed away
+and lags by a quarter period. A store with a long residence time cannot follow fast changes in its inputs
+(Figure~\ref{fig:sys:response}).
+\end{keyidea}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{figsys1}
+\caption{Response of a first-order box to periodic forcing, against $\omega\tau$. Markers: the Kandy city box (flushing
+time by day and by night) under the daily cycle, and the regional box (residence time taken as the
+\claim{thy.t7.B_efold_d}-day memory of the background) under the daily and the seasonal cycles.}\label{fig:sys:response}
+\end{figure}
+
+\begin{worked}{why the background is flat within a day and the city is not}
+\step{1. City box, daily cycle.} $\tau=1.8$\,h, $\omega=2\pi/24$\,h, so $\omega\tau=0.47$. The box passes
+\claim{sys.resp.city_day_daily.amp} of the traffic cycle and delays it by \claim{sys.resp.city_day_daily.lag_h}\,h. With
+the slower night flushing: \claim{sys.resp.city_night_daily.amp} and \claim{sys.resp.city_night_daily.lag_h}\,h.
+
+\step{2. Regional box, daily cycle.} The background's anomalies forget over about \claim{thy.t7.B_efold_d}\,days, so take
+$\tau=72$\,h: $\omega\tau=18.8$, amplitude \claim{sys.resp.regional_daily.amp}. A regional air mass that lives for days
+passes on only 5\,\% of any daily rhythm in its sources.
+
+\step{3. Regional box, seasonal cycle.} $\omega\tau=0.05$: amplitude \claim{sys.resp.regional_seasonal.amp}, lag about three
+days. The monsoon cycle passes straight through.
+
+\step{4. Reading.} The project's background $B$ is built flat within each day and varying from day to day
+(Part~\ref{part:model}). That was a construction choice; the box physics says it is the behaviour a multi-day
+reservoir would show anyway. The city's local excess, flushed every two hours, carries the full daily cycle of its
+sources---the morning and evening rush that every Kandy record shows.
+\end{worked}
+
+\subsubsection{Random forcing: a box is an autoregressive process}
+
+Now let the input be random: the weather and the traffic jostle the box at every step. Step the first-order equation
+forward over a time step $\Delta t$ (one hour). The exact solution over one step is
+\[
+C_{n+1}=\varphi\,C_n+\varepsilon_n,\qquad \varphi=e^{-\Delta t/\tau},
+\]
+where $\varepsilon_n$ collects the input received during the step. This is the \textbf{first-order autoregressive
+model}, AR(1), of statistics (Part~\ref{part:stats}). If the inputs are independent from hour to hour, the
+correlation between the series and itself $k$ steps later is
+\[
+\rho(k)=\varphi^{k}=e^{-k\Delta t/\tau}.
+\]
+The autocorrelation decays exponentially, falling to $1/e$ after exactly one residence time. \textbf{The memory you
+measure in a time series is the residence time of the system that produced it}---provided the forcing has no memory
+of its own. (The continuous-time version is the Ornstein--Uhlenbeck process; the physics and the statistics are the
+same object.)
+
+\textbf{Persistent forcing.} Weather does have memory: a stagnant spell lasts days. If the input itself is an AR(1)
+process with time scale $\tau_f$, the output's autocorrelation is a blend of two exponentials,
+\[
+\rho(s)=\frac{\tau_f\,e^{-s/\tau_f}-\tau\,e^{-s/\tau}}{\tau_f-\tau},
+\]
+(obtained by multiplying the spectra of forcing and box and transforming back; the project checked it against a
+numerical simulation before using it). When $\tau_f\gg\tau$ the slow forcing sets the memory and the box's own short
+residence time is hidden.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{figsys2}
+\caption{Autocorrelation of the hourly local excess at the CEA station (month-by-hour means removed), against a single
+flushing box with the residence time computed from the wind, and against the sum of a fast and a slow first-order
+process fitted to lags 0--96\,h.}\label{fig:sys:memory}
+\end{figure}
+
+\begin{worked}{two clocks in the Kandy local excess}
+\step{1. One box.} A box flushed in \claim{sys.mem.onebox_tau_h}\,h (the mean of the day and night flushing times)
+should forget within hours: autocorrelation $e^{-6/2.5}=$ \claim{sys.mem.onebox_acf_6h} at a lag of 6\,h. The observed
+value is \claim{sys.mem.obs_acf_6h} (Figure~\ref{fig:sys:memory}). The single box is wrong by a factor of five.
+
+\step{2. Two processes.} Fit $\rho(s)=w\,e^{-s/\tau_1}+(1-w)\,e^{-s/\tau_2}$, the autocorrelation of two independent
+first-order processes added together, with all three numbers free. The fit gives $\tau_1=$ \claim{sys.mem.t1_h}\,h,
+carrying \claim{sys.mem.w_fast_pct}\,\% of the variance, and $\tau_2=$ \claim{sys.mem.t2_d}\,days (error
+\claim{sys.mem.rmse} against \claim{sys.mem.onebox_rmse} for the single box).
+
+\step{3. Reading.} Nothing told the fit the flushing time, yet its fast clock lands on it (1.8--3.2\,h from the wind).
+Its slow clock lands on the memory of the background (\claim{thy.t7.B_efold_d}\,days). Half of the hour-to-hour
+variation of the local excess is the basin flushing itself; the other half rides on multi-day weather regimes that
+change how well the basin is ventilated. Small bumps at 24, 48 and 72\,h are the part of the daily cycle that differs
+from day to day and is not removed by subtracting an average.
+\end{worked}
+
+\begin{pitfall}{a short-memory box behind a long-memory series}
+The project's first estimate of the local excess's memory (ledger F.145) read the $1/e$ lag directly---18\,h---and
+compared it with the flushing time, finding the excess ``remembers longer than one flushing time''. Both numbers were
+right; the comparison was incomplete. A single e-folding lag summarises a curve that is really two exponentials, and
+the 18\,h is neither of the two time scales. Fit the shape before interpreting the lag.
+\end{pitfall}
+
+\begin{aside}{Memory reduces information}
+Because successive days are correlated, a record of $n$ days holds the information of fewer independent days. For an
+AR(1) series with lag-one correlation $\rho$, the effective sample size is $n(1-\rho)/(1+\rho)$. The CEA daily
+record has $n=$ \claim{guide.cea.n} days and $\rho=$ \claim{guide.cea.rho1} after removing the seasonal cycle, so it is
+worth about \claim{guide.cea.neff} independent days. This is why the project's confidence intervals resample whole
+blocks of days or whole months, never single days (Part~\ref{part:uncert}).
+\end{aside}
+
+% ==================================================================================================
+\subsection{Coupled boxes and superposition}\label{sec:sys:coupled}
+
+\subsubsection{The regional box feeding the city box}
+
+Put two boxes in series. The \textbf{regional box} is the polluted air mass over southern India and Sri Lanka, with
+residence time $\tau_R$ of days and sources $s_R$ spread over thousands of kilometres. The \textbf{city box} is the
+Kandy basin, ventilated by air from the regional box with flushing time $\tau_f$ and local sources $s_c$:
+\[
+\frac{dR}{dt}=s_R-\frac{R}{\tau_R},\qquad
+\frac{dC}{dt}=s_c+\frac{R-C}{\tau_f}.
+\]
+The city box feeds nothing back to the regional box that matters: Kandy's emission is a negligible share of the
+region's. This one-way coupling makes the system \emph{triangular}, and it can be solved in order. The regional box
+behaves as in Section~\ref{sec:sys:response} on its own. The city box sees it as an input. At steady state
+\[
+C=R+s_c\,\tau_f ,
+\]
+which is the urban box of Section~\ref{sec:sys:steady} with $C_{\text{in}}=R$. The two eigenvalues of the system,
+$-1/\tau_R$ and $-1/\tau_f$, are its two clocks, which is why the local excess in Figure~\ref{fig:sys:memory} shows two.
+
+\subsubsection{Superposition}
+
+Both equations are \textbf{linear} in the concentrations: no term multiplies two concentrations or raises one to a
+power. For linear systems the response to a sum of inputs is the sum of the responses. Write the city concentration as
+\[
+C=\underbrace{R}_{\text{what the region delivers}}+\underbrace{(C-R)}_{\text{what local sources add}} ,
+\]
+and each part can be computed, studied and mapped separately. This is the physical licence for the project's additive
+model, $\mathrm{PM}=B+(T-B)\,P$: a regional background, uniform over the basin, plus a local increment that carries the
+spatial pattern of local sources \parencite{Jacob1999}.
+
+\begin{keyidea}{where superposition fails}
+Superposition holds exactly for transport and for first-order loss. It fails whenever the output depends on a
+\emph{product} of inputs. Ammonium nitrate forms only where nitric acid (largely from local traffic) meets ammonia
+(largely agricultural and regional), so the mass formed from city air mixed with regional air can exceed the sum of
+what either would form alone (Part~\ref{part:physics}). Such mass belongs to neither box; the decomposition assigns it to
+the local increment by default. The project's local fraction is therefore a property of the decomposition, never a
+source apportionment.
+\end{keyidea}
+
+\subsubsection{Two time scales inside one box: the Damköhler number}
+
+Whether chemistry happens inside the city box or upwind of it depends on the ratio of two residence times, the
+\textbf{Damköhler number}:
+\[
+\mathrm{Da}=\frac{\tau_{\text{transport}}}{\tau_{\text{reaction}}}.
+\]
+If $\mathrm{Da}\ll1$ the air leaves before it reacts; if $\mathrm{Da}\gg1$ it reacts before it leaves.
+
+\begin{worked}{is sulphate made in Kandy?}
+\step{1. Reaction time.} Sulphur dioxide is oxidised to sulphate in clear air mainly by the hydroxyl radical. With a
+rate coefficient near $1\times10^{-12}$\,cm$^3$\,s$^{-1}$ and a daytime mean OH of $10^{6}$\,cm$^{-3}$, the lifetime is
+$1/(10^{-12}\times10^{6})=10^{6}$\,s, about 12 days (Part~\ref{part:physics}).
+
+\step{2. Transport time.} The city box flushes in about 2\,h.
+
+\step{3. Damköhler number.} $\mathrm{Da}\approx2\,\mathrm{h}/290\,\mathrm{h}\approx0.007$. Gas-phase sulphate is not made in
+the basin; SO\textsubscript{2} emitted in Kandy becomes sulphate tens to hundreds of kilometres downwind.
+
+\step{4. Reading.} The sulphate in Kandy's air arrives with the regional air mass. This is consistent with the
+project's chemical test (ledger F.93): air arriving from the Indian continent is richer in secondary aerosol than
+marine air. Cloud droplets oxidise SO\textsubscript{2} far faster, so the argument holds for clear-air conditions.
+\end{worked}
+
+% ==================================================================================================
+\subsection{Feedbacks, non-linearity and thresholds}\label{sec:sys:feedback}
+
+\subsubsection{Feedback loops}
+
+A \textbf{feedback} exists when a system's output alters one of its own inputs. In a \emph{negative} feedback the
+alteration opposes the change and stabilises the system; in a \emph{positive} feedback it reinforces the change
+\parencite{Meadows2008}. Write a perturbation $\Delta x_0$ applied to a system whose output feeds back a fraction $g$
+(the \emph{gain}) of itself as extra input. The total change is
+\[
+\Delta x=\Delta x_0\,(1+g+g^2+\dots)=\frac{\Delta x_0}{1-g}\quad (|g|<1).
+\]
+A negative gain shrinks the response; a positive gain below one amplifies it; a gain of one or more runs away.
+
+\begin{example}{the aerosol--boundary-layer feedback}
+Particles that absorb and scatter sunlight reduce the heating of the ground. A cooler surface drives weaker
+turbulence, so the mixed layer grows less in the morning and stays shallower. A shallower layer concentrates the same
+emission into less air, raising PM\textsubscript{2.5}, which reduces surface heating further. This positive feedback
+has been measured in Chinese megacities during haze, where black carbon heats the upper boundary layer and caps
+mixing \parencite{Petaja2016,Ding2016BC}. It matters at concentrations of a hundred or more µg\,m$^{-3}$; at Kandy's
+annual levels near \claim{sys.stock.T_mean}\,µg\,m$^{-3}$ it is expected to be weak, and the project has not tested it.
+\end{example}
+
+\subsubsection{Fixed points and their stability}
+
+A one-variable system $dx/dt=f(x)$ comes to rest where $f(x^*)=0$. Linearise near the fixed point:
+$d(\delta x)/dt=f'(x^*)\,\delta x$. If $f'(x^*)<0$ small disturbances decay with time scale $1/|f'(x^*)|$ and the
+fixed point is \emph{stable}; if $f'(x^*)>0$ they grow. For the first-order box, $f(C)=s-C/\tau$, $f'=-1/\tau$: the
+steady state is stable and the recovery time is the residence time. Stability and residence time are the same
+property seen from two sides.
+
+\subsubsection{Regimes and thresholds}
+
+Some systems switch between distinct states when a forcing crosses a threshold. The nocturnal boundary layer is one:
+when the ground cools fast enough, a surface inversion forms and turbulent mixing nearly stops, decoupling the
+ground layer from the air above (Part~\ref{part:met}). Model behaviour changes discontinuously across such switches.
+The project's increment split, $B+\max(T-B,0)\,P+\min(T-B,0)$, has the same form: above the background the local
+pattern shapes the field; below it the basin is ventilated and uniform. Decision-tree models
+(Part~\ref{part:ml}) are well suited to regimes because a tree splits its inputs at thresholds.
+
+\begin{pitfall}{a normalisation that makes a term inert}
+In August 2026 a dilution factor was added to lower the background at midday, and normalised to mean one within each
+day. The normalisation made it arithmetically incapable of lowering the midday background, because a factor that
+averages to one over a window can only redistribute within that window, never change its total (gotcha \#72). In
+systems language: a mean-preserving transformation conserves the stock over its averaging window. Check what a
+modulation conserves before expecting it to change that quantity.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{Separation of scales}\label{sec:sys:scales}
+
+\subsubsection{The ladder of time scales}
+
+Air pollution varies on every time scale from seconds to decades, but not evenly: each process has its own clock, and
+the clocks are spread over many orders of magnitude.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l l X}
+\toprule
+Time scale & Process & What sets it at Kandy \\
+\midrule
+seconds--minutes & turbulent eddies, single plumes & wind speed, roughness of the city \\
+1--3 hours & flushing of the basin & \claim{thy.t7.flush_day}--\claim{thy.t7.flush_night}\,h from 15\,km / wind \\
+24 hours & daily cycle & sun (mixing height), traffic, cooking \\
+2--7 days & weather regimes; particle lifetime & synoptic systems; rain and deposition \\
+months & monsoons & south-west (May--Sep), north-east (Dec--Feb), inter-monsoons \\
+years & economy, ENSO, policy & the 2021 lockdowns, the 2022 fuel crisis \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsubsection{The spectrum: variance by time scale}
+
+A time series can be decomposed into oscillations of all periods. The \textbf{power spectrum} reports how much of the
+variance sits at each period (Part~\ref{part:stats}). Figure~\ref{fig:sys:spectrum} shows it for hourly PM\textsubscript{2.5}
+at the CEA station. Three features carry the physics.
+\begin{enumerate}
+\item \textbf{Lines at 24\,h and its harmonics} (12, 8, 6\,h). A daily cycle with two rush-hour peaks is not a pure
+  sine wave, so it needs several harmonics to describe it; the 12-hour line is strong because the day has two peaks.
+\item \textbf{A red continuum.} Power rises steadily from short to long periods. A first-order box driven by random
+  forcing has exactly this shape: flat at periods much longer than its residence time, falling as
+  $1/(1+\omega^2\tau^2)$ at shorter ones.
+\item \textbf{A half-year peak.} The two monsoons give Kandy two seasons of clean air and two of polluted air each year.
+\end{enumerate}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{figsys3}
+\caption{Power spectrum of hourly ln PM\textsubscript{2.5} at the CEA station, 2019--2023, by the Lomb--Scargle method (which
+tolerates the record's gaps). Faint: the raw periodogram. Bold: median power in logarithmic bins.}\label{fig:sys:spectrum}
+\end{figure}
+
+\subsubsection{Why separation matters: mean and fluctuation}
+
+When processes are well separated in time, a quantity can be split into a slowly varying mean and a fast fluctuation,
+$x=\bar x+x'$, with the average taken over a window longer than the fast scale and shorter than the slow one. This is
+the \textbf{Reynolds decomposition} of turbulence theory, and its algebra has one rule that matters everywhere: the
+average of a product is not the product of the averages,
+\[
+\overline{xy}=\bar x\,\bar y+\overline{x'y'} .
+\]
+The extra term, the covariance of the fluctuations, is where much of the physics lives. The turbulent flux of a
+pollutant is $\overline{w'C'}$, the covariance of vertical wind and concentration. A person's exposure is the average
+of concentration times presence, which exceeds the average concentration times the average presence when people are
+where the air is dirtiest (Part~\ref{part:health}).
+
+\begin{keyidea}{scale separation is what makes the decomposition possible}
+The project splits PM\textsubscript{2.5} into a background that changes from day to day and an increment that changes
+hour by hour. That split is meaningful only because the two processes have well-separated clocks---days for the
+regional air mass, hours for the basin---as Figure~\ref{fig:sys:memory} shows directly. The same separation sets
+the block length of the project's bootstrap: blocks must be longer than the slow memory of a few days, so that blocks
+are nearly independent of one another.
+\end{keyidea}
+
+% ==================================================================================================
+\subsection{The Kandy model as a system}\label{sec:sys:map}
+
+Every term of the delivered model can now be named as a part of the system.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l l X}
+\toprule
+System element & In the model & Where it is estimated \\
+\midrule
+Boundary & the 15\,km domain, ground to mixed-layer top & fixed design (Part~\ref{part:geo}) \\
+Stock (intensive) & basin-mean concentration $T(t)$ & learned anchor, re-anchored in level (Part~\ref{part:ml}) \\
+Inflow concentration & regional background $B(t)$ & satellite floor $\times$ reanalysis shape (Part~\ref{part:model}) \\
+Local addition & increment $T-B$ & difference of the two \\
+Conservation law & T-lock: basin mean of field $=T$ & tested every rebuild \\
+Residence time & flushing 1.8--3.2\,h; regional days & wind; the series' own memory \\
+Forcing & weather, traffic, monsoon & ERA5, emission timing, calendar \\
+Regime switch & increment split at $T=B$ & built into the equation \\
+Spatial structure inside the box & pattern $P$ (mean one) & assumed from satellite and terrain \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Seen this way, the model is a two-box system with a conservation law and a spatial redistribution. The box physics
+explains its time structure and has been tested against the station (ledger F.144--F.146): the time scales and the
+background's behaviour agree with physics, the ventilation of the valley floor does not follow the reanalysis, and
+the budget does not close against the emission inventory. The spatial structure inside the box is the one part the
+systems frame cannot supply; it needs measurements at more than one place.
+
+% ==================================================================================================
+\subsection{Check yourself}
+
+\begin{enumerate}
+\item Name the stock, two inflows, two outflows, one forcing and one parameter of the Kandy basin box.
+\item Why can a concentration rise at night while the mass of particles in the box falls?
+\item Show that $E/(uHW)$ has the units of a concentration, and say in words what the denominator is.
+\item Derive the continuity equation for a small box, and say which approximation the derivation makes.
+\item State the three meanings of ``residence time'' and the condition under which they coincide.
+\item A box loses material by ventilation (2\,h) and deposition (10 days). What is its residence time, to two
+  figures, and which process sets it?
+\item A box with residence time 6\,h is driven by a daily cycle. What fraction of the cycle's amplitude does it pass,
+  and how late is its peak?
+\item Why is a series produced by a first-order box an AR(1) process, and how is its lag-one correlation related to
+  $\tau$?
+\item The local excess at the CEA station has a $1/e$ lag of 18\,h, but the basin flushes in 2--3\,h. Give the
+  explanation supported by Figure~\ref{fig:sys:memory}.
+\item Why does superposition license the additive model, and give one chemical reason it can fail.
+\item Estimate the Damköhler number for SO\textsubscript{2} oxidation in the Kandy basin and say what it implies.
+\item Explain why the average of concentration times presence is not the average concentration times the average
+  presence, and what the difference means for exposure.
+\end{enumerate}

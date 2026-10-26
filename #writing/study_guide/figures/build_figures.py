@@ -1113,6 +1113,113 @@ def fig14_1():
     fig.tight_layout(); save(fig, "fig14_1")
 
 
+# ── Part: Environmental systems science (2026-10-26) ────────────────────────────────────────────
+def _claimv(k):
+    return float(_claims()[k]["value"])
+
+
+def _excess_acf(maxlag=96):
+    J = hourly()
+    full = pd.date_range(J.index.min(), J.index.max(), freq="h")
+    E = J.E.reindex(full)
+    an = E - E.groupby([E.index.month, E.index.hour]).transform("mean")
+    return acf(an.values, maxlag)
+
+
+def figsys1():
+    """First-order box under periodic forcing: amplitude ratio and phase lag against omega*tau, with Kandy's boxes."""
+    x = np.logspace(-3, 2.3, 400)                       # omega * tau
+    amp = 1 / np.sqrt(1 + x ** 2); lag = np.degrees(np.arctan(x))
+    fig, ax = plt.subplots(1, 2, figsize=(W2, 2.75))
+    ax[0].semilogx(x, amp, color=TEAL, lw=1.8); ax[1].semilogx(x, lag, color=TEAL, lw=1.8)
+    td, tn, tb = _claimv("thy.t7.flush_day"), _claimv("thy.t7.flush_night"), 24 * _claimv("thy.t7.B_efold_d")
+    wd, ws = 2 * np.pi / 24, 2 * np.pi / 8760
+    pts = [("city box, daily cycle", wd * td, AMBER, "o"), ("city box, daily cycle (night flushing)", wd * tn, AMBER, "s"),
+           ("regional box, daily cycle", wd * tb, RED, "D"), ("regional box, seasonal cycle", ws * tb, GREEN, "^")]
+    for lab, xx, c, m in pts:
+        a = 1 / np.sqrt(1 + xx ** 2)
+        ax[0].plot(xx, a, m, color=c, ms=6, label=lab)
+        ax[1].plot(xx, np.degrees(np.arctan(xx)), m, color=c, ms=6)
+    ax[0].set_xlabel(r"$\omega\tau$  (forcing frequency × residence time)"); ax[0].set_ylabel("response amplitude / forcing")
+    ax[1].set_xlabel(r"$\omega\tau$"); ax[1].set_ylabel("phase lag (degrees)")
+    ax[0].set_title("Amplitude passed through the box"); ax[1].set_title("Delay of the response")
+    ax[0].axvline(1, color=GREY, lw=0.7, ls=":"); ax[1].axvline(1, color=GREY, lw=0.7, ls=":")
+    ax[1].set_yticks([0, 30, 60, 90])
+    h, l = ax[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", ncol=2, fontsize=8.5, bbox_to_anchor=(0.5, -0.13))
+    panel(ax[0], "a"); panel(ax[1], "b")
+    fig.tight_layout(); save(fig, "figsys1")
+
+
+def _two_process_fit(obs):
+    """rho(s) = w exp(-s/t1) + (1-w) exp(-s/t2): a fast and a slow first-order process added. Grid least squares."""
+    L = np.arange(len(obs)); best = None
+    for t1 in np.arange(1, 8.01, 0.25):
+        for w in np.arange(0.05, 0.96, 0.01):
+            for t2 in np.arange(12, 400, 2.0):
+                e = np.mean((w * np.exp(-L / t1) + (1 - w) * np.exp(-L / t2) - obs) ** 2)
+                if best is None or e < best[0]:
+                    best = (e, t1, w, t2)
+    return best
+
+
+def figsys2():
+    """Memory of the local excess at the CEA station: one flushing box against a fast + slow pair of processes."""
+    obs = _excess_acf(96); L = np.arange(len(obs))
+    tau = 0.5 * (_claimv("thy.t7.flush_day") + _claimv("thy.t7.flush_night"))
+    # the fit is computed once, by kandy_pm25/scripts/systems_part_numbers_2026_10_26.py; text (claims sys.mem.*) and
+    # figure read the same file
+    m = json.load(open(DEC / "systems_part_2026_10_26.json", encoding="utf-8"))["memory"]
+    t1, w, t2 = m["t1_h"], m["w_fast"], m["t2_h"]
+    fig, ax = plt.subplots(figsize=(W1, 2.9))
+    ax.plot(L, obs, color=AMBER, lw=2.0, label="observed: local excess E at the CEA station")
+    ax.plot(L, np.exp(-L / tau), color=SLATE, lw=1.3, ls="--", label=fr"one flushing box, $\tau$ = {tau:.1f} h (from wind)")
+    ax.plot(L, w * np.exp(-L / t1) + (1 - w) * np.exp(-L / t2), color=TEAL, lw=1.5,
+            label=fr"fast + slow fitted: $\tau_1$ = {t1:.1f} h ({100 * w:.0f} %), $\tau_2$ = {t2 / 24:.1f} d")
+    ax.axhline(np.exp(-1), color=GREY, lw=0.8, ls=":"); ax.text(95, np.exp(-1) + 0.03, "1/e", ha="right", color=GREY, fontsize=9)
+    for d in (24, 48, 72):
+        ax.annotate("", xy=(d, obs[d] + 0.02), xytext=(d, obs[d] + 0.12), arrowprops=dict(arrowstyle="->", color=GREY, lw=0.7))
+    ax.text(48, obs[48] + 0.14, "daily-cycle residue", ha="center", fontsize=8, color=GREY)
+    ax.set_xticks(range(0, 97, 12)); ax.set_xlabel("lag (hours)"); ax.set_ylabel("autocorrelation")
+    ax.set_ylim(-0.1, 1.02); ax.legend(loc="upper right", fontsize=8.5)
+    ax.set_title("Where the memory of the local excess comes from")
+    fig.tight_layout(); save(fig, "figsys2")
+
+
+def figsys3():
+    """Power spectrum of hourly PM2.5 at the CEA station (Lomb-Scargle, gaps allowed): peaks and the red continuum."""
+    from scipy.signal import lombscargle
+    J = hourly()
+    y = J.pm2_5.dropna()
+    y = y[y > 0]
+    t = (y.index - y.index[0]).total_seconds().values / 3600.0          # hours
+    v = np.log(y.values); v = v - v.mean()
+    periods = np.logspace(np.log10(2.5), np.log10(24 * 365.25), 6000)    # 2.5 h .. 1 yr
+    w = 2 * np.pi / periods
+    # scipy builds an (n_obs x n_freq) array; chunk the frequencies to keep memory small (~80 MB per chunk)
+    p = np.concatenate([lombscargle(t, v, w[i:i + 500], precenter=False, normalize=False) for i in range(0, len(w), 500)])
+    # smooth: median power in 40 log-spaced period bins, so the continuum can be read through the line noise
+    edges = np.logspace(np.log10(2.5), np.log10(24 * 365.25), 41)
+    idx = np.digitize(periods, edges) - 1
+    cen = np.sqrt(edges[:-1] * edges[1:]); med = np.array([np.median(p[idx == i]) for i in range(40)])
+    fig, ax = plt.subplots(figsize=(W1, 3.0))
+    ax.loglog(periods, p, color=TEAL, lw=0.5, alpha=0.25)
+    ax.loglog(cen, med, color=TEAL, lw=2.0, label="median power in log bins")
+    ylo, yhi = 1e-2, p.max() * 2
+    ax.set_ylim(ylo, yhi)
+    for per, lab in ((6, "6 h"), (8, "8 h"), (12, "12 h"), (24, "24 h"), (24 * 7, "7 d"), (24 * 365.25 / 2, "½ yr")):
+        ax.axvline(per, color=GREY, lw=0.6, ls=":")
+        ax.text(per * 0.96, yhi * 0.7, lab, rotation=90, ha="right", va="top", fontsize=8, color=GREY)
+    ax.axvspan(1.8, 3.2, color=AMBER, alpha=0.12, lw=0); ax.axvspan(24 * 2, 24 * 5, color=RED, alpha=0.08, lw=0)
+    ax.text(2.6, ylo * 1.6, "flushing", fontsize=8, color=AMBER, ha="center", va="bottom")
+    ax.text(24 * 3.2, ylo * 1.6, "weather regimes /\nparticle lifetime", fontsize=8, color=RED, ha="center", va="bottom")
+    ax.set_xlim(2.5, 24 * 365.25)
+    ax.set_xlabel("period (hours, log scale)"); ax.set_ylabel("spectral power of ln PM$_{2.5}$")
+    ax.legend(loc="lower right", fontsize=8.5)
+    ax.set_title("Variance by time scale, CEA Kandy 2019–2023")
+    fig.tight_layout(); save(fig, "figsys3")
+
+
 FIGS = {k: v for k, v in globals().items() if k.startswith("fig") and callable(v)}
 
 
