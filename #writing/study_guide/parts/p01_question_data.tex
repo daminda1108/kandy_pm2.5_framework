@@ -37,11 +37,11 @@ its own?
 The question has three parts, and each is answered by different Parts of this guide:
 
 \begin{enumerate}
-\item \textbf{The estimate} (Parts~\ref{part:ml}, \ref{part:physics} and~\ref{part:model}): a central value for every
-cell and hour.
+\item \textbf{The estimate} (Parts~\ref{part:ml} and~\ref{part:model}, built on the science of Parts~\ref{part:systems}
+to~\ref{part:rs}): a central value for every cell and hour.
 \item \textbf{Its uncertainty} (Part~\ref{part:uncert}): a 90\,\% interval, checked against observations.
-\item \textbf{Its evidence} (Parts~\ref{part:stats}, \ref{part:spatial}, \ref{part:physics} and~\ref{part:valid}): what
-each available record can and cannot confirm.
+\item \textbf{Its evidence} (Parts~\ref{part:stats}, \ref{part:ts}, \ref{part:spatial}, \ref{part:valid} and~\ref{part:physics}):
+what each available record can and cannot confirm.
 \end{enumerate}
 
 \subsubsection{Why Kandy}
@@ -58,7 +58,17 @@ been analysed.
 
 \textbf{PM\textsubscript{2.5}} is the mass of particles with an aerodynamic diameter of 2.5\,µm or less, per cubic
 metre of air. The \emph{aerodynamic} diameter is the diameter of a unit-density sphere that settles at the same speed,
-so it is defined by how a particle behaves in air, not by its shape (ENS\,4222 Part~5).
+so it is defined by how a particle behaves in air, not by its shape (ENS\,4222 Part~5). Precisely, it is the mass that
+passes an inlet removing half of the particles at 2.5\,µm (Part~\ref{part:meas}). A human hair is about 70\,µm across; the
+particles that carry most of PM\textsubscript{2.5}'s mass are a few tenths of a micrometre, a few hundred times thinner
+(Figure~\ref{fig:data:sizes}; Part~\ref{part:aerosol}).
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.62\linewidth]{figdataA}
+\caption{Sizes of airborne particles, with the PM\textsubscript{2.5} and PM\textsubscript{10} limits marked. Smoke, soot and smog lie
+inside PM\textsubscript{2.5}; pollen, cement dust and most settling dust lie outside it. Chart: Jisaac9 and Mieszko the first,
+Wikimedia Commons, CC BY-SA 3.0 (limits added).}\label{fig:data:sizes}
+\end{figure}
 
 \begin{center}\small
 \begin{tabularx}{\linewidth}{l X}
@@ -158,8 +168,8 @@ reading any new diurnal cycle (Part~\ref{part:physics}).
 % ==================================================================================================
 \subsection{Units and conversions}
 
-Particles are reported as mass concentrations. Gases are often reported as mixing ratios (ppb, ppm). At 25\,°C and
-1\,atm the molar volume is 24.45\,L, and
+Particles are reported as mass concentrations. Gases are often reported as mixing ratios (ppb, ppm). The conversion
+comes from the ideal gas law and is derived in Part~\ref{part:chem}; at 25\,°C and 1\,atm the molar volume is 24.45\,L, and
 \[
 C\,[\mu\mathrm g\,\mathrm m^{-3}]=\mathrm{ppb}\times\frac{M\,[\mathrm g\,\mathrm{mol}^{-1}]}{24.45}.
 \]
@@ -171,7 +181,8 @@ The 2008 gazette gives the 24-hour NO$_2$ limit as 100\,µg\,m$^{-3}$ or 0.05\,p
 
 \step{2. Compare.} Close to 100: the gazette rounds, and the conversion assumes 25\,°C and sea-level pressure.
 
-\step{3. At Kandy.} At about 500\,m the pressure is about 6\,\% lower, so one ppb carries about 6\,\% less mass. A
+\step{3. At Kandy.} At the station's \claim{chm.air.p_hpa}\,hPa and \claim{chm.air.t_mean}\,°C the air is
+\claim{chm.air.density_pct}\,\% thinner than at the standard, so one ppb carries that much less mass (Part~\ref{part:chem}). A
 conversion should state the temperature and pressure it assumes.
 \end{worked}
 

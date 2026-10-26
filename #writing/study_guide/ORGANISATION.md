@@ -24,7 +24,7 @@ whenever a Part is written, rewritten or moved.
 
 | # | Part | Block | Owns | Source file | State |
 |---|---|---|---|---|---|
-| 1 | The question and the data | A Foundations | the question, PM2.5 as a quantity, the records and their roles, time conventions, admissible inputs | `p01_question_data.tex` | written (pre-standard) — revise |
+| 1 | The question and the data | A Foundations | the question, PM2.5 as a quantity, the records and their roles, time conventions, admissible inputs | `p01_question_data.tex` | **upgraded to standard** (2026-10-26) |
 | 2 | Environmental systems science | A Foundations | stocks and flows, conservation, residence time, response to forcing, coupled boxes, feedbacks, scale separation | `p02_systems.tex` | **written to standard** |
 | 3 | Geography and geospatial foundations | A Foundations | coordinates and projections, rasters and vectors, terrain metrics, the domain and grid, exposure geography | `p03_geography.tex` | **upgraded to standard** (2026-10-26) |
 | 4 | The physical atmosphere | B Atmosphere | radiation and the surface energy balance, gas laws and hydrostatics, moisture and Clausius–Clapeyron, stability and inversions, forces and winds, the monsoons, the boundary layer, clouds and rain, Kandy's climate | `p04_atmosphere.tex` | **written to standard** (2026-10-26) |

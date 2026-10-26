@@ -110,5 +110,23 @@
   "license_url": "https://creativecommons.org/licenses/by/2.0",
   "artist": "SEDACMaps",
   "source": "Global Annual PM2.5 Grids from MODIS, MISR and SeaWiFS Aerosol Optical Depth (AOD) with GWR, 2015"
+ },
+ {
+  "file": "particle_size_chart.png",
+  "title": "File:Airborne-particulate-size-chart.svg",
+  "page": "https://commons.wikimedia.org/wiki/File:Airborne-particulate-size-chart.svg",
+  "license": "CC BY-SA 3.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Jisaac9, Mieszko the first",
+  "source": "This file was derived from:  Airborne-particulate-size-chart.jpg:"
+ },
+ {
+  "file": "lung_penetration.jpg",
+  "title": "File:Grain size dependence of penetration of airborne particulate matter.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Grain_size_dependence_of_penetration_of_airborne_particulate_matter.jpg",
+  "license": "CC0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "artist": "Dr Claire Horwell, Durham University, UK; Ken Donaldson USGS PD",
+  "source": "https://www.usgs.gov/media/images/grain-size-dependence-penetration-airborne-particulate-matter"
  }
 ]

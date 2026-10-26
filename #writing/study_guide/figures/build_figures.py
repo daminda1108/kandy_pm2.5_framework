@@ -2408,6 +2408,37 @@ def figgeo2():
     save(fig, "figgeo2")
 
 
+# ── Part 1 and Part 19 web figures (2026-10-26) ─────────────────────────────────────────────────
+def figdataA():
+    """Sizes of airborne particles (Wikimedia Commons) with the PM2.5 and PM10 limits marked."""
+    from PIL import Image
+    im = Image.open(WEB / "particle_size_chart.png").convert("RGBA")
+    bg = Image.new("RGBA", im.size, (255, 255, 255, 255)); bg.alpha_composite(im)
+    a = np.asarray(bg.convert("RGB")); h, w = a.shape[:2]
+    # axis read off the chart: 1 um gridline at x = 1114 px, one decade = 247.5 px (1920 px-wide rendering)
+    s = w / 1920.0
+    x1, dec = 1114 * s, 247.5 * s
+    xd = lambda d: x1 + dec * np.log10(d)
+    fig = plt.figure(figsize=(W1 * 0.62, W1 * 0.62 * h / w)); ax = fig.add_axes([0, 0, 1, 1]); ax.imshow(a); ax.axis("off")
+    top, bot = 125 * s, 2103 * s
+    ax.add_patch(mpl.patches.Rectangle((125 * s, top), xd(2.5) - 125 * s, bot - top, color=RED, alpha=0.13, lw=0))
+    ax.plot([xd(2.5)] * 2, [top, bot], color=RED, lw=2.2)
+    ax.plot([xd(10)] * 2, [top, bot], color=AMBER, lw=2.0, ls="--")
+    ax.text(xd(2.5) - 10 * s, bot - 60 * s, "PM$_{2.5}$", color=RED, fontsize=10, fontweight="bold", ha="right",
+            bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.85))
+    ax.text(xd(10) + 10 * s, bot - 60 * s, "PM$_{10}$", color=AMBER, fontsize=10, fontweight="bold",
+            bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.85))
+    save(fig, "figdataA")
+
+
+def fighlthA():
+    """How deep particles of each size reach into the lungs (Wikimedia Commons, CC0)."""
+    from PIL import Image
+    im = np.asarray(Image.open(WEB / "lung_penetration.jpg").convert("RGB")); h, w = im.shape[:2]
+    fig = plt.figure(figsize=(W1 * 0.62, W1 * 0.62 * h / w)); ax = fig.add_axes([0, 0, 1, 1]); ax.imshow(im); ax.axis("off")
+    save(fig, "fighlthA")
+
+
 FIGS = {k: v for k, v in globals().items() if k.startswith("fig") and callable(v)}
 
 
