@@ -802,8 +802,13 @@ Forward list only; history in `memory/SESLOG.md`. The 2026-10-06 list is archive
   Apte2011 and Adikaram2025 to Zotero** (hand-added to `references.json`; the next Better BibTeX export would drop them).
 - **At the next scheduled rebuild:** correct the Barkjohn coefficients in `calibrate_fect.py:107` to the paper's
   0.0862 / 5.75 (F.147); optionally move the conformal hour bands to local time (F.149b).
-- Research guide (`#writing/study_guide/`): rebuild with `python build.py --figs` after any model or claims change;
-  Panday & Prinn 2009 PDF still to fetch (MIT DSpace timed out).
+- Research guide (`#writing/study_guide/`): rebuild with `python build.py --figs` after any model or claims change
+  (Panday & Prinn 2009 PDF now in `references/library/`).
+- **Free-data day 2026-10-27:** one-time task `FreeDay_20261027` (00:01) runs `kandy_pm25/scripts/free_day_2026-10-27.sh`
+  (Paper 1 predictors + ENSO WAM ERA5, window 00:05-23:30, retries only before 23:00); `ENSO_ERA5_night` disabled for
+  26 Oct, re-enabled by the script and by `FreeDay_20261027_reenable` (23:45). **Check on 28 Oct:**
+  `kandy_pm25/logs/free_day_2026-10-27.log`, `predictors_night.log`, `#el nino/logs/era5_wam_night.log`, and that
+  `ENSO_ERA5_night` is Ready.
 - Webapp: deploy the local text commit and re-export after push approval; pack builder fixed but not re-run.
 - Thesis B's pool section `ch09_what_next/05-s-improvements-temporal-model.md` still says the humidity rebuild is deferred (B frozen).
 - Optional / exploratory: precipitation test with IMERG incl. CNEMC, Premasiri pixel test, hourly-BLH sensitivity (F.121 audit); drop-one attribution of the rich rung's +13 % (`b379r`); GBD 2021 download only if a burden figure returns.
