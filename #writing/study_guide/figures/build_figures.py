@@ -2757,6 +2757,66 @@ def figmod2():
     save(fig, "figmod2")
 
 
+def figval1():
+    """Taylor diagram of the four held-out arms at the CEA station (daily, after June 2021)."""
+    t = tourn(); h = t[t.index > "2021-06-30"].dropna(subset=["obs"])
+    arms = [("field", "delivered field", TEAL), ("cams_ratio", "scaled CAMS", AMBER),
+            ("geoscf_lin", "scaled GEOS-CF", SLATE), ("clim_month", "monthly climatology", GREEN)]
+    so = h.obs.std(ddof=0)
+    fig = plt.figure(figsize=(W1 * 0.8, W1 * 0.8)); ax = fig.add_axes([0.08, 0.3, 0.84, 0.64], projection="polar")
+    ax.set_thetamin(0); ax.set_thetamax(90); smax = 1.35 * so
+    ax.set_ylim(0, smax)
+    rt = np.array([0, 0.2, 0.4, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99])
+    ax.set_thetagrids(np.degrees(np.arccos(rt)), [f"{v:g}" for v in rt], fontsize=8)
+    ax.text(np.radians(48), smax * 1.13, "correlation", rotation=-42, ha="center", va="center", fontsize=9)
+    th = np.linspace(0, np.pi / 2, 200)
+    for e in (2, 4, 6, 8, 10):                                   # centred-RMS circles about the reference point
+        x = so + e * np.cos(np.linspace(0, np.pi, 300)); y = e * np.sin(np.linspace(0, np.pi, 300))
+        rr, tt = np.hypot(x, y), np.arctan2(y, x); ok = (rr <= smax) & (tt <= np.pi / 2)
+        ax.plot(tt[ok], rr[ok], color=GREY, lw=0.6, ls=":")
+        k = np.argmax(ok * (tt > 0.9));
+        if ok.any():
+            j = np.where(ok)[0][len(np.where(ok)[0]) // 2]; ax.text(tt[j], rr[j], f"{e}", color=GREY, fontsize=7)
+    ax.plot(th, np.full_like(th, so), color=RED, lw=0.8, ls="--")
+    ax.plot(0, so, marker="*", color=RED, ms=12, clip_on=False, zorder=5); ax.text(0.04, so * 1.02, "station", color=RED, fontsize=8)
+    for c, lab, col in arms:
+        r = np.corrcoef(h.obs, h[c])[0, 1]; s = h[c].std(ddof=0)
+        ax.plot(np.arccos(r), s, "o", color=col, ms=8, mec="k", mew=0.5, zorder=6, label=f"{lab}: r {r:.2f}, sd {s:.1f}")
+    ax.set_xlabel("")
+    fig.text(0.5, 0.235, "standard deviation (µg m$^{-3}$); dotted arcs: centred RMS difference", ha="center", fontsize=8.5)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=2, fontsize=7.5, frameon=False)
+    save(fig, "figval1")
+
+
+def figval2():
+    """Which record covers which days, and in what role: FECT (training), CEA (calibration / held-out), NBRO (independent)."""
+    import pandas as pd
+    t = tourn(); cea = t.obs.dropna().index
+    d = pd.read_parquet(KP / "data/processed/stage1_v3/dataset_v3_hourly.parquet", columns=["sensor_name", "datetime_utc", "pm25_observed"])
+    d = d.dropna(subset=["pm25_observed"]); d["day"] = pd.to_datetime(d.datetime_utc).dt.tz_localize(None).dt.normalize()
+    fig, ax = plt.subplots(figsize=(W1, 2.4))
+    rows = []
+    for i, (name, g) in enumerate(sorted(d.groupby("sensor_name"))):
+        nm = name.replace("FECT_", "").replace("_TR4", "")
+        days = pd.DatetimeIndex(sorted(g.day.unique())); rows.append((f"FECT {nm}", days, TEAL, "training (in-sample)"))
+    cal = cea[cea <= "2021-06-30"]; ho = cea[cea > "2021-06-30"]
+    rows.append(("CEA station", cal, AMBER, "calibration")); rows.append(("CEA station", ho, RED, "held-out check"))
+    nb = pd.date_range("2021-01-01", "2022-12-31", freq="D")
+    rows.append(("NBRO (digitised)", nb, SLATE, "independent, level"))
+    labels = []; seen = set()
+    for name, days, col, role in rows:
+        if name not in labels: labels.append(name)
+        y = labels.index(name)
+        ax.vlines(days, y - 0.32, y + 0.32, color=col, lw=0.6, label=None if role in seen else role); seen.add(role)
+    ax.set_yticks(range(len(labels))); ax.set_yticklabels(labels, fontsize=8.5); ax.invert_yaxis()
+    ax.set_xlim(pd.Timestamp("2019-01-01"), pd.Timestamp("2024-01-01"))
+    ax.axvline(pd.Timestamp("2021-07-01"), color="k", lw=0.8, ls="--")
+    ax.text(pd.Timestamp("2021-07-10"), -0.75, "calibration ends", fontsize=7.5, va="bottom")
+    lg = ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=4, fontsize=7.5, frameon=False)
+    for l in lg.get_lines(): l.set_linewidth(3)
+    fig.tight_layout(); save(fig, "figval2")
+
+
 FIGS = {k: v for k, v in globals().items() if k.startswith("fig") and callable(v)}
 
 

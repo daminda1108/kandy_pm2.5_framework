@@ -47,6 +47,41 @@ registered test guards the analysis against choices made after the fact, but not
 State, for each check, which question it answers.
 \end{keyidea}
 
+Figure~\ref{fig:roles} lays the Kandy records out in time, coloured by role. It shows something the table does not: the
+regulatory station's held-out days fall inside the years the anchor was trained on the FECT sensors. They are held out from
+everything fitted to the station (the level factor, the daily cycle, the interval width), not from the anchor's own training.
+The check is independent in instrument, not in period.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figval2}
+\caption{Days covered by each Kandy record, by role. FECT: the two low-cost sensors that train the anchor. CEA: the regulatory station,
+split at the end of June 2021 into calibration and held-out days (the 2021-07 to 2022-10 gap is the station's own). NBRO: the span of
+the digitised daily record, used for the level only.}\label{fig:roles}
+\end{figure}
+
+% ==================================================================================================
+\subsection{Scores and baselines}
+
+A score means nothing without a baseline scored the same way. The \textbf{skill score} of a model against a reference is
+\[
+\mathrm{SS}=1-\frac{\mathrm{MSE}_{\text{model}}}{\mathrm{MSE}_{\text{ref}}} ,
+\]
+1 for a perfect model, 0 for one no better than the reference, negative for one that is worse. The ladder below reports the
+equivalent on the RMSE scale, the percentage \emph{error reduction} $g=100\,(1-\mathrm{RMSE}/\mathrm{RMSE}_{\text{ref}})$,
+computed per city and seed, then summarised by medians. The two are linked by $\mathrm{SS}=1-(1-g/100)^2$: an error reduction of
+42\,\% is a skill score of 0.66, because squared error falls faster than its root.
+
+\begin{worked}{skill against two references (invented numbers)}
+A model has RMSE 8.0\,µg\,m$^{-3}$; a monthly climatology 10.0; a scaled reanalysis 7.6.
+
+\step{1. Against climatology.} $g=100(1-8.0/10.0)=20\,\%$; $\mathrm{SS}=1-0.64=0.36$.
+
+\step{2. Against the reanalysis.} $g=100(1-8.0/7.6)=-5.3\,\%$; $\mathrm{SS}=1-(8.0/7.6)^2=-0.11$.
+
+\step{3. Reading.} The same model is skilful against the weaker reference and unskilful against the stronger one. The verdict depends on
+the reference, which is why the reference is chosen, and written down, before scoring.
+\end{worked}
+
 % ==================================================================================================
 \subsection{Line 1: the records at Kandy}
 
@@ -73,6 +108,31 @@ By the rule written before scoring, the field's squared-error advantage had to e
 reanalysis arm to count as day-to-day skill. Against CAMS it was \claim{ceabase.vs_cams.mean} [\claim{ceabase.vs_cams.lo},
 \claim{ceabase.vs_cams.hi}]: the verdict is \emph{no day-to-day skill beyond the season}, and the field is described as tracking the
 station about as well as a scaled reanalysis. The interval and its conditional failures are in Part~\ref{part:uncert}.
+
+\subsubsection{All the arms on one diagram: the Taylor diagram}
+
+Part~\ref{part:stats} split the squared error into a bias and a pattern part. The pattern part, the \textbf{centred RMS difference}
+$E'$ (the RMSE after removing each series' mean), satisfies
+\[
+E'^2=\sigma_m^2+\sigma_o^2-2\,\sigma_m\sigma_o\,r ,
+\]
+which has the form of the law of cosines, $c^2=a^2+b^2-2ab\cos\theta$, with $\theta=\arccos r$. So if each model is plotted at radius
+$\sigma_m$ and angle $\arccos r$, and the observations at radius $\sigma_o$ on the horizontal axis, the straight-line distance between a
+model and the observations is its $E'$ \parencite{Taylor2001}. One point shows three numbers, and arcs of constant $E'$ around the
+observation point read off the third.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.8\linewidth]{figval1}
+\caption{Taylor diagram of the four arms on the \claim{ceabase.days} held-out CEA days. Angle: correlation with the station; radius:
+standard deviation; red star and dashed arc: the station's standard deviation; dotted arcs: centred RMS difference from the
+station.}\label{fig:taylor}
+\end{figure}
+
+Figure~\ref{fig:taylor} explains the tournament's verdict. The delivered field lies on the station's arc: its day-to-day spread is
+right. Scaled CAMS has a slightly higher correlation but only about two-thirds of the station's spread, and that smoothness places it
+closer to the station point, which is why it wins on squared error (the smooth-model pitfall of Part~\ref{part:stats}). The
+climatology knows the season and nothing about days within it. No arm lies close to the station: correlations of 0.5--0.6 leave
+centred errors of 7--10\,µg\,m$^{-3}$ for every method.
 
 \subsubsection{The other records}
 
@@ -233,35 +293,51 @@ across the basin, and the continuation programme designs one.
 
 \subsection{Practice problems}
 
-\begin{problem}{12.1 (roles)}
+\begin{problem}{16.1 (roles)}
 Classify each as in-sample, calibration, held-out or independent: (a) FECT agreement in 2020; (b) CEA agreement in 2020; (c) CEA
 agreement in 2023; (d) NBRO's 2021 annual mean.
 \end{problem}
 
-\begin{problem}{12.2 (decision rule)}
+\begin{problem}{16.2 (decision rule)}
 A baseline's paired squared-error advantage over the field is $-5$ [$-12$, $+2$] and climatology's is $-30$ [$-60$, $-4$] (negative
 means the field is better). Apply the rule of F.139.
 \end{problem}
 
-\begin{problem}{12.3 (budgets)}
+\begin{problem}{16.3 (budgets)}
 A proposed rung adds "the city's own daily PM\textsubscript{2.5} from last year" to Bud0. Is it a valid sensorless rung? Which rung
 does it belong to?
 \end{problem}
 
-\begin{problem}{12.4 (like for like)}
+\begin{problem}{16.4 (like for like)}
 Arm A uses two stations to recalibrate; arm B reads two stations on the day and also uses a regional background. Why can B minus A not
 measure the value of the background?
 \end{problem}
 
+\begin{problem}{16.5 (skill score)}
+A rung reduces daily RMSE by 53\,\% relative to the sensorless rung. What is its skill score on squared error? What RMSE reduction
+corresponds to a skill score of 0.5?
+\end{problem}
+
+\begin{problem}{16.6 (Taylor diagram)}
+Observations have standard deviation 9; a model has standard deviation 6 and correlation 0.6. Find the centred RMS difference. Would
+inflating the model's spread to 9, keeping $r$, raise or lower it?
+\end{problem}
+
 \subsection{Solutions}
 
-\textbf{12.1.} (a) In-sample; (b) calibration; (c) held-out; (d) independent.
+\textbf{16.1.} (a) In-sample; (b) calibration; (c) held-out; (d) independent.
 
-\textbf{12.2.} Against climatology the field's advantage excludes zero; against the baseline it does not. By the rule, the field beats
+\textbf{16.2.} Against climatology the field's advantage excludes zero; against the baseline it does not. By the rule, the field beats
 climatology but not the best reanalysis arm: "comparable to a scaled reanalysis".
 
-\textbf{12.3.} No: last year's observations are local measurements, so the rung is no longer sensorless. It belongs with the station
+\textbf{16.3.} No: last year's observations are local measurements, so the rung is no longer sensorless. It belongs with the station
 rungs, as a form of calibration.
 
-\textbf{12.4.} B and A differ in two factors---how the stations are used and whether the background is added---so their difference mixes
+\textbf{16.4.} B and A differ in two factors---how the stations are used and whether the background is added---so their difference mixes
 the two. Compare B with an arm that reads the same two stations on the day without the background.
+
+\textbf{16.5.} $\mathrm{SS}=1-0.47^2=0.78$. For $\mathrm{SS}=0.5$: $\mathrm{RMSE}/\mathrm{RMSE}_{\text{ref}}=\sqrt{0.5}=0.707$, a
+29\,\% reduction.
+
+\textbf{16.6.} $E'=\sqrt{36+81-2\times6\times9\times0.6}=7.2$. With spread 9: $\sqrt{81+81-97.2}=8.0$, higher. With $r<1$, matching
+the observed spread costs centred error; the smoother model scores better while describing the variability worse.
