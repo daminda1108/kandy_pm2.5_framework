@@ -1220,6 +1220,203 @@ def figsys3():
     fig.tight_layout(); save(fig, "figsys3")
 
 
+# ── Part 2: conceptual diagrams and annotated web images (2026-10-26) ───────────────────────────
+WEB = HERE / "web"
+SKY, SKYBG, AMBG, REDBG, GRNBG, SLBG = "#2F6FB0", "#E7F0FA", "#FDF1DC", "#FBE6E6", "#E5F2E7", "#EEF1F5"
+
+
+def _rbox(ax, x, y, w, h, fc, ec, lw=1.4, r=0.03, z=1):
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle=f"round,pad=0.0,rounding_size={r}", fc=fc, ec=ec, lw=lw, zorder=z))
+
+
+def _arr(ax, a, b, c, lw=2.2, ms=16, ls="-", rad=0.0, z=3):
+    ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=ms, lw=lw, color=c, linestyle=ls,
+                                 connectionstyle=f"arc3,rad={rad}", zorder=z, shrinkA=0, shrinkB=0))
+
+
+def _canvas(w, h):
+    fig = plt.figure(figsize=(w, h)); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off")
+    return fig, ax
+
+
+def _credit(name):
+    c = {r["file"]: r for r in json.load(open(WEB / "credits.json", encoding="utf-8"))}
+    return c[name]
+
+
+def figsysA():
+    """The Kandy basin as a system, drawn over a real view of the bowl (Wikimedia Commons, CC BY-SA 4.0)."""
+    from PIL import Image
+    im = np.asarray(Image.open(WEB / "kandy_viewpoint.jpg").convert("RGB"))
+    h, w = im.shape[:2]
+    fig = plt.figure(figsize=(W1, W1 * h / w)); ax = fig.add_axes([0, 0, 1, 1]); ax.imshow(im); ax.axis("off")
+    # the box: valley air from the lake up to above the ridgelines
+    ax.add_patch(FancyBboxPatch((0.04 * w, 0.20 * h), 0.92 * w, 0.52 * h, boxstyle="round,pad=0,rounding_size=30",
+                                fc=(0.055, 0.36, 0.42, 0.13), ec="white", lw=2.2, ls="--", zorder=2))
+    ax.text(0.5 * w, 0.17 * h, "THE SYSTEM: air of the basin, from the ground to the top of the mixed layer", ha="center",
+            va="center", fontsize=9.5, color="white", fontweight="bold",
+            bbox=dict(boxstyle="round,pad=0.3", fc=TEAL, ec="none", alpha=0.92), zorder=5)
+    _lab = dict(fontsize=8.5, color="white", fontweight="bold", zorder=6)
+    ax.annotate("", xy=(0.17 * w, 0.40 * h), xytext=(0.0 * w, 0.40 * h),
+                arrowprops=dict(arrowstyle="-|>", color=SKY, lw=3, mutation_scale=18), zorder=6)
+    ax.text(0.01 * w, 0.36 * h, "regional air in\n(background B)", ha="left", va="bottom",
+            bbox=dict(boxstyle="round,pad=0.25", fc=SKY, ec="none"), **_lab)
+    ax.annotate("", xy=(1.0 * w, 0.40 * h), xytext=(0.83 * w, 0.40 * h),
+                arrowprops=dict(arrowstyle="-|>", color=RED, lw=3, mutation_scale=18), zorder=6)
+    ax.text(0.99 * w, 0.36 * h, "ventilated\nair out", ha="right", va="bottom",
+            bbox=dict(boxstyle="round,pad=0.25", fc=RED, ec="none"), **_lab)
+    for xx in (0.30, 0.42, 0.55):
+        ax.annotate("", xy=(xx * w, 0.47 * h), xytext=(xx * w, 0.58 * h),
+                    arrowprops=dict(arrowstyle="-|>", color=AMBER, lw=2.6, mutation_scale=15), zorder=6)
+    ax.text(0.425 * w, 0.62 * h, "local emissions: traffic, cooking, burning", ha="center", va="top",
+            bbox=dict(boxstyle="round,pad=0.25", fc=AMBER, ec="none"), **_lab)
+    ax.annotate("ridges enclose the floor", xy=(0.86 * w, 0.32 * h), xytext=(0.66 * w, 0.26 * h),
+                arrowprops=dict(arrowstyle="-|>", color="white", lw=1.6), ha="center", va="center",
+                bbox=dict(boxstyle="round,pad=0.25", fc=SLATE, ec="none"), **_lab)
+    save(fig, "figsysA")
+
+
+def figsysB():
+    """The regional box seen from space: haze over the Indo-Gangetic Plain and the Bay of Bengal (NASA, public domain)."""
+    from PIL import Image
+    Image.MAX_IMAGE_PIXELS = None
+    img = Image.open(WEB / "nasa_haze_bay_of_bengal_2011.jpg").convert("RGB")
+    img.thumbnail((2200, 2200))
+    im = np.asarray(img); h, w = im.shape[:2]
+    fig = plt.figure(figsize=(W1, W1 * h / w)); ax = fig.add_axes([0, 0, 1, 1]); ax.imshow(im); ax.axis("off")
+    _lab = dict(fontsize=8.5, color="white", fontweight="bold", zorder=6)
+    ax.text(0.20 * w, 0.42 * h, "haze over the\nIndo-Gangetic Plain", ha="center", va="center",
+            bbox=dict(boxstyle="round,pad=0.3", fc=AMBER, ec="none", alpha=0.95), **_lab)
+    ax.annotate("", xy=(0.66 * w, 0.84 * h), xytext=(0.47 * w, 0.30 * h),
+                arrowprops=dict(arrowstyle="-|>", color="white", lw=3.2, mutation_scale=22,
+                                connectionstyle="arc3,rad=0.25"), zorder=6)
+    ax.text(0.77 * w, 0.93 * h, "carried south over the Bay of Bengal;\nSri Lanka lies about 1,500 km beyond the lower edge",
+            ha="center", va="center", bbox=dict(boxstyle="round,pad=0.3", fc=SKY, ec="none", alpha=0.95), **_lab)
+    ax.text(0.83 * w, 0.06 * h, "Himalaya", ha="center", va="center", bbox=dict(boxstyle="round,pad=0.25", fc=SLATE, ec="none"),
+            **_lab)
+    save(fig, "figsysB")
+
+
+def figsysC():
+    """Stocks, flows and forcings of the Kandy basin box."""
+    fig, ax = _canvas(W1, 3.9)
+    _rbox(ax, 0.30, 0.22, 0.40, 0.44, TEAL + "22", TEAL, lw=2.0)
+    ax.text(0.50, 0.53, "STOCK", ha="center", fontsize=11, fontweight="bold", color=TEAL)
+    ax.text(0.50, 0.44, "PM$_{2.5}$ mass in the basin air", ha="center", fontsize=9.5)
+    ax.text(0.50, 0.35, r"$M = C\,V$,   $V = L\,W\,H$", ha="center", fontsize=10)
+    ax.text(0.50, 0.27, "intensive $C$ (µg m$^{-3}$) × volume", ha="center", fontsize=8.5, color=SLATE)
+    # inflows
+    _arr(ax, (0.03, 0.47), (0.29, 0.47), SKY, lw=3)
+    ax.text(0.03, 0.51, "regional air in\n$u\\,H\\,W\\,C_{\\rm in}$", fontsize=9, color=SKY, va="bottom", fontweight="bold")
+    _arr(ax, (0.50, 0.04), (0.50, 0.21), AMBER, lw=3)
+    ax.text(0.485, 0.07, "local emission $E$\ntraffic · cooking\n· burning", fontsize=9, color=AMBER, fontweight="bold", ha="right")
+    # outflows
+    _arr(ax, (0.71, 0.47), (0.97, 0.47), RED, lw=3)
+    ax.text(0.97, 0.51, "ventilation out\n$u\\,H\\,W\\,C$", fontsize=9, color=RED, va="bottom", ha="right", fontweight="bold")
+    _arr(ax, (0.32, 0.21), (0.21, 0.06), GREEN, lw=2.4)
+    ax.text(0.02, 0.12, "dry deposition\n$v_d\\,C$ per area", fontsize=9, color=GREEN, fontweight="bold")
+    _arr(ax, (0.66, 0.21), (0.76, 0.06), SKY, lw=2.4, ls="--")
+    ax.text(0.78, 0.07, "rain washout", fontsize=9, color=SKY, fontweight="bold")
+    # forcings
+    for i, (t, c) in enumerate((("sun → mixing height $H$", AMBER), ("weather → wind $u$", SLATE), ("calendar → traffic, monsoon", GREEN))):
+        x0 = 0.05 + 0.31 * i
+        _rbox(ax, x0, 0.82, 0.28, 0.12, "white", c, lw=1.2, r=0.02)
+        ax.text(x0 + 0.14, 0.88, t, ha="center", va="center", fontsize=8.8, color=c, fontweight="bold")
+        _arr(ax, (x0 + 0.14, 0.81), (0.32 + 0.18 * i, 0.67), c, lw=1.2, ms=10, ls=":")
+    ax.text(0.5, 0.975, "FORCINGS (outside the system)", ha="center", va="center", fontsize=8.5, color=SLATE)
+    save(fig, "figsysC")
+
+
+def figsysD():
+    """A small fixed box for the continuity equation: flux in, flux out, production inside."""
+    fig, ax = _canvas(W1, 3.0)
+    d = (0.07, 0.10)                                         # oblique depth offset
+    x0, y0, a, b = 0.36, 0.20, 0.28, 0.50
+    front = [(x0, y0), (x0 + a, y0), (x0 + a, y0 + b), (x0, y0 + b)]
+    back = [(x + d[0], y + d[1]) for x, y in front]
+    from matplotlib.patches import Polygon
+    ax.add_patch(Polygon(back, closed=True, fc=TEAL + "10", ec=TEAL, lw=1.0, ls="--"))
+    for (p, q) in zip(front, back):
+        ax.plot([p[0], q[0]], [p[1], q[1]], color=TEAL, lw=1.0)
+    ax.add_patch(Polygon(front, closed=True, fc=TEAL + "22", ec=TEAL, lw=1.8))
+    ax.text(x0 + a / 2 - 0.03, y0 + b / 2 + 0.06, r"$C(x,y,z,t)$", ha="center", fontsize=11, zorder=5,
+            bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.5))
+    ax.text(x0 + a / 2 - 0.03, y0 + b / 2 - 0.08, r"source $S$ inside", ha="center", fontsize=9.5, color=AMBER, fontweight="bold", zorder=5,
+            bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.5))
+    _arr(ax, (0.06, y0 + b / 2), (x0 - 0.01, y0 + b / 2), SKY, lw=3)
+    ax.text(0.06, y0 + b / 2 + 0.05, r"in: $F_x(x)\,\Delta y\,\Delta z$", fontsize=10, color=SKY)
+    _arr(ax, (x0 + a + d[0] + 0.01, y0 + b / 2), (0.98, y0 + b / 2), RED, lw=3)
+    ax.text(0.735, y0 + b / 2 + 0.05, r"out: $F_x(x+\Delta x)\,\Delta y\,\Delta z$", fontsize=10, color=RED)
+    ax.annotate("", xy=(x0 + a, y0 - 0.06), xytext=(x0, y0 - 0.06), arrowprops=dict(arrowstyle="<->", color=SLATE, lw=1))
+    ax.text(x0 + a / 2, y0 - 0.12, r"$\Delta x$", ha="center", fontsize=10, color=SLATE)
+    ax.text(0.5, 0.95, r"net gain $=-\dfrac{\partial F_x}{\partial x}\,\Delta x\,\Delta y\,\Delta z$  (+ the $y$ and $z$ faces) $+\,S\,\Delta V$",
+            ha="center", va="center", fontsize=10.5, color=SLATE)
+    save(fig, "figsysD")
+
+
+def figsysE():
+    """Two boxes in series: the regional air mass feeding the Kandy basin."""
+    fig, ax = _canvas(W1, 2.9)
+    _rbox(ax, 0.03, 0.14, 0.46, 0.70, AMBG, AMBER, lw=2.0)
+    ax.text(0.26, 0.75, "REGIONAL BOX", ha="center", fontsize=11, fontweight="bold", color=AMBER)
+    ax.text(0.26, 0.64, "South Asian air mass", ha="center", fontsize=9.5)
+    ax.text(0.26, 0.52, r"$\dfrac{dR}{dt}=s_R-\dfrac{R}{\tau_R}$", ha="center", fontsize=11)
+    ax.text(0.26, 0.36, r"$\tau_R\approx$ days (rain, deposition)", ha="center", fontsize=9.5, color=AMBER)
+    ax.text(0.26, 0.24, "sources spread over 10$^6$ km$^2$", ha="center", fontsize=8.5, color=SLATE)
+    _rbox(ax, 0.62, 0.30, 0.34, 0.42, TEAL + "22", TEAL, lw=2.0)
+    ax.text(0.79, 0.64, "KANDY BOX", ha="center", fontsize=11, fontweight="bold", color=TEAL)
+    ax.text(0.79, 0.50, r"$\dfrac{dC}{dt}=s_c+\dfrac{R-C}{\tau_f}$", ha="center", fontsize=11)
+    ax.text(0.79, 0.36, r"$\tau_f\approx$ 2–3 h (wind)", ha="center", fontsize=9.5, color=TEAL)
+    _arr(ax, (0.50, 0.52), (0.61, 0.52), SKY, lw=3.2)
+    ax.text(0.555, 0.57, r"$R$", ha="center", fontsize=11, color=SKY, fontweight="bold")
+    _arr(ax, (0.79, 0.08), (0.79, 0.29), AMBER, lw=2.4)
+    ax.text(0.82, 0.10, r"local $s_c$", fontsize=9.5, color=AMBER)
+    ax.text(0.79, 0.88, r"steady state:  $C = R + s_c\,\tau_f$   →   background + local increment",
+            ha="center", va="center", fontsize=9.5, color=SLATE, fontweight="bold")
+    save(fig, "figsysE")
+
+
+def figsysF():
+    """The aerosol--boundary-layer feedback loop."""
+    fig, ax = _canvas(W1 * 0.86, 3.4)
+    nodes = [("more PM$_{2.5}$\nin the air", 0.50, 0.86, RED), ("less sunlight\nreaches the ground", 0.83, 0.50, AMBER),
+             ("weaker surface heating\nand turbulence", 0.50, 0.14, SLATE), ("shallower\nmixed layer $H$", 0.17, 0.50, SKY)]
+    for t, x, y, c in nodes:
+        _rbox(ax, x - 0.15, y - 0.085, 0.30, 0.17, "white", c, lw=1.8, r=0.03, z=2)
+        ax.text(x, y, t, ha="center", va="center", fontsize=9.5, color=c, fontweight="bold", zorder=3)
+    pts = [(0.62, 0.79), (0.83, 0.585), (0.83, 0.415), (0.62, 0.21), (0.38, 0.21), (0.17, 0.415), (0.17, 0.585), (0.38, 0.79)]
+    for i in range(0, 8, 2):
+        _arr(ax, pts[i], pts[i + 1], RED, lw=2.2, rad=-0.3)
+        mx, my = (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2
+        ax.text(mx + (0.05 if mx > 0.5 else -0.05), my + (0.05 if my > 0.5 else -0.05), "+", fontsize=15, color=RED,
+                ha="center", va="center", fontweight="bold")
+    ax.text(0.50, 0.50, "positive\nfeedback\n$\\Delta x=\\dfrac{\\Delta x_0}{1-g}$", ha="center", va="center", fontsize=10, color=RED)
+    save(fig, "figsysF")
+
+
+def figsysG():
+    """The ladder of time scales, with the clocks measured at Kandy."""
+    fig, ax = plt.subplots(figsize=(W1, 2.9))
+    sec = dict(s=1, min=60, h=3600, d=86400, yr=3.156e7)
+    bands = [("turbulent eddies,\nsingle plumes", 1, 600, SLATE), ("basin\nflushing", 1.8 * 3600, 3.2 * 3600, AMBER),
+             ("daily\ncycle", 20 * 3600, 28 * 3600, RED), ("weather regimes,\nparticle lifetime", 2 * 86400, 7 * 86400, SKY),
+             ("monsoons", 60 * 86400, 180 * 86400, GREEN), ("economy,\nENSO, policy", 3.156e7, 3.156e8, TEAL)]
+    for i, (t, a, b, c) in enumerate(bands):
+        y = 0.25 + (i % 2) * 0.35
+        ax.add_patch(FancyBboxPatch((a, y), b - a, 0.22, boxstyle="round,pad=0,rounding_size=0.02", fc=c, ec="none",
+                                    alpha=0.85, mutation_aspect=0.02))
+        ax.text(np.sqrt(a * b), y + 0.26, t, ha="center", va="bottom", fontsize=8.3, color=c, fontweight="bold")
+    for lab, v in (("1 s", 1), ("1 min", 60), ("1 h", 3600), ("1 day", 86400), ("1 month", 2.6e6), ("1 yr", 3.156e7),
+                   ("10 yr", 3.156e8)):
+        ax.axvline(v, color=GREY, lw=0.5, ls=":", zorder=0)
+    ax.set_xscale("log"); ax.set_xlim(0.5, 6e8); ax.set_ylim(0, 1.2)
+    ax.set_xticks([1, 60, 3600, 86400, 2.6e6, 3.156e7, 3.156e8])
+    ax.set_xticklabels(["1 s", "1 min", "1 h", "1 day", "1 month", "1 yr", "10 yr"])
+    ax.set_yticks([]); ax.spines["left"].set_visible(False)
+    ax.set_title("Clocks of the Kandy air, from seconds to decades")
+    fig.tight_layout(); save(fig, "figsysG")
+
+
 FIGS = {k: v for k, v in globals().items() if k.startswith("fig") and callable(v)}
 
 

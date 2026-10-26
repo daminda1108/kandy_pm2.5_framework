@@ -1,3 +1,4 @@
 build/
 figures/out/
 *.pdf
+figures/web/*.jpg

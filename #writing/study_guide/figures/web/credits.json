@@ -1,0 +1,33 @@
+[
+ {
+  "file": "kandy_panorama.jpg",
+  "title": "File:City of Kandy.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:City_of_Kandy.jpg",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "RoshenEriyagama",
+  "source": "Wikimedia Commons",
+  "bytes": 1408832
+ },
+ {
+  "file": "kandy_viewpoint.jpg",
+  "title": "File:Kandy Lake View from Kandy View Point.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Kandy_Lake_View_from_Kandy_View_Point.jpg",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Rilwan19760430",
+  "source": "Wikimedia Commons",
+  "bytes": 1410486
+ },
+ {
+  "file": "nasa_haze_bay_of_bengal_2011.jpg",
+  "title": "Haze over the Bay of Bengal (Earth Observatory image 76360)",
+  "page": "https://science.nasa.gov/earth/earth-observatory/haze-over-the-bay-of-bengal-76360",
+  "license": "NASA imagery (not copyrighted; credit requested)",
+  "license_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+  "artist": "NASA image courtesy LANCE/EOSDIS MODIS Rapid Response Team at NASA GSFC",
+  "source": "NASA Earth Observatory",
+  "date": "2011-11-07, Terra MODIS",
+  "bytes": 6327009
+ }
+]

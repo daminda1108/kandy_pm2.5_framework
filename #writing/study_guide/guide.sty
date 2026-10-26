@@ -16,6 +16,7 @@
 \setlength{\parindent}{0pt}
 \frenchspacing
 
+\PassOptionsToPackage{table}{xcolor}
 \RequirePackage{xcolor}
 \definecolor{gteal}{HTML}{0E5C6B}
 \definecolor{gtealbg}{HTML}{E8F1F3}
@@ -50,14 +51,33 @@
 \DeclareRobustCommand{\_}{\ifmmode\text{\textunderscore}\else\textunderscore\allowbreak\fi}
 \pdfstringdefDisableCommands{\def\textsubscript#1{#1}\def\_{_}}
 
+% ---------- page breaking (user request 2026-10-26: take space, never split a paragraph or a subtopic) ----
+% A paragraph never breaks across pages; pages end short rather than stretch; a section opens on a new page;
+% a subtopic heading moves to the next page unless ~14 lines of it fit; boxes are unbreakable (tcolorbox default).
+\RequirePackage{needspace}
+\raggedbottom
+\interlinepenalty=10000
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\predisplaypenalty=10000
+\postdisplaypenalty=1000
+
 % ---------- headings ---------------------------------------------------------------------
 \renewcommand{\thesection}{\arabic{section}}
 \titleformat{\section}[block]{\sffamily\bfseries\LARGE\color{gteal}}{Part~\thesection}{0.8em}{}[{\color{gteal!60}\titlerule[0.6pt]}]
 \titlespacing*{\section}{0pt}{0pt}{1.6em}
-\titleformat{\subsection}{\sffamily\bfseries\large\color{black!88}}{\thesubsection}{0.8em}{}
-\titlespacing*{\subsection}{0pt}{2.2em}{0.8em}
-\titleformat{\subsubsection}{\sffamily\bfseries\normalsize\color{gteal}}{}{0em}{}
-\titlespacing*{\subsubsection}{0pt}{1.6em}{0.4em}
+\titleformat{\subsection}[block]{\sffamily\bfseries\Large\color{gteal}}%
+  {\colorbox{gteal}{\color{white}\strut\,\thesubsection\,}}{0.6em}{}[{\vspace{2pt}\color{gteal!35}\titlerule[1pt]}]
+\titlespacing*{\subsection}{0pt}{0pt}{1.1em}
+\titleformat{\subsubsection}{\sffamily\bfseries\large\color{gteal}}{}{0em}{{\color{gamber}\rule[0.1ex]{0.9ex}{0.9ex}}\hspace{0.5em}}
+\titlespacing*{\subsubsection}{0pt}{1.8em}{0.5em}
+\let\guide@oldsubsection\subsection
+\renewcommand{\subsection}{\clearpage\guide@oldsubsection}
+\let\guide@oldsubsubsection\subsubsection
+\renewcommand{\subsubsection}{\needspace{14\baselineskip}\guide@oldsubsubsection}
+% coloured header row for tables: put \tabhead at the start of the header row
+\newcommand{\tabhead}{\rowcolor{gtealbg}}
 \newcommand{\partsources}[1]{{\small\raggedright\color{ggrey}\def\_{\textunderscore\allowbreak}\textsf{\textbf{Project sources:}} #1\par}\vspace{0.6em}}
 
 \counterwithin{figure}{section}

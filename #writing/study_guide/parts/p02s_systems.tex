@@ -52,6 +52,22 @@ Four kinds of quantity describe a system:
 
 \textbf{Open} systems exchange matter with their surroundings, \textbf{closed} ones only energy. The air over a
 city is as open as a system can be: on a typical afternoon the entire volume is replaced in about two hours.
+Figure~\ref{fig:sys:photo} draws the boundary on a photograph of the basin, and Figure~\ref{fig:sys:stockflow}
+names its stock, flows and forcings.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figsysA}
+\caption{The Kandy basin as a system. The dashed box is the boundary the project draws: the air of the basin from the
+ground to the top of the mixed layer. Regional air enters, local sources add to it, and ventilation carries the mixture
+out. Photograph: Kandy Lake from the Kandy View Point, by Rilwan19760430, Wikimedia Commons, CC BY-SA 4.0
+(annotations added).}\label{fig:sys:photo}
+\end{figure}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.95\linewidth]{figsysC}
+\caption{Stock, flows and forcings of the basin box. Solid arrows are flows of PM\textsubscript{2.5} mass across the
+boundary or inside it; dotted arrows are forcings, which set the size of the flows but are not changed by them.}\label{fig:sys:stockflow}
+\end{figure}
 
 \begin{keyidea}{the box you draw decides what you can learn}
 For Kandy the project draws the box as the 15\,km\,$\times$\,15\,km reconstruction domain, from the ground to the
@@ -143,6 +159,13 @@ carefully.
 Take an infinitesimal box of sides $\Delta x,\Delta y,\Delta z$ fixed in space, holding a species at
 concentration $C(x,y,z,t)$ (mass per volume). Its mass is $C\,\Delta x\Delta y\Delta z$. Let $F_x$ be the
 \emph{flux} of the species in the $x$ direction: mass crossing a unit area perpendicular to $x$ per unit time.
+Figure~\ref{fig:sys:cv} shows the bookkeeping.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.92\linewidth]{figsysD}
+\caption{A small box fixed in space (a \emph{control volume}). Flux enters through the left face and leaves through the
+right; the difference, plus whatever the source $S$ makes inside, is what accumulates.}\label{fig:sys:cv}
+\end{figure}
 
 \step{Flow in and out.} The mass entering through the face at $x$ per unit time is $F_x(x)\,\Delta y\Delta z$; the
 mass leaving through the face at $x+\Delta x$ is $F_x(x+\Delta x)\,\Delta y\Delta z$. The net gain from the $x$
@@ -465,6 +488,22 @@ C=R+s_c\,\tau_f ,
 \]
 which is the urban box of Section~\ref{sec:sys:steady} with $C_{\text{in}}=R$. The two eigenvalues of the system,
 $-1/\tau_R$ and $-1/\tau_f$, are its two clocks, which is why the local excess in Figure~\ref{fig:sys:memory} shows two.
+Figure~\ref{fig:sys:twobox} draws the pair, and Figure~\ref{fig:sys:haze} shows what the regional box looks like
+from space on a hazy day.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.95\linewidth]{figsysE}
+\caption{Two boxes in series. The regional air mass, with a residence time of days, is the inflow of the Kandy box,
+which flushes in hours. At steady state the city concentration is the regional concentration plus a local increment.}\label{fig:sys:twobox}
+\end{figure}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.88\linewidth]{figsysB}
+\caption{The regional box seen from space: haze over the Indo-Gangetic Plain and the Bay of Bengal, 7 November 2011
+(Terra MODIS). In the north-east monsoon this air mass is carried south-west towards Sri Lanka and supplies much of
+Kandy's background. Image: NASA, courtesy of the LANCE/EOSDIS MODIS Rapid Response Team at NASA GSFC (public domain;
+annotations added).}\label{fig:sys:haze}
+\end{figure}
 
 \subsubsection{Superposition}
 
@@ -531,7 +570,14 @@ emission into less air, raising PM\textsubscript{2.5}, which reduces surface hea
 has been measured in Chinese megacities during haze, where black carbon heats the upper boundary layer and caps
 mixing \parencite{Petaja2016,Ding2016BC}. It matters at concentrations of a hundred or more µg\,m$^{-3}$; at Kandy's
 annual levels near \claim{sys.stock.T_mean}\,µg\,m$^{-3}$ it is expected to be weak, and the project has not tested it.
+Figure~\ref{fig:sys:loop} draws the loop.
 \end{example}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.78\linewidth]{figsysF}
+\caption{The aerosol--boundary-layer loop. Each arrow carries a ``+'': more of the quantity at its tail gives more of
+the quantity at its head. An even number of minus signs round a loop (here none) makes the feedback positive.}\label{fig:sys:loop}
+\end{figure}
 
 \subsubsection{Fixed points and their stability}
 
@@ -564,12 +610,18 @@ modulation conserves before expecting it to change that quantity.
 \subsubsection{The ladder of time scales}
 
 Air pollution varies on every time scale from seconds to decades, but not evenly: each process has its own clock, and
-the clocks are spread over many orders of magnitude.
+the clocks are spread over many orders of magnitude (Figure~\ref{fig:sys:clocks}).
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figsysG}
+\caption{The clocks of Kandy's air on a logarithmic time axis. The basin flushing band spans the measured
+\claim{thy.t7.flush_day}--\claim{thy.t7.flush_night}\,h; the others are typical ranges.}\label{fig:sys:clocks}
+\end{figure}
 
 \begin{center}\small
-\begin{tabularx}{\linewidth}{l l X}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.21\linewidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
 \toprule
-Time scale & Process & What sets it at Kandy \\
+\tabhead Time scale & Process & What sets it at Kandy \\
 \midrule
 seconds--minutes & turbulent eddies, single plumes & wind speed, roughness of the city \\
 1--3 hours & flushing of the basin & \claim{thy.t7.flush_day}--\claim{thy.t7.flush_night}\,h from 15\,km / wind \\
@@ -629,9 +681,9 @@ are nearly independent of one another.
 Every term of the delivered model can now be named as a part of the system.
 
 \begin{center}\small
-\begin{tabularx}{\linewidth}{l l X}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.21\linewidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
 \toprule
-System element & In the model & Where it is estimated \\
+\tabhead System element & In the model & Where it is estimated \\
 \midrule
 Boundary & the 15\,km domain, ground to mixed-layer top & fixed design (Part~\ref{part:geo}) \\
 Stock (intensive) & basin-mean concentration $T(t)$ & learned anchor, re-anchored in level (Part~\ref{part:ml}) \\
