@@ -1,13 +1,16 @@
-\guidepart{Measurement and calibration}\label{part:meas}
+\guidepart{Measuring PM\texorpdfstring{\textsubscript{2.5}}{2.5}}\label{part:meas}
 
-\partsources{\texttt{data/calibrate\_fect.py}; \texttt{features/build\_dataset\_v3\_hourly.py};
-\texttt{pull\_cea\_kandy\_aqms.py}; \texttt{kandy\_cea\_attribution.py} (F.131); F.106, F.143, F.147; gotchas \#37, \#38,
-\#45, \#49, \#106; \textcite{Barkjohn2021}, \textcite{Duvall2021}, \textcite{SriLankaGazette2008}.}
+\partsources{\textcite{Hinds1999}, chapters 5, 7, 16; \textcite{SeinfeldPandis2016}, chapter 9; \texttt{data/calibrate\_fect.py};
+\texttt{features/build\_dataset\_v3\_hourly.py}; \texttt{pull\_cea\_kandy\_aqms.py}; \texttt{kandy\_cea\_attribution.py} (F.131);
+F.106, F.143, F.147; gotchas \#37, \#38, \#45, \#49, \#106; \textcite{Barkjohn2021}, \textcite{Duvall2021},
+\textcite{SriLankaGazette2008}.}
 
 Every number in the project is ultimately compared with something an instrument recorded. This Part explains how
-PM\textsubscript{2.5} is measured, why the cheap sensors that dominate Kandy's record need correcting, how that correction
-is made and checked, what quality control removes, and how far a measurement at one point can speak for a square
-kilometre.
+PM\textsubscript{2.5} is measured, starting from the physics each instrument relies on: an inlet that removes large particles
+by their inertia, a balance, the absorption of beta rays, the frequency of a vibrating element, and the light that particles
+scatter (Part~\ref{part:aerosol}). It then explains why the cheap sensors that dominate Kandy's record need correcting, how
+that correction is made and checked, what quality control removes, and how far a measurement at one point can speak for a
+square kilometre.
 
 \begin{sixsentences}
 The reference method for PM\textsubscript{2.5} weighs particles collected on a filter at controlled humidity; continuous
@@ -24,18 +27,100 @@ error, and it is ten or more times larger than the model assumed.
 \end{sixsentences}
 
 % ==================================================================================================
+\subsection{The size cut: what makes it PM\texorpdfstring{\textsubscript{2.5}}{2.5}}\label{sec:meas:inlet}
+
+Every PM\textsubscript{2.5} instrument begins with an inlet that removes particles larger than about 2.5\,µm. It does so by
+their \textbf{inertia}. Air is forced through a nozzle and made to turn sharply, round a plate (an \emph{impactor}) or in a
+spiral (a \emph{cyclone}). Small particles follow the air round the turn; large ones cannot turn fast enough and hit the plate
+or the wall.
+
+\step{The Stokes number.} A particle moving at speed $U$ that is suddenly asked to change direction takes a time
+$\tau_p=\rho_pD^2C_c/(18\mu)$ to adjust---the relaxation time that sets its settling speed, $v_s=\tau_pg$ (Part~\ref{part:aerosol}).
+In that time it travels $U\tau_p$. Comparing this stopping distance with the size of the bend, the nozzle width $d_j$, gives the
+\textbf{Stokes number}
+\[
+\mathrm{Stk}=\frac{U\,\tau_p}{d_j}=\frac{\rho_pD^2C_cU}{18\,\mu\,d_j}.
+\]
+Particles with $\mathrm{Stk}\ll1$ follow the air; those with $\mathrm{Stk}\gg1$ hit. For a round impactor jet half of the particles
+are caught at $\sqrt{\mathrm{Stk}_{50}}\approx0.49$ \parencite{Hinds1999}, so choosing the jet width and speed sets the diameter
+at which half the particles pass. Because $\mathrm{Stk}$ uses $\rho_pD^2$, the cut is a cut in \textbf{aerodynamic} diameter: a
+dense particle is removed at a smaller geometric size than a light one.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.84\linewidth]{figmeas2}
+\caption{Collection efficiency curves of a size-selective inlet with its 50\,\% cut at 2.5\,µm aerodynamic diameter (illustrative
+steepness). PM\textsubscript{2.5} is the mass that passes such an inlet, so it includes a little mass above 2.5\,µm and misses a
+little below it.}\label{fig:meas:inlet}
+\end{figure}
+
+PM\textsubscript{2.5} is therefore not "all particles smaller than 2.5\,µm" but "the mass passing an inlet whose efficiency is 50\,\%
+at 2.5\,µm" (Figure~\ref{fig:meas:inlet}). Two instruments with differently shaped cut curves measure slightly different
+quantities from the same air, most of all when coarse dust is present.
+
+% ==================================================================================================
 \subsection{The reference: weighing particles}
 
-The \textbf{gravimetric} method draws a known volume of air through a size-selective inlet that removes particles larger
-than 2.5\,µm, collects the rest on a filter, and weighs the filter before and after in a room held at fixed temperature
-and humidity. Concentration is mass divided by volume (ENS\,4222 Part~9). It is accurate but gives only one value per
-filter, usually per day.
+The \textbf{gravimetric} method draws air through the size-selective inlet at a controlled flow rate $Q$ for a time $t$, collects
+the particles on a filter, and weighs the filter before and after in a room held at fixed temperature and humidity, so that the
+particles carry a defined amount of water (Part~\ref{part:aerosol}). Concentration is mass over volume (ENS\,4222 Part~9):
+\[
+C=\frac{\Delta m}{Q\,t}.
+\]
 
-\textbf{Continuous} monitors give hourly values. A \textbf{beta-attenuation monitor} (BAM) passes beta radiation through
-the collected particles and infers mass from the attenuation; a \textbf{TEOM} weighs particles on an oscillating element
-from the change in its frequency. Regulators approve such instruments as equivalent to the gravimetric reference. The Sri
-Lankan standard specifies "hi-volume sampling and gravimetric or beta attenuation" for PM\textsubscript{2.5}
-\parencite{SriLankaGazette2008}.
+\begin{worked}{how much does a day of Kandy air weigh?}
+\step{1. Volume.} A reference sampler draws 16.7\,L\,min$^{-1}$ (1\,m$^3$ per hour). In 24 hours, $V=24$\,m$^3$.
+
+\step{2. Mass.} At Kandy's mean \claim{guide.cea.mean}\,µg\,m$^{-3}$, the filter gains $17\times24\approx410$\,µg, less than half a
+milligram.
+
+\step{3. Precision.} A microbalance resolves about 1\,µg, so the weighing itself is precise to a fraction of a per cent; the larger
+errors come from flow, filter handling and the water held by the particles.
+
+\step{4. Reading.} The method is the reference because each step is a direct physical measurement, but it gives one value per
+filter, usually per day, and needs a laboratory.
+\end{worked}
+
+% ==================================================================================================
+\subsection{Continuous monitors}\label{sec:meas:continuous}
+
+Regulators approve instruments that give hourly values as \emph{equivalent} to the gravimetric reference. Two principles dominate.
+
+\subsubsection{Beta attenuation}
+
+A \textbf{beta-attenuation monitor} (BAM) collects particles on a filter tape and passes beta rays (fast electrons, from a weak
+carbon-14 source) through the deposit. Electrons lose energy to the material they cross, and the transmitted intensity falls
+exponentially with the mass per unit area, in the same way that light is absorbed in the Beer--Lambert law:
+\[
+I=I_0\,e^{-\mu\,m/A}\quad\Longrightarrow\quad \frac{m}{A}=\frac{1}{\mu}\ln\frac{I_0}{I},
+\]
+where $\mu$ is a mass attenuation coefficient that depends only weakly on what the particles are made of. Measuring $I_0$ on clean
+tape and $I$ after an hour of collection gives the mass deposited on the spot, and with the flow rate the concentration. Beta
+attenuation is the method the Sri Lankan standard names beside gravimetry \parencite{SriLankaGazette2008}.
+
+\subsubsection{The oscillating microbalance}
+
+A \textbf{tapered element oscillating microbalance} (TEOM) carries a small filter on the tip of a hollow glass element that vibrates
+at its natural frequency. Like a mass on a spring, the frequency falls as the mass grows:
+\[
+f=\frac{1}{2\pi}\sqrt{\frac{K}{m}}\quad\Longrightarrow\quad
+\Delta m=K_0\left(\frac{1}{f_1^2}-\frac{1}{f_0^2}\right),\qquad K_0=\frac{K}{4\pi^2},
+\]
+so a change in frequency is a change in collected mass, measured continuously. The element is kept warm to drive off water, which
+removes the humidity artefact but also evaporates part of the semi-volatile material---ammonium nitrate and some organics
+(Part~\ref{part:chem})---unless the instrument corrects for it.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figmeas1}
+\caption{Four ways of measuring PM\textsubscript{2.5}. The first three measure mass; the optical counter measures light and assumes
+the rest.}\label{fig:meas:four}
+\end{figure}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.5\linewidth]{figmeasA}
+\caption{A regulatory-grade monitor combining a light-scattering cell with beta attenuation on a filter tape, with a
+PM\textsubscript{2.5} size-selective inlet on top. Photograph: Oderbolz, Wikimedia Commons, CC BY-SA 3.0 (labels
+added).}\label{fig:meas:bam}
+\end{figure}
 
 \begin{pitfall}{a reference whose method is not documented}
 The CEA station is treated as the project's reference, but the public record does not say which instrument it uses. A
@@ -58,6 +143,10 @@ particles but converts with a dry density, so it over-reads, increasingly so abo
 Kandy's mean is \claim{guide.met.rh_mean}\,\%.
 \item \textbf{Composition and size.} Fixed assumptions about refractive index and density hold for some aerosols and not
 others; dust and smoke are read differently.
+\item \textbf{The smallest particles are invisible.} A particle much smaller than the laser's wavelength scatters light in
+proportion to $D^6$ (the Rayleigh regime, Part~\ref{part:aerosol}), so below a few tenths of a micrometre the flashes are too faint
+to count. The sensor sees the accumulation mode, which carries the mass, and misses the far more numerous small particles, which
+carry little.
 \end{enumerate}
 
 \begin{figure}[htbp]\centering
@@ -76,6 +165,12 @@ $y=a+b\,x$, possibly with other predictors. Applied to new readings, it converts
 calibration fitted on one set of conditions (season, aerosol type, humidity range) may not transfer to another, which is
 why the US EPA asks for collocation over at least 30 days at each of two sites before a sensor is evaluated
 \parencite{Duvall2021}.
+
+\step{Which way to regress.} A calibration is used to \emph{predict} the reference from a sensor reading, so the quantity wanted
+is the conditional mean of the reference given the sensor, $E[y\mid x]$: regress the reference on the sensor. The alternative,
+regressing the sensor on the reference and inverting the line, estimates a different quantity. When both carry noise the two lines
+differ (Section~\ref{sec:meas:errors}), and only the first gives unbiased predictions for new sensor readings drawn from the same
+conditions.
 
 \subsubsection{The correction the project uses}
 
@@ -168,7 +263,7 @@ most day-to-day variation is regional.
 \end{keyidea}
 
 % ==================================================================================================
-\subsection{Errors in measurements, and what they do to statistics}
+\subsection{Errors in measurements, and what they do to statistics}\label{sec:meas:errors}
 
 Two kinds of error behave differently. \textbf{Classical error}: the measurement scatters around the truth,
 $x=x^{*}+u$. \textbf{Berkson error}: the truth scatters around an assigned value, as when everyone in a cell is assigned the
@@ -236,38 +331,61 @@ Attanayake & low-cost sensor with its own calibration & published annual mean; l
 
 \subsection{Practice problems}
 
-\begin{problem}{5.1 (correction)}
+\begin{problem}{8.1 (correction)}
 Correct a reading of 60\,µg\,m$^{-3}$ at RH 90\,\% and at RH 70\,\%.
 \end{problem}
 
-\begin{problem}{5.2 (sensor-specific calibration)}
+\begin{problem}{8.2 (sensor-specific calibration)}
 A sensor's calibration against a reference is $\text{raw}=1.34\,\text{ref}+2.0$. Correct a raw reading of 30.
 \end{problem}
 
-\begin{problem}{5.3 (dilution)}
+\begin{problem}{8.3 (dilution)}
 A reference with error variance 9 is used as the predictor for a sensor with true signal variance 27. What fraction of the
 true slope does the fitted slope recover?
 \end{problem}
 
-\begin{problem}{5.4 (gazette rule)}
+\begin{problem}{8.4 (gazette rule)}
 A day has 17 valid hours averaging 25\,µg\,m$^{-3}$. Is it a valid 24-hour mean under the gazette? Would it exceed the
 national 24-hour standard if valid?
 \end{problem}
 
-\begin{problem}{5.5 (representativeness)}
+\begin{problem}{8.5 (representativeness)}
 Model error for a cell mean has standard deviation 5\,µg\,m$^{-3}$ and within-cell variability has coefficient of variation
 0.3 at a cell mean of 20. What is the standard deviation of the point-minus-cell difference?
 \end{problem}
 
+\begin{problem}{8.6 (an impactor's cut)}
+A round impactor jet 1\,mm wide carries air at 20\,m\,s$^{-1}$. Taking $\sqrt{\mathrm{Stk}_{50}}=0.49$, $\mu=1.83\times10^{-5}$\,Pa\,s and
+unit-density particles, find the aerodynamic diameter it cuts at.
+\end{problem}
+
+\begin{problem}{8.7 (beta attenuation)}
+An hour of air at 20\,µg\,m$^{-3}$ (1\,m$^3$) is collected on a 1\,cm$^2$ spot. With $\mu=0.25$\,cm$^2$\,mg$^{-1}$ (an illustrative
+value), by what fraction does the beta intensity fall? What does that imply for the precision of hourly BAM values?
+\end{problem}
+
+\begin{problem}{8.8 (oscillating balance)}
+A TEOM element with $K_0=12\,000$\,g\,s$^{-2}$ (illustrative) oscillates at 250.000\,Hz on a clean filter and 249.990\,Hz an hour later.
+How much mass was collected?
+\end{problem}
+
 \subsection{Solutions}
 
-\textbf{5.1.} RH 90: $31.44-7.76+5.75=29.4$; RH 70: $31.44-6.03+5.75=31.2$\,µg\,m$^{-3}$.
+\textbf{8.1.} RH 90: $31.44-7.76+5.75=29.4$; RH 70: $31.44-6.03+5.75=31.2$\,µg\,m$^{-3}$.
 
-\textbf{5.2.} $\text{ref}=(30-2.0)/1.34=20.9$\,µg\,m$^{-3}$.
+\textbf{8.2.} $\text{ref}=(30-2.0)/1.34=20.9$\,µg\,m$^{-3}$.
 
-\textbf{5.3.} $27/(27+9)=0.75$.
+\textbf{8.3.} $27/(27+9)=0.75$.
 
-\textbf{5.4.} No: 18 hourly values are required. If it were valid, 25 is below the 24-hour standard of 50 but above the WHO
+\textbf{8.4.} No: 18 hourly values are required. If it were valid, 25 is below the 24-hour standard of 50 but above the WHO
 guideline of 15.
 
-\textbf{5.5.} Within-cell standard deviation $0.3\times20=6$; total $\sqrt{5^2+6^2}=7.8$\,µg\,m$^{-3}$.
+\textbf{8.5.} Within-cell standard deviation $0.3\times20=6$; total $\sqrt{5^2+6^2}=7.8$\,µg\,m$^{-3}$.
+
+\textbf{8.6.} $\mathrm{Stk}_{50}=0.24=\rho D^2C_cU/(18\mu d_j)$, so $D^2C_c=0.24\times18\times1.83\times10^{-5}\times10^{-3}/(1000\times20)
+=3.95\times10^{-12}$\,m$^2$. Without slip $D=1.99$\,µm; with $C_c\approx1.09$ at that size, $D\approx1.9$\,µm.
+
+\textbf{8.7.} $m/A=0.020$\,mg\,cm$^{-2}$; $I/I_0=e^{-0.25\times0.020}=0.995$: a 0.5\,\% change. The count must be very precise, which
+is why hourly BAM values are noisy and are often reported smoothed.
+
+\textbf{8.8.} $\Delta m=12\,000\,(1/249.990^2-1/250.000^2)\approx12\,000\times2\times0.010/250^3=1.5\times10^{-5}$\,g $=15$\,µg.

@@ -2240,6 +2240,57 @@ def figts4():
     fig.tight_layout(); save(fig, "figts4")
 
 
+# ── Part: Measuring PM2.5, upgrade (2026-10-26) ─────────────────────────────────────────────────
+def figmeas1():
+    """Four ways to measure PM2.5: weigh a filter, attenuate beta rays, weigh by frequency, count scattered light."""
+    fig, ax = _canvas(W1, 3.4)
+    boxes = [(0.01, "GRAVIMETRIC", "weigh a filter before\nand after a day of air", "$C=\\Delta m\\,/\\,(Q\\,t)$", TEAL, LIGHT),
+             (0.26, "BETA ATTENUATION", "beta rays through the\ndeposit on a tape", "$m/A=\\ln(I_0/I)\\,/\\,\\mu$", AMBER, AMBG),
+             (0.51, "TEOM BALANCE", "frequency of a tapered\nelement carrying a filter", "$\\Delta m=K_0(f_1^{-2}-f_0^{-2})$", GREEN, GRNBG),
+             (0.76, "OPTICAL COUNTER", "flashes of laser light\nscattered by each particle", "size from brightness,\nmass assumed", RED, REDBG)]
+    for x0, t, d, eq, c, bg in boxes:
+        _rbox(ax, x0, 0.10, 0.23, 0.80, bg, c, lw=1.6, r=0.03)
+        ax.text(x0 + 0.115, 0.82, t, ha="center", fontsize=8.6, fontweight="bold", color=c)
+        ax.text(x0 + 0.115, 0.62, d, ha="center", va="center", fontsize=8.2)
+        ax.text(x0 + 0.115, 0.40, eq, ha="center", va="center", fontsize=9.2, color=c)
+    tags = [("reference: one value\nper filter (daily)", 0.125), ("regulatory, hourly", 0.375), ("regulatory, hourly;\nheated inlet", 0.625),
+            ("low-cost, every few\nseconds; humidity-\nsensitive", 0.875)]
+    for t, x in tags:
+        ax.text(x, 0.20, t, ha="center", va="center", fontsize=7.6, color=SLATE)
+    ax.text(0.5, 0.965, "all four start from the same size-selective inlet", ha="center", fontsize=8.4, color=SLATE)
+    save(fig, "figmeas1")
+
+
+def figmeas2():
+    """What 'PM2.5' means physically: collection efficiency of a size-selective inlet against aerodynamic diameter."""
+    d = np.logspace(-1, 1.6, 400)
+    fig, ax = plt.subplots(figsize=(W1 * 0.82, 2.8))
+    for s, col, lab in ((3.0, TEAL, "sharp cut (impactor)"), (1.3, AMBER, "gentle cut (cyclone)")):
+        pen = 1 / (1 + (d / 2.5) ** (2 * s))
+        ax.plot(d, pen, color=col, lw=2.2, label=lab)
+    ax.axvline(2.5, color=RED, lw=1, ls="--"); ax.axhline(0.5, color=GREY, lw=0.7, ls=":")
+    ax.text(2.65, 0.88, "50 % cut at\n2.5 µm", color=RED, fontsize=8)
+    ax.set_xscale("log"); ax.set_xlim(0.1, 40); ax.set_ylim(0, 1.05)
+    ax.set_xlabel("aerodynamic diameter (µm)"); ax.set_ylabel("fraction passing the inlet")
+    ax.legend(fontsize=8, loc="lower left"); ax.set_title("A size-selective inlet: the definition of PM$_{2.5}$")
+    fig.tight_layout(); save(fig, "figmeas2")
+
+
+def figmeasA():
+    """A regulatory-grade PM2.5 monitor with its size-selective inlet (Wikimedia Commons)."""
+    from PIL import Image
+    im = np.asarray(Image.open(WEB / "bam_monitor_pm25_head.jpg").convert("RGB")); h, w = im.shape[:2]
+    fig = plt.figure(figsize=(W1 * 0.5, W1 * 0.5 * h / w)); ax = fig.add_axes([0, 0, 1, 1]); ax.imshow(im); ax.axis("off")
+    lab = dict(fontsize=7.6, color="white", fontweight="bold")
+    ax.text(0.40 * w, 0.18 * h, "PM$_{2.5}$ inlet:\nlarger particles\nremoved here", **lab, va="center",
+            bbox=dict(boxstyle="round,pad=0.3", fc=TEAL, ec="none", alpha=0.92))
+    ax.text(0.03 * w, 0.65 * h, "light-scattering cell\nand electronics", **lab, va="center",
+            bbox=dict(boxstyle="round,pad=0.3", fc=RED, ec="none", alpha=0.92))
+    ax.text(0.38 * w, 0.88 * h, "filter tape: deposit\nweighed by beta rays", **lab, va="center",
+            bbox=dict(boxstyle="round,pad=0.3", fc=AMBER, ec="none", alpha=0.92))
+    save(fig, "figmeasA")
+
+
 FIGS = {k: v for k, v in globals().items() if k.startswith("fig") and callable(v)}
 
 
