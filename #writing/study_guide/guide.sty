@@ -74,6 +74,8 @@
 \titlespacing*{\subsubsection}{0pt}{1.8em}{0.5em}
 \let\guide@oldsubsection\subsection
 \renewcommand{\subsection}{\clearpage\guide@oldsubsection}
+% a subsection that continues on the current page (for a Part whose opening text is too short to fill one)
+\newcommand{\subsectionhere}{\guide@oldsubsection}
 \let\guide@oldsubsubsection\subsubsection
 % like \needspace, but without its \penalty-100: that bonus break point, placed right after a section heading, let TeX
 % leave the section heading alone at the foot of a page (seen 2026-10-26 at 11.6)

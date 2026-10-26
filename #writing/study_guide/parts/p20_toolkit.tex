@@ -5,56 +5,90 @@ numbers that must not be, a map from each idea to the code and ledger entry that
 questions with the shape of a good answer.
 
 % ==================================================================================================
-\subsection{Formula sheet}
+\subsectionhere{Formula sheet}
 
-\begin{center}\small
+\newcommand{\fsgroup}[1]{\multicolumn{3}{l}{\rule{0pt}{2.4ex}\sffamily\bfseries\color{gteal}#1}\\}
+{\small\renewcommand{\arraystretch}{0.95}
 \begin{longtable}{>{\raggedright}p{3.6cm} >{\raggedright}p{7.6cm} l}
 \toprule
 Quantity & Formula & Part \\
 \midrule
 \endhead
+\fsgroup{A. Foundations}
 Degree of longitude & $111.32\cos\varphi$ km & \ref{part:geo} \\
+Great-circle distance & $d=2R\arcsin\sqrt{\mathrm{hav}\,\Delta\varphi+\cos\varphi_1\cos\varphi_2\,\mathrm{hav}\,\Delta\lambda}$, $\mathrm{hav}\,\theta=\sin^2(\theta/2)$ & \ref{part:geo} \\
 Height above floor & $\Delta z=0.5\Delta z_{500}+0.3\Delta z_{1000}+0.2\Delta z_{2000}$ & \ref{part:geo} \\
 Confinement & $M=1+\kappa\,w\,c$, $w=\mathrm{clip}((H_r-\mathrm{BLH})/H_r,0,1)$ & \ref{part:geo} \\
+Mass balance & $\partial C/\partial t+\nabla\!\cdot(\mathbf uC)=\nabla\!\cdot(K\nabla C)+E-C/\tau_{\mathrm{chem}}-\dots$ & \ref{part:systems} \\
+\fsgroup{B. Atmosphere}
+Barometric law & $p=p_0e^{-z/H}$, $H=R_dT/g$ & \ref{part:met} \\
+Clausius--Clapeyron & $d\ln e_s/dT=L_v/(R_vT^2)$ & \ref{part:met} \\
 Magnus & $e_s=6.112\exp\big(17.62T/(243.12+T)\big)$ hPa; $\mathrm{RH}=100\,e_s(T_d)/e_s(T)$ & \ref{part:met} \\
+Dry lapse rate & $\Gamma_d=g/c_p\approx9.8$ K km$^{-1}$ & \ref{part:met} \\
 Potential temperature & $\theta=T(1000/p)^{0.286}$ & \ref{part:met} \\
 Inversion index & $\Delta\theta=T_{925}-T_{2\mathrm m}+0.0098\,\Delta z$ & \ref{part:met} \\
+Coriolis, Rossby & $f=2\Omega\sin\varphi$; $\mathrm{Ro}=U/(fL)$ & \ref{part:met} \\
+Bulk Richardson & $\mathrm{Ri}_b=(g/\theta_v)\Delta\theta_v\Delta z/[(\Delta u)^2+(\Delta v)^2]$ & \ref{part:met} \\
 Ventilation index & $\mathrm{VI}=H\,u$ & \ref{part:met} \\
-Optical depth & $\tau=\int\sigma_{\mathrm{ext}}\,dz$; $I/I_0=e^{-\tau}$ & \ref{part:rs} \\
-AOD to PM & $\mathrm{AOD}\approx\alpha\,f(\mathrm{RH})\,\mathrm{PM}\,H$, $f=(1-\mathrm{RH})^{-\gamma}$ & \ref{part:rs}, \ref{part:physics} \\
-Geostationary view & $\cos\gamma=\cos\varphi\cos\Delta\lambda$; $\tan\mathrm{VZA}=R_s\sin\gamma/(R_s\cos\gamma-R_e)$ & \ref{part:rs} \\
+Gaussian plume (ground) & $C(x,0,0)=\frac{Q}{\pi u\sigma_y\sigma_z}\exp\!\big(-H^2/2\sigma_z^2\big)$ & \ref{part:transport} \\
+Diffusion distance & $\sqrt{2Kt}$ & \ref{part:transport} \\
+Photostationary state & $[\mathrm{NO}]/[\mathrm{NO_2}]=J/(k[\mathrm{O_3}])$ & \ref{part:chem} \\
+Gas--particle partitioning & $F_p=1/(1+C^*/C_{\mathrm{OA}})$ & \ref{part:chem} \\
+Stokes settling & $v_s=\rho_pD^2gC_c/(18\mu)$; $C_c=1+\mathrm{Kn}[1.257+0.4e^{-1.1/\mathrm{Kn}}]$ & \ref{part:aerosol} \\
+Brownian diffusion & $D_B=k_BTC_c/(3\pi\mu D)$ & \ref{part:aerosol} \\
+$\kappa$-Köhler & $V_{\mathrm{wet}}/V_{\mathrm{dry}}=1+\kappa\,a_w/(1-a_w)$ & \ref{part:aerosol}, \ref{part:meas} \\
+\fsgroup{C. Observation}
+Stokes number & $\mathrm{Stk}=\rho_pD^2C_cU/(18\mu d_j)$ & \ref{part:meas} \\
 Barkjohn & $\mathrm{PM}=0.524\,\mathrm{PA_{cf1}}-0.0862\,\mathrm{RH}+5.75$ & \ref{part:meas} \\
-$\kappa$-Köhler & $V_{\mathrm{wet}}/V_{\mathrm{dry}}=1+\kappa\,a_w/(1-a_w)$ & \ref{part:meas} \\
 Regression dilution & $\lambda=\sigma^2_{x^*}/(\sigma^2_{x^*}+\sigma^2_u)$ & \ref{part:meas} \\
+Optical depth & $\tau=\int\sigma_{\mathrm{ext}}\,dz$; $I/I_0=e^{-\tau}$ & \ref{part:rs} \\
+Ångström exponent & $\alpha=-\ln(\tau_1/\tau_2)/\ln(\lambda_1/\lambda_2)$ & \ref{part:rs} \\
+Column to surface & $\eta=\mathrm{PM}/\mathrm{AOD}=1/(\mathrm{MEE}\,f(\mathrm{RH})\,H)$ & \ref{part:rs}, \ref{part:physics} \\
+Geostationary view & $\cos\gamma=\cos\varphi\cos\Delta\lambda$; $\tan\mathrm{VZA}=R_s\sin\gamma/(R_s\cos\gamma-R_e)$ & \ref{part:rs} \\
+\fsgroup{D. Learning from data}
+Sample variance & $s^2=\sum(x_i-\bar x)^2/(n-1)$ & \ref{part:stats} \\
 Bias, MAE, RMSE & $\bar e$, $\overline{|e|}$, $\sqrt{\overline{e^2}}$ & \ref{part:stats} \\
 MSE decomposition & $\bar e^2+s_m^2+s_o^2-2rs_ms_o$ & \ref{part:stats} \\
+Least squares & $b=\mathrm{cov}(x,y)/\mathrm{var}(x)=r\,s_y/s_x$, $a=\bar y-b\bar x$ & \ref{part:stats} \\
+Standard error & $\mathrm{SE}(\bar x)=s/\sqrt n$; proportion $\sqrt{p(1-p)/n}$ & \ref{part:stats} \\
 Effective size & $n_{\mathrm{eff}}=n(1-\rho)/(1+\rho)$ & \ref{part:stats} \\
 Fisher $z$ & $z=\operatorname{artanh}r$, SE $=1/\sqrt{n-3}$ & \ref{part:stats} \\
 Sample size for $r$ & $n\approx\big((z_{\alpha/2}+z_\beta)/\operatorname{artanh}r\big)^2+3$ & \ref{part:stats} \\
 Holm & reject $H_{(k)}$ while $p_{(k)}\le\alpha/(m-k+1)$ & \ref{part:stats} \\
-Boosting & $F_m=F_{m-1}+\nu h_m$ & \ref{part:ml} \\
-Pinball loss & $\tau(y-q)$ if $y\ge q$; $(1-\tau)(q-y)$ otherwise & \ref{part:ml}, \ref{part:uncert} \\
-Split conformal & $\hat s=$ $\lceil(n+1)(1-\alpha)\rceil$-th smallest score & \ref{part:uncert} \\
+Semivariogram & $\gamma(h)=\tfrac12\mathbb E[(Z(s)-Z(s+h))^2]=C(0)-C(h)$ & \ref{part:spatial} \\
+Moran's $I$ & $I=\frac nW\sum_{ij}w_{ij}(z_i-\bar z)(z_j-\bar z)/\sum_i(z_i-\bar z)^2$ & \ref{part:spatial} \\
+IDW & $\hat Z=\sum d_i^{-p}Z_i/\sum d_i^{-p}$ & \ref{part:spatial} \\
+Ordinary kriging & $\sum_j\lambda_jC_{ij}+\mu=C_{i0}$, $\sum\lambda_j=1$; $\sigma_E^2=C(0)-\sum\lambda_iC_{i0}-\mu$ & \ref{part:spatial} \\
+Bias--variance & $\mathbb E(y-\hat f)^2=(f-\mathbb E\hat f)^2+\mathrm{Var}\hat f+\sigma^2$ & \ref{part:ml} \\
+Tree split gain & $\Delta=\frac{n_Ln_R}{n}(\bar y_L-\bar y_R)^2$ & \ref{part:ml} \\
+Boosting & $F_m=F_{m-1}+\nu h_m$, $h_m\approx-\partial L/\partial F$ & \ref{part:ml} \\
+Pinball loss & $\tau(y-q)$ if $y\ge q$; $(1-\tau)(q-y)$ otherwise; minimised at $F(q)=\tau$ & \ref{part:uncert} \\
+Split conformal & $\hat s=$ $k$-th smallest score, $k=\lceil(n+1)(1-\alpha)\rceil$; coverage $k/(n+1)$ & \ref{part:uncert} \\
 Interval score & $(u-l)+\tfrac2\alpha(l-y)\mathbf 1_{y<l}+\tfrac2\alpha(y-u)\mathbf 1_{y>u}$ & \ref{part:uncert} \\
 Widening & $q'_{05}=q_{50}-k(q_{50}-q_{05})$, $q'_{95}=q_{50}+k(q_{95}-q_{50})$ & \ref{part:uncert} \\
-Semivariogram & $\gamma(h)=\tfrac12\mathbb E[(Z(s)-Z(s+h))^2]$ & \ref{part:spatial} \\
-IDW & $\hat Z=\sum d_i^{-p}Z_i/\sum d_i^{-p}$ & \ref{part:spatial} \\
-Urban box & $C=C_{\mathrm{in}}+E\tau/V$, $C-C_{\mathrm{in}}=E/(uHW)$ & \ref{part:physics} \\
-First-order decay & $m(t)=m_\infty+(m_0-m_\infty)e^{-t/\tau}$ & \ref{part:physics} \\
+\fsgroup{E. Model and evidence}
 The field & $\mathrm{PM}=B+\max(T-B,0)P+\min(T-B,0)+\varepsilon(P-1)$ & \ref{part:model} \\
+\ldots in one line & $\mathrm{PM}=T+\max(T-B,\varepsilon_0)(P-1)$ & \ref{part:model} \\
 Texture weight & $\varepsilon=\max\big(0,\varepsilon_0-\max(T-B,0)\big)$ & \ref{part:model} \\
 Local fraction & $f=1-\overline B/\overline T$ & \ref{part:model} \\
 Coherence cap & $B\le0.98\,\min_{\mathrm{day}}T$ & \ref{part:model} \\
 Re-anchoring & $T_q=(q+\mathrm{VanD}-\overline{q_{50}})\,\beta$ & \ref{part:model} \\
+Skill score & $\mathrm{SS}=1-\mathrm{MSE}/\mathrm{MSE}_{\mathrm{ref}}=1-(1-g/100)^2$ & \ref{part:valid} \\
+Taylor diagram & $E'^2=\sigma_m^2+\sigma_o^2-2\sigma_m\sigma_or$ & \ref{part:valid} \\
+Urban box & $C=C_{\mathrm{in}}+E\tau/V$, $C-C_{\mathrm{in}}=E/(uHW)$ & \ref{part:physics} \\
+First-order decay & $m(t)=m_\infty+(m_0-m_\infty)e^{-t/\tau}$ & \ref{part:physics} \\
+\fsgroup{F. Practice}
+Relative risk & $\mathrm{RR}=\mathrm{RR}_{10}^{\,\Delta C/10}$ & \ref{part:health} \\
+Attributable fraction & $\mathrm{AF}=(\mathrm{RR}-1)/\mathrm{RR}$ & \ref{part:health} \\
 AQI & $I=\frac{I_{hi}-I_{lo}}{C_{hi}-C_{lo}}(C-C_{lo})+I_{lo}$ & \ref{part:health} \\
 \bottomrule
 \end{longtable}
-\end{center}
+}
 
 % ==================================================================================================
 \subsection{Numbers you may quote}
 
-\begin{center}\small
+{\small
 \begin{longtable}{>{\raggedright}p{6.4cm} l >{\raggedright\arraybackslash}p{2.4cm}}
 \toprule
 Quantity & Value & Source \\
@@ -79,12 +113,12 @@ Box ventilation, night/midday & predicted \claim{thy.t1.vent_ratio}, observed \c
 Registered predictions & \claim{guide.reg.held} held, \claim{guide.reg.refuted} refuted of \claim{guide.reg.predictions} & register \\
 \bottomrule
 \end{longtable}
-\end{center}
+}
 
 % ==================================================================================================
 \subsection{Numbers you must not quote}
 
-\begin{center}\small
+{\small
 \begin{longtable}{>{\raggedright}p{6.2cm} >{\raggedright\arraybackslash}p{5.6cm}}
 \toprule
 Retired & Use instead \\
@@ -99,20 +133,21 @@ Basin means 17.0--21.0 (unscaled satellite level) & \claim{kandy.mean_min}--\cla
 "The background outranks the first two stations" & like for like, equal (F.124) \\
 "15 of 23 cities cross the raster" & \claim{v2.curve.full.holm_crossing} after Holm \\
 Spatial CV R$^2$ 0.911 & never report \\
-Burden: deaths per year & withdrawn \\
+Burden: deaths per year & withdrawn; the method may be shown as an illustration only \\
 Dispersion as a working component & removed (F.128) \\
 "The interval covers 90\,\%" & \claim{ceaiv.held.coverage}\,\% held out; fails on episodes \\
 "Deliberate siting beats convenience" & paired \claim{site.paired_median} \\
 Any hand-typed registration count & the generated register \\
 Exposure uplift "+6\,\% because people live in the core" & \claim{thy.expo.uplift_without}--\claim{thy.expo.uplift_with}\,\%, mostly an assumed factor \\
+KOALA monthly $r$ 0.83 "preserved" & 0.52 on the delivered field (F.150) \\
 \bottomrule
 \end{longtable}
-\end{center}
+}
 
 % ==================================================================================================
 \subsection{Where everything lives}
 
-\begin{center}\small
+{\small\renewcommand{\arraystretch}{0.95}
 \begin{longtable}{>{\raggedright}p{3.4cm} >{\raggedright}p{5.6cm} l l}
 \toprule
 Concept & Code & Ledger & Part \\
@@ -143,30 +178,39 @@ Spatial tests & \texttt{spatial\_tournament.py}, \texttt{spatial\_curve\_*} & F.
 Physics tests & \texttt{theory\_tests\_2026\_10\_22.py}, \texttt{exp\_physics\_2026\_10\_22.py} & F.144--F.146 & \ref{part:physics} \\
 Claims & \texttt{scripts/build\_claims.py} & --- & \ref{part:eng} \\
 Schemas & \texttt{src/modular/schemas.py} & --- & \ref{part:eng} \\
-This guide & \texttt{\#writing/study\_guide/build.py} & --- & --- \\
+Freeze manifests & \texttt{scripts/freeze\_manifest.py} & --- & \ref{part:eng} \\
 \bottomrule
 \end{longtable}
-\end{center}
+}
 
 % ==================================================================================================
 \subsection{Glossary}
 
 \begin{description}[style=nextline,leftmargin=1.2em,itemsep=0.4em]
 \item[Anchor, $T(t)$] the basin-mean PM\textsubscript{2.5} each hour; the field averages to it exactly.
+\item[Atomic write] writing a new file and swapping it in one step, so a failure leaves the original intact.
+\item[Attributable fraction] the share of cases that an exposure above a counterfactual level would explain, $(\mathrm{RR}-1)/\mathrm{RR}$.
 \item[Background, $B(t)$] the regional concentration the basin's air would have without local emissions.
 \item[Budget] the set of data streams a method may use; the rungs of the ladder.
 \item[Claims register] the generated store of every number quoted in any document.
 \item[Coherence cap] the rule that the background never exceeds the anchor's lowest hour of the day.
 \item[Conformal calibration] adjusting an interval with held-out residuals so that it attains its nominal coverage.
 \item[Coverage] the fraction of held-out observations inside an interval.
+\item[Effective sample size] the number of independent values that would carry the same information as an autocorrelated series.
+\item[Exchangeability] the property that reordering the cases does not change their joint distribution; the whole basis of the conformal guarantee.
+\item[Idempotent] a step that gives the same result whether it is run once or twice.
 \item[Increment] the anchor minus the background; the part shaped by the local pattern.
+\item[Kriging] interpolation whose weights minimise the expected squared error given the covariance, and which accounts for clustered stations.
 \item[Leakage] information about the answer reaching the predictors or the choices of a method.
 \item[Local fraction, $f$] one minus the background's share of the basin mean.
+\item[Moran's $I$] a correlation between each value and its neighbours; positive when like values cluster.
 \item[Nowcaster] a model that uses recent observations of its target; it cannot run without a sensor.
 \item[Pattern, $P$] the unit-mean spatial distribution of the local increment.
 \item[Representativeness error] the difference between a point measurement and the mean of its cell.
 \item[Sharpening] rescaling the anchor's hourly and monthly profiles to the observed ones.
+\item[Skill score] the fraction of a reference method's squared error that a model removes.
 \item[T-lock] the guarantee that the field's basin mean equals the anchor every hour.
+\item[Taylor diagram] a plot of correlation and standard deviation on which the distance to the observations is the centred RMS error.
 \end{description}
 
 % ==================================================================================================
@@ -188,7 +232,9 @@ on the station's earlier record and checked on the later one, and an independent
 \end{viva}
 
 \begin{viva}{4. Does your model beat a reanalysis?}
-No, not day to day: by the rule written before the test, it is comparable to a scaled CAMS. That is reported as the result.
+No, not day to day: by the rule written before the test, it is comparable to a scaled CAMS. That is reported as the result. The
+Taylor diagram shows why: CAMS is smoother, which lowers squared error, while the field has the station's spread
+(Part~\ref{part:valid}).
 \end{viva}
 
 \begin{viva}{5. Why is $f$ 0.505 and not something else?}
@@ -203,7 +249,8 @@ years before the sensors (Part~\ref{part:ml}).
 
 \begin{viva}{7. Your interval is 87\,\%---good enough?}
 Pooled, yes. Conditionally, it is too narrow on episodes and in the south-west monsoon, and it omits several uncertainties; all of this
-is reported (Part~\ref{part:uncert}).
+is reported (Part~\ref{part:uncert}). The conformal guarantee needs exchangeability, which a drifting series does not have, so the
+coverage is measured rather than assumed.
 \end{viva}
 
 \begin{viva}{8. Why are your nights clean when theory says they should be dirty?}
@@ -231,6 +278,23 @@ Annual means are within the national standard and about three times the WHO guid
 of days (Part~\ref{part:health}).
 \end{viva}
 
+\begin{viva}{13. Can the core ever come out cleaner than the edge?}
+No. The field can be written $\mathrm{PM}=T+\max(T-B,\varepsilon_0)(P-1)$, and the coefficient is never negative, so a cell the pattern
+ranks higher is never cleaner; the same form shows the basin mean is exactly $T$ (Part~\ref{part:model}).
+\end{viva}
+
+\begin{viva}{14. Your held-out check falls in years the model was trained on---is it really independent?}
+It is independent in instrument, not in period. The anchor was trained on the two low-cost sensors in those years; everything fitted
+to the regulatory station (the level, the daily cycle, the interval width) used only its record before July 2021
+(Part~\ref{part:valid}).
+\end{viva}
+
+\begin{viva}{15. How many deaths does Kandy's pollution cause?}
+The project does not estimate it; the burden figure was withdrawn because it needs population, baseline deaths and exposure the
+project does not have. The method can be shown: a published relative risk gives an attributable fraction of several per cent of
+natural-cause deaths at Kandy's level, as an illustration (Part~\ref{part:health}).
+\end{viva}
+
 % ==================================================================================================
 \subsection{A mixed practice paper}
 
@@ -253,6 +317,16 @@ An interval misses 12\,\% of hours above and 2\,\% below on episodes. Diagnose a
 episode hours themselves.
 \end{problem}
 
+\begin{problem}{E (spatial)}
+Three stations lie 1, 1 and 3\,km from a target, the first two 0.2\,km apart. Without solving anything, say how kriging's weights
+will differ from inverse-distance weights, and why.
+\end{problem}
+
+\begin{problem}{F (health)}
+With $\mathrm{RR}=1.08$ per 10\,µg\,m$^{-3}$, find the attributable fraction at 25\,µg\,m$^{-3}$ against a counterfactual of 5, and
+say what more you would need to turn it into a number of deaths.
+\end{problem}
+
 \subsection{Solutions to the practice paper}
 
 \textbf{A.} Use a moving-block bootstrap over days (blocks of about a week) or an effective-sample-size correction; with
@@ -262,8 +336,14 @@ $\rho=0.5$, $n_{\mathrm{eff}}\approx250/3\approx83$, so the standard error is $\
 mixing height is not the layer the station sits in; emissions at night are lower than the daily mean.
 
 \textbf{C.} $T=16$: increment 8 $>\varepsilon_0$, so $\varepsilon=0$ and $\mathrm{PM}=8+8\times1.25=18$. $T=9$: increment 1,
-$\varepsilon=2.06$, $\mathrm{PM}=8+1.25+2.06\times0.25=9.8$.
+$\varepsilon=2.06$, $\mathrm{PM}=8+1.25+2.06\times0.25=9.8$; in one line, $9+3.06\times0.25=9.8$.
 
 \textbf{D.} One-sided misses above on high hours: the interval is too narrow in the upper tail and possibly centred low on episodes.
 Widen the upper side as a function of a \emph{predicted} quantity (the model's own $q_{50}$ or season), fitted on calibration years,
 not on the observed episode hours.
+
+\textbf{E.} The two clustered stations carry almost the same information, so kriging splits roughly one station's worth of weight
+between them and gives the distant station more than inverse distance would; inverse distance counts both near stations in full.
+
+\textbf{F.} $\mathrm{RR}=1.08^{2}=1.166$, $\mathrm{AF}=0.166/1.166=14\,\%$. Needed: the population of the area, its baseline deaths
+from natural causes, exposure where people are rather than the area mean, and a function suited to the population.
