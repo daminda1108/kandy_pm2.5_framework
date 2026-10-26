@@ -2,7 +2,7 @@
 
 Built by `references/build_library.py` from the thesis/preprint bibliography (`kandy_pm25/docs/paper/references.bib`) and the Paper 1 bibliography (`papers/paper1_information_budget/references/references.bib`), merged by DOI. Re-run the script after adding references; existing PDFs are kept.
 
-- **168 unique works**; **60 PDFs held** as `<citekey>.pdf`; **70 to fetch through the university library** (closed access or no PDF link); **42 without a DOI** (books, reports, datasets, web pages).
+- **184 unique works**; **63 PDFs held** as `<citekey>.pdf`; **79 to fetch through the university library** (closed access or no PDF link); **46 without a DOI** (books, reports, datasets, web pages).
 - Only legal open-access copies were downloaded (OpenAlex locations: publisher, arXiv, repositories).
 - `INDEX.csv`: key, year, authors, title, venue, DOI, which document cites it, PDF file, status.
 - `library.bib`: both bibliographies merged, with `file = {<citekey>.pdf}` for Zotero (File > Import, then point the linked-file base directory at this folder).
@@ -35,6 +35,7 @@ Built by `references/build_library.py` from the thesis/preprint bibliography (`k
 | Banta1997 | 1997 | Nocturnal cleansing flows in a tributary valley | 10.1016/s1352-2310(96)00359-7 |
 | Basagana2012 | 2012 | Effect of the number of measurement sites on land use regression models in estimating loca | 10.1016/j.atmosenv.2012.01.064 |
 | Bauer2015 | 2015 | The quiet revolution of numerical weather prediction | 10.1038/nature14956 |
+| BolinRodhe1973 | 1973 | A note on the concepts of age distribution and transit time in natural reservoirs | 10.1111/j.2153-3490.1973.tb01594.x |
 | Bretherton1999 | 1999 | The effective number of spatial degrees of freedom of a time-varying field | 10.1175/1520-0442(1999)012 |
 | CAMSforecast | 2024 | CAMS global atmospheric composition forecasts | 10.24381/04a0b097 |
 | ChenLin2022 | 2022 | Exposure assessment of PM2.5 using smart spatial interpolation on regulatory air quality s | 10.1016/j.envpol.2021.118401 |
@@ -46,6 +47,8 @@ Built by `references/build_library.py` from the thesis/preprint bibliography (`k
 | Dharmapriya2024 | 2024 | Atmospheric quality through analysis of dry and wet deposition at selected locations in Ka | 10.1007/s11869-023-01431-z |
 | Di2019 | 2019 | An ensemble-based model of PM2.5 concentration across the contiguous United States with hi | 10.1016/j.envint.2019.104909 |
 | Didan2021 | 2021 | MODIS/Terra Vegetation Indices 16-Day L3 Global 1km SIN Grid V061 | 10.5067/modis/mod13a2.061 |
+| Ding2016BC | 2016 | Enhanced haze pollution by black carbon in megacities in China | 10.1002/2016gl067745 |
+| Donahue2006 | 2006 | Coupled partitioning, dilution, and chemical aging of semivolatile organics | 10.1021/es052297c |
 | Efron1979 | 1979 | Bootstrap methods: another look at the jackknife | 10.1214/aos/1176344552 |
 | Eskridge1997 | 1997 | Separating different scales of motion in time series of meteorological variables | 10.1175/1520-0477(1997)078 |
 | Farr2007 | 2007 | The Shuttle Radar Topography Mission | 10.1029/2005rg000183 |
@@ -67,11 +70,14 @@ Built by `references/build_library.py` from the thesis/preprint bibliography (`k
 | Howard1966 | 1966 | Information Value Theory | 10.1109/tssc.1966.300074 |
 | Hudda2013 | 2013 | Models for predicting the ratio of particulate pollutant concentrations inside vehicles to | 10.1021/es401500c |
 | Huffman2020 | 2020 | Integrated Multi-satellite Retrievals for the Global Precipitation Measurement (GPM) Missi | 10.1007/978-3-030-24568-9_19 |
+| Jimenez2009 | 2009 | Evolution of organic aerosols in the atmosphere | 10.1126/science.1180353 |
 | Just2020 | 2020 | Advancing methodologies for applying machine learning and evaluating spatiotemporal models | 10.1016/j.atmosenv.2020.117649 |
 | Kalnay1996 | 1996 | The NCEP/NCAR 40-Year Reanalysis Project | 10.1175/1520-0477(1996)077 |
 | Kanaroglou2005 | 2005 | Establishing an air pollution monitoring network for intra-urban population exposure asses | 10.1016/j.atmosenv.2004.06.049 |
 | Keller2021 | 2021 | Description of the NASA GEOS Composition Forecast Modeling System GEOS-CF v1.0 | 10.1029/2020ms002413 |
+| Kleinman1994 | 1994 | Low and high NOx tropospheric photochemistry | 10.1029/94jd01028 |
 | KoenkerBassett1978 | 1978 | Regression quantiles | 10.2307/1913643 |
+| KrollSeinfeld2008 | 2008 | Chemistry of secondary organic aerosol: formation and evolution of low-volatility organics | 10.1016/j.atmosenv.2008.01.003 |
 | Kunsch1989 | 1989 | The jackknife and the bootstrap for general stationary observations | 10.1214/aos/1176347265 |
 | Lakens2017 | 2017 | Equivalence tests: A practical primer for t tests, correlations, and meta-analyses | 10.1177/1948550617697177 |
 | Lakens2018 | 2018 | Equivalence testing for psychological research: A tutorial | 10.1177/2515245918770963 |
@@ -79,6 +85,8 @@ Built by `references/build_library.py` from the thesis/preprint bibliography (`k
 | Lenschow2001 | 2001 | Some ideas about the sources of PM10 | 10.1016/s1352-2310(01)00122-4 |
 | Malings2020 | 2020 | Fine particle mass monitoring with low-cost sensors: Corrections and long-term performance | 10.1080/02786826.2019.1623863 |
 | Martin2019 | 2019 | No one knows which city has the highest concentration of fine particulate matter | 10.1016/j.aeaoa.2019.100040 |
+| Ott1990 | 1990 | A physical explanation of the lognormality of pollutant concentrations | 10.1080/10473289.1990.10466789 |
+| Pankow1994 | 1994 | An absorption model of gas/particle partitioning of organic compounds in the atmosphere | 10.1016/1352-2310(94)90093-0 |
 | Pekel2016 | 2016 | High-resolution mapping of global surface water and its long-term changes | 10.1038/nature20584 |
 | Pesaresi2023 | 2023 | GHS-BUILT-V R2023A - GHS built-up volume grids derived from joint assessment of Sentinel2, | 10.2905/ab2f107a-03cd-47a3-85e5-139d8ec63283 |
 | Rao1994 | 1994 | Detecting and tracking changes in ozone air quality | 10.1080/10473289.1994.10467303 |
@@ -90,6 +98,7 @@ Built by `references/build_library.py` from the thesis/preprint bibliography (`k
 | Schneider2017 | 2017 | Mapping urban air quality in near real-time using observations from low-cost sensors and m | 10.1016/j.envint.2017.05.005 |
 | Sen1968 | 1968 | Estimates of the regression coefficient based on Kendall's tau | 10.1080/01621459.1968.10480934 |
 | Senarathna2026 | 2026 | Enhancing low-cost PM2.5 air quality monitoring sensors through sensor calibration using r | 10.1007/s10661-026-15623-4 |
+| Sillman1999 | 1999 | The relation between ozone, NOx and hydrocarbons in urban and polluted rural environments | 10.1016/s1352-2310(98)00345-8 |
 | Simpson1951 | 1951 | The Interpretation of Interaction in Contingency Tables | 10.1111/j.2517-6161.1951.tb00088.x |
 | Steiger1980 | 1980 | Tests for comparing elements of a correlation matrix | 10.1037/0033-2909.87.2.245 |
 | Stein2015 | 2015 | NOAA’s HYSPLIT Atmospheric Transport and Dispersion Modeling System | 10.1175/bams-d-14-00110.1 |
@@ -110,6 +119,7 @@ Built by `references/build_library.py` from the thesis/preprint bibliography (`k
 | Angelopoulos2023 | 2023 | Conformal Prediction: A Gentle Introduction | Foundations and Trends in Machine Learning |
 | Baird2012 | 2012 | Environmental Chemistry | W. H. Freeman |
 | Bruinsma2021 | 2021 | The Gaussian Neural Process |  |
+| Burkholder2019 | 2019 | Chemical Kinetics and Photochemical Data for Use in Atmospheric Studies, Evaluation No. 19 |  |
 | CEA2026AirShare | 2026 | AirShare: ambient air quality data, Kandy automated monitoring station |  |
 | CFR50N |  | Appendix N to Part 50 -- Interpretation of the National Ambient Air Quality Standards for  |  |
 | CFR58E | 2024 | Probe and Monitoring Path Siting Criteria for Ambient Air Quality Monitoring |  |
@@ -124,12 +134,15 @@ Built by `references/build_library.py` from the thesis/preprint bibliography (`k
 | ENS4222Notes | 2026 | ENS 4222 Atmospheric Chemistry: study notes |  |
 | EPA2024AQI | 2024 | Technical Assistance Document for the Reporting of Daily Air Quality -- the Air Quality In |  |
 | Gordon2020 | 2020 | Convolutional Conditional Neural Processes | International Conference on Learning Representatio |
+| Harte1988 | 1988 | Consider a Spherical Cow: A Course in Environmental Problem Solving | University Science Books |
 | Holm1979 | 1979 | A simple sequentially rejective multiple test procedure | Scandinavian Journal of Statistics |
 | Holzworth1972 | 1972 | Mixing heights, wind speeds, and potential for urban air pollution throughout the contiguo |  |
 | Huffman2023 | 2023 | Algorithm Theoretical Basis Document (ATBD) Version 07 for the NASA Global Precipitation M |  |
 | Jacob1999 | 1999 | Introduction to Atmospheric Chemistry | Princeton University Press |
 | Jayalath2023 | 2023 | Assessment of Transboundary Pollution from Colombo to Kandy on the Atmospheric Deposition  | Sri Lankan Journal of Applied Sciences |
 | Ke2017 | 2017 | LightGBM: A Highly Efficient Gradient Boosting Decision Tree | Advances in Neural Information Processing Systems  |
+| Leighton1961 | 1961 | Photochemistry of Air Pollution | Academic Press |
+| Meadows2008 | 2008 | Thinking in Systems: A Primer | Chelsea Green Publishing |
 | NaturalEarth | 2026 | Natural Earth: free vector and raster map data |  |
 | Nguyen2022 | 2022 | Transformer Neural Processes: Uncertainty-Aware Meta Learning via Sequence Modeling | International Conference on Machine Learning ({ICM |
 | Ntziachristos2000 | 2000 | COPERT III Computer programme to calculate emissions from road transport: Methodology and  |  |
