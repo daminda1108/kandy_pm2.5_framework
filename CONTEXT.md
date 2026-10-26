@@ -117,9 +117,9 @@ entries cite no registration (exploratory).** Never type these counts; regenerat
 | quantity | value | source |
 |---|---|---|
 | deployed T(t) skill (FECT) | hourly LOMO R² **0.33**, daily r 0.69, monthly r 0.89 | review 2026-10-07 |
-| ε-floor `eps0` | **3.69** | F.57 |
+| ε-floor `eps0` | **3.065** (3.69 and 2.573 are stale) | F.149 |
 | T-lock | field = T(t) exactly (`test_conservation.py`) | F.129 |
-| pop-weighted exposure uplift | **+6 %** over the area mean (undispersed pattern; an assumed-pattern quantity) | F.128 |
+| pop-weighted exposure uplift | **+1.6–5.7 %** (5.7 % with the sourced, mode-mix-dependent in-vehicle factor 1.5; an assumed-pattern quantity) | F.148 |
 | spatial ceiling | pooled **ρ ≈ 0.2–0.28** | F.56–F.61 |
 | KOALA | *"about 24.5"*, a valley-FLOOR 2019 point, never the basin mean | Senarathna 2024 |
 | Kandy population | **98,828** MC residents (2012 census); **~389,000** weekday commuters (World Bank 2020); 422,314 = WorldPop 15 km domain | 2026-09-19 |
@@ -161,7 +161,7 @@ entries cite no registration (exploratory).** Never type these counts; regenerat
 |---|---|
 | **level (cross-city, daily)** | strong — confirmed on 72 fresh cities (F.117) |
 | **level (Kandy)** | one reference station; multi-year mean right after β; single years ±~15 %; 2024–26 wrong |
-| **day-to-day (Kandy)** | r 0.54 held out ≈ scaled CAMS; no squared-error skill beyond season (F.139) |
+| **day-to-day (Kandy)** | r 0.54 held out ≈ scaled CAMS; no squared-error skill beyond season (F.139); **within months better than CAMS, seasonal swing ~2× too large (sharpened to FECT); one damping parameter beats CAMS out of sample — post hoc, needs registration (F.152)** |
 | **sub-daily shape** | timing right at CEA; night refitted to CEA (F.137); transfers only in the deep tropics (F.55) |
 | **spatial pattern** | **assumed**; ceiling measured (ρ ≈ 0.2–0.28); adds nothing at the station (F.140); 300 m transect 110 → 4 µg/m³ means a 1 km cell averages the signal away (F.68) |
 | **uncertainty** | near-nominal on ordinary hours; too narrow on episodes and JJA; spatial term unquantified |

@@ -7017,3 +7017,23 @@ over the 53 station-month LOMO folds, B = 2,000 × 3 seeds (intervals agree to �
 19,388 hours: **R² 0.327 [0.196, 0.422]**, RMSE 9.87 [8.85, 10.97], **daily r 0.69 [0.63, 0.74]** (B = 500),
 cov90 pre-conformal 0.717 [0.692, 0.742], **post split-conformal 0.847 [0.826, 0.866]** (15,533 scored hours). The
 lagged blend's 0.581 [0.485, 0.644] (August, `bootstrap_v3_r2.py`) belongs to the retired nowcaster.
+
+## F.152 — 🔴 forensic audit: the held-out error is the SEASONAL AMPLITUDE (sharpened to FECT); one damping parameter beats scaled CAMS (2026-10-26, exploratory, post hoc)
+
+`scripts/forensic_{info_source,stack_oos,season_amplitude}_2026_10_26.py` on `kandy_cea_baseline_tournament_daily.csv`
+(F.139 rerun first: output bit-identical). Held-out CEA days 2022-10-08 → 2023-08-03 (250). (a) Error split: field MSE
+74.2 = month-mean error **45.4** + within-month **28.8**; scaled CAMS 60.3 = 10.8 + **49.5**. The field is better than
+CAMS inside months and much worse between them: monthly bias +30…+71 % in Jan–Mar, −25…−66 % in May–Aug; monthly
+max/min **3.4–3.8×** vs station **1.8–2.2×** (and 3.4× vs KOALA 2.0×, F.150). Cause: `sharpen_T_diurnal.py` still
+sharpens the **seasonal** cycle to the FECT sensors (F.137 moved only the diurnal shape to CEA); FECT sites are less
+dominated by steady local emissions, so their relative seasonal swing is larger than at the core (additive logic:
+core relative amplitude ≈ background amplitude × (1 − f)). (b) Out of sample, a one-parameter amplitude exponent fitted
+on CEA 2019-01 → 2021-06 (a = **0.375**, annual mean kept) gives r **0.64**, RMSE **7.08** (field 0.54 / 8.62, CAMS
+0.58 / 7.77); paired advantage vs field **+24.1 [+8.5, +40.1]**, vs scaled CAMS **+10.2 [+2.1, +17.9]**. A 12-factor
+monthly recalibration fails (bias −16.5 %, vs field +1.3 [−34.5, +30.2]): the defect is amplitude, not month shape.
+(c) A linear stack field+CAMS+season fitted on the input period does not beat scaled CAMS (−7.5 [−25.3, +8.3]); the
+in-sample partial r 0.63 of the field beyond reanalysis is optimistic. **Status: post hoc** (the fix was designed after
+seeing held-out errors), so it is a hypothesis to register and confirm on data not yet looked at (full CEA record under
+the agreement; NBRO), not a result. **Say:** *the field's day-to-day signal is better than reanalysis within months;
+its seasonal swing, sharpened to low-cost sensors outside the core, is about twice too large, and that is the main
+held-out error.* Do not change production before a registered test.
