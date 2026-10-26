@@ -55,6 +55,26 @@ JSON & results of each test, the claims register, configuration such as $\beta$ 
 \end{tabularx}
 \end{center}
 
+\begin{worked}{how big is the delivered field?}
+\step{1. Rows.} The grid has 256 cells of 1\,km; a year has 8760 hours: $256\times8760=2{,}242{,}560$ rows per year.
+
+\step{2. Columns.} Time, latitude, longitude, three quantiles and two background brackets: 8 columns of 8 bytes.
+
+\step{3. In memory.} $2{,}242{,}560\times8\times8=143.5$\,MB per year, about 720\,MB for 2019--2023.
+
+\step{4. On disk.} The stored 2023 file is 93.9\,MB. Coordinates repeat every 256 rows and compress almost to nothing;
+concentrations are 64-bit numbers with noisy last digits and compress little.
+\end{worked}
+
+\subsubsection{Why Parquet stores columns}
+
+A spreadsheet or CSV file stores a table row by row. Parquet stores it \textbf{column by column}, in blocks (row groups), with the
+type, minimum and maximum of each column recorded in the block's header. Two consequences follow. A query that needs one column
+(the median quantile for a year) reads about one-eighth of the file instead of all of it. And a filter such as "hours in March"
+can skip whole blocks whose recorded time range lies outside March without decompressing them. Values of one column are also
+alike, so they compress better together than mixed rows would. The price is that adding one row is expensive: Parquet files are
+written once and replaced, never appended to, which suits a chain where every file has one writer.
+
 % ==================================================================================================
 \subsection{Checking data on the way in: schemas}
 
@@ -85,7 +105,13 @@ agree.
 
 Every number that appears in the thesis, the paper, the summary or this guide is computed by a generator function and stored in
 the claims register with its value, the statistic it is, its sample size, the file it came from, the script that made it and the
-ledger entry it supports. Documents contain tokens, not numbers: \verb|{{claim:partition.f}}| in the thesis,
+ledger entry it supports (Figure~\ref{fig:claims-flow}). The register holds more than three thousand numbers.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figeng1}
+\caption{The claims register. Results are computed once by scripts, stored once with their provenance, and printed only by
+reference; the red gates stop a build rather than let a stale or missing number through.}\label{fig:claims-flow}
+\end{figure} Documents contain tokens, not numbers: \verb|{{claim:partition.f}}| in the thesis,
 \verb|\claim{partition.f}| in this guide.
 
 \begin{enumerate}
@@ -139,6 +165,20 @@ computing the new content. The computation raised an error and the file was left
 and move it into place in one step (\texttt{os.replace}), so the original survives any failure.
 \end{pitfall}
 
+The pattern, as used throughout the project:
+{\small
+\begin{verbatim}
+text = open(path, encoding="utf-8").read()      # 1. read the whole file
+new = transform(text)                            # 2. compute; may raise
+tmp = path + ".tmp"
+with open(tmp, "w", encoding="utf-8") as f:      # 3. write a separate file
+    f.write(new)
+os.replace(tmp, path)                            # 4. swap in one step
+\end{verbatim}
+}
+\noindent If step 2 or 3 fails, the original is untouched. Step 4 is a single operation of the file system: a reader sees either the
+whole old file or the whole new one, never a half-written mixture.
+
 A step is \textbf{idempotent} if running it twice gives the same result as running it once. Sharpening was not, and re-running it
 on its own output moved the anchor by several per cent while passing every gate (gotcha \#109). Steps that are not naturally
 idempotent now mark their output and refuse a second run.
@@ -174,6 +214,25 @@ Replicable & a different team, data and code reach the same conclusion; not yet 
 \end{center}
 
 % ==================================================================================================
+\subsection{Fingerprints: checksums and freeze manifests}
+
+A \textbf{cryptographic hash} such as SHA-256 maps any file to a 256-bit fingerprint, written as 64 hexadecimal characters. It has
+two properties that matter here: the same content always gives the same fingerprint, and any change, however small, gives an
+unrelated one.
+
+\begin{example}{one digit changed}
+The text \texttt{f = 0.505} hashes to \texttt{4255c16b\ldots d748c2}; \texttt{f = 0.504} to \texttt{6f6b0c84\ldots e73716}. Of the 256
+bits, 138 differ---about half, as for two random fingerprints. Nothing in the second fingerprint reveals that the inputs were nearly
+the same.
+\end{example}
+
+The project uses fingerprints in three places. A \textbf{freeze manifest} lists the SHA-256 of every code and data file of a
+registered analysis when it is lodged; before scoring, \texttt{freeze\_manifest.py --verify} recomputes them and fails if any differs,
+so the analysis that is scored can be shown to be the one that was registered. The trimming of the project's instruction file refuses to move text if the file's
+fingerprint has changed since the plan was made. And two rebuilds are compared by fingerprint first: equal fingerprints mean
+byte-identical files, with no need to compare values.
+
+% ==================================================================================================
 \subsection{Verify the artefact, not the status}
 
 \begin{pitfall}{success that was not, failure that was not}
@@ -207,37 +266,53 @@ work is written atomically so an interrupted night loses nothing.
 
 \subsection{Practice problems}
 
-\begin{problem}{13.1 (owners)}
+\begin{problem}{18.1 (owners)}
 A colleague notices a wrong value in \texttt{B\_background\_hourly\_2021\_v2.parquet} and proposes editing the file. What should
 they do instead, and why?
 \end{problem}
 
-\begin{problem}{13.2 (schemas)}
+\begin{problem}{18.2 (schemas)}
 A merged frame has 47 cities; one stream covers 2019--2022 and the frame spans 2021-08 to 2026-08. Which schema check fails, and
 what fraction of frame days could the stream cover at most if the frame were uniform in time?
 \end{problem}
 
-\begin{problem}{13.3 (rounding)}
+\begin{problem}{18.3 (rounding)}
 Under three-significant-figure storage, how are 0.50493, 1234.6 and 0.0004517 stored, given that values below $10^{-3}$ are
 exempt?
 \end{problem}
 
-\begin{problem}{13.4 (idempotence)}
+\begin{problem}{18.4 (idempotence)}
 A step multiplies each hour by $o_h/m_h$, the ratio of an observed to the current hourly mean profile. Show that applying it twice
 is the same as once only if $m_h$ is recomputed from the output and already equals $o_h$.
 \end{problem}
 
+\begin{problem}{18.5 (data volume)}
+An hourly field on a 30 by 30 grid of 500\,m cells covers the same basin for ten years, with three quantiles plus time and two
+coordinates in 8-byte columns. How large is it in memory? How much does reading only the median column need?
+\end{problem}
+
+\begin{problem}{18.6 (fingerprints)}
+Two rebuilds of a 94\,MB field have identical SHA-256 fingerprints. What can you conclude, and what is the probability that two
+different files share a fingerprint by chance, roughly?
+\end{problem}
+
 \subsection{Solutions}
 
-\textbf{13.1.} Find the script that writes the file (the background builder), fix the code there, and rebuild from that step; an
+\textbf{18.1.} Find the script that writes the file (the background builder), fix the code there, and rebuild from that step; an
 edit to the file would be overwritten at the next rebuild (gotcha \#70).
 
-\textbf{13.2.} The date-span check: the stream does not cover the frame. Overlap 2021-08 to 2022-12 is 17 of 61 months, at most
+\textbf{18.2.} The date-span check: the stream does not cover the frame. Overlap 2021-08 to 2022-12 is 17 of 61 months, at most
 about 28\,\% of frame days if uniform---and far less in practice, because most cities' records start later.
 
-\textbf{13.3.} 0.505; 1230 (three significant figures, stored as an integer because it is at least 100); 0.0004517
+\textbf{18.3.} 0.505; 1230 (three significant figures, stored as an integer because it is at least 100); 0.0004517
 unchanged.
 
-\textbf{13.4.} After one pass the profile is $o_h$ only if the factors were computed from the current profile and applied
+\textbf{18.4.} After one pass the profile is $o_h$ only if the factors were computed from the current profile and applied
 exactly. A second pass recomputes $m'_h$ from the output; if $m'_h=o_h$ the factors are 1 and nothing changes. If the step also
 renormalises the annual mean, or other steps intervene, $m'_h\neq o_h$ and the series moves again---which is what happened.
+
+\textbf{18.5.} Rows $900\times87{,}600=78.8$ million (ten years of 8760 hours); 6 columns of 8 bytes: $78.8\times10^6\times48=3.8$\,GB. The
+median column alone is $78.8\times10^6\times8=0.63$\,GB, one-sixth. Halving the cell size quadruples the volume.
+
+\textbf{18.6.} The files are byte-identical, so the rebuild is exact. A chance collision has probability about $2^{-256}\approx10^{-77}$:
+for any practical purpose, impossible.

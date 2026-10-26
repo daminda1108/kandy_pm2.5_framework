@@ -41,7 +41,7 @@ whenever a Part is written, rewritten or moved.
 | 15 | The model | E Model and evidence | the equation, anchor, background, pattern, extension years, rebuild chain and invariants | `p15_model.tex` | **upgraded to standard** (2026-10-26) |
 | 16 | Validation design | E Model and evidence | levels of evidence, the station, the ten cities, the information ladder, protecting analyses | `p16_validation.tex` | **upgraded to standard** (2026-10-26) |
 | 17 | Physics against the data | E Model and evidence | the seven ENS4222 tests at the CEA station and what each found | `p17_physics_tests.tex` | **reduced to the tests** (2026-10-26) |
-| 18 | Data engineering and reproducibility | F Practice | the chain, schemas, claims register, figure currency, safe writes, tests, verifying artefacts | `p18_engineering.tex` | written (pre-standard) — revise |
+| 18 | Data engineering and reproducibility | F Practice | the chain, schemas, claims register, figure currency, safe writes, tests, verifying artefacts | `p18_engineering.tex` | **upgraded to standard** (2026-10-26) |
 | 19 | Health, standards and communication | F Practice | guidelines, AQI, exposure, burden, communicating uncertainty | `p19_health.tex` | **upgraded to standard** (2026-10-26) |
 | 20 | Toolkit | F Practice | formula sheet, numbers to quote and not quote, where everything lives, glossary, viva bank, practice paper | `p20_toolkit.tex` | **update last** |
 

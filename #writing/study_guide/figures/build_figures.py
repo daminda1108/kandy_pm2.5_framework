@@ -2817,6 +2817,38 @@ def figval2():
     fig.tight_layout(); save(fig, "figval2")
 
 
+def figeng1():
+    """The life of a number: result files -> generator -> claims register -> documents, with the gates that stop a build."""
+    cl = _claims(); n = len(cl)
+    fig, ax = _canvas(W1, 3.0)
+    _rbox(ax, 0.02, 0.38, 0.19, 0.3, "white", SLATE, lw=1.5, r=0.02)
+    ax.text(0.115, 0.6, "result files", ha="center", fontsize=9, weight="bold", color=SLATE)
+    ax.text(0.115, 0.47, "JSON · CSV · Parquet\nwritten by one\nscript each", ha="center", va="center", fontsize=7.2)
+    _rbox(ax, 0.27, 0.38, 0.19, 0.3, "white", TEAL, lw=1.5, r=0.02)
+    ax.text(0.365, 0.6, "build_claims.py", ha="center", fontsize=8.5, weight="bold", color=TEAL)
+    ax.text(0.365, 0.47, "one generator\nfunction per\nresult", ha="center", va="center", fontsize=7.2)
+    _rbox(ax, 0.52, 0.3, 0.2, 0.46, "#FFF6E8", AMBER, lw=1.8, r=0.02)
+    ax.text(0.62, 0.69, "claims register", ha="center", fontsize=9, weight="bold", color=AMBER)
+    ax.text(0.62, 0.5, f"{n:,} numbers, each with\nvalue · statistic · n\nsource file · script\nledger entry",
+            ha="center", va="center", fontsize=7.2)
+    docs = [("thesis", "{{claim:key}}", 0.78), ("research guide", r"\claim{key}", 0.53), ("paper · summary", "tokens", 0.28)]
+    for name, tok, y in docs:
+        _rbox(ax, 0.79, y - 0.08, 0.19, 0.16, "white", GREEN, lw=1.4, r=0.02)
+        ax.text(0.885, y + 0.025, name, ha="center", fontsize=8.5, weight="bold", color=GREEN)
+        ax.text(0.885, y - 0.04, tok, ha="center", fontsize=7, family="monospace")
+        _arr(ax, (0.722, 0.53), (0.788, y), GREEN, lw=1.1, ms=9)
+    _arr(ax, (0.212, 0.53), (0.268, 0.53), SLATE, lw=1.3, ms=10); _arr(ax, (0.462, 0.53), (0.518, 0.53), TEAL, lw=1.3, ms=10)
+    gates = [(0.365, "freshness: recompute and compare;\ndrift > 1e-9 stops the build"),
+             (0.62, "unknown or unresolved token\nstops the build"),
+             (0.885, "figures: provenance tracer,\nretired inputs flagged")]
+    for x, t in gates:
+        ax.text(x, 0.1, t, ha="center", va="center", fontsize=7, color=RED,
+                bbox=dict(fc="#FBECEC", ec=RED, lw=0.8, boxstyle="round,pad=0.35"))
+    ax.text(0.5, 0.95, "a number is computed once, stored once, and printed only by reference", ha="center", fontsize=9,
+            style="italic", color=SLATE)
+    save(fig, "figeng1")
+
+
 FIGS = {k: v for k, v in globals().items() if k.startswith("fig") and callable(v)}
 
 
