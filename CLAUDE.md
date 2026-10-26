@@ -824,7 +824,7 @@ Forward list only; history in `memory/SESLOG.md`. The 2026-10-06 list is archive
 - Research guide (`#writing/study_guide/`): rebuild with `python build.py --figs` after any model or claims change
   (Panday & Prinn 2009 PDF now in `references/library/`).
 - **Free-data day 2026-10-27:** one-time task `FreeDay_20261027` (00:01) runs `kandy_pm25/scripts/free_day_2026-10-27.sh`
-  (Paper 1 predictors + ENSO WAM ERA5, window 00:05-23:30, retries only before 23:00); `ENSO_ERA5_night` disabled for
+  (Paper 1 predictors + ENSO WAM ERA5 + ARL reanalysis 2019-23 for HYSPLIT, 7.4 GB, log `data/external/arl_reanalysis/arl_free_day.log`; window 00:05-23:30, retries only before 23:00); `ENSO_ERA5_night` disabled for
   26 Oct, re-enabled by the script and by `FreeDay_20261027_reenable` (23:45). **Check on 28 Oct:**
   `kandy_pm25/logs/free_day_2026-10-27.log`, `predictors_night.log`, `#el nino/logs/era5_wam_night.log`, and that
   `ENSO_ERA5_night` is Ready.
