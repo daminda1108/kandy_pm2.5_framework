@@ -183,7 +183,8 @@ entries cite no registration (exploratory).** Never type these counts; regenerat
 | route | state |
 |---|---|
 | 🔴 **CEA Kandy AQMS** | public endpoint used; **formal letter + R&D agreement still needed** (letterhead → DG, copy DDG EP; dg@ / chedus@ / randd@ / AQ@cea.lk); full record hourly 2019 → 2026-05 with met; gap 2021-07 → 2022-10. Disclose uses already made. |
-| 🔴 **Peradeniya islandwide microsensor network** | the author's own university; unexploited; the only free route to a second Kandy site and a first spatial check |
+| ⚫ Peradeniya islandwide microsensor network | **does not exist** (checked by the author 2026-10-26; CEA's remark was mistaken) |
+| 🟠 **KOALA multi-site archive** (QUT/NIFS/UoP, Bowatte & Senarathna) | 8 Kandy units in 2019, 3 sited in 2020 (Senarathna 2021 IJEPR); never specifically requested; **the only existing route to a spatial test of P**. Draft in `kandy_pm25/docs/outreach_drafts_2026-10-26.md` |
 | ⚠ **NBRO** | regional background still worth having; domain moved to `nbri.gov.lk` |
 | ⚫ Torrington Park BAM-1020 | defunct |
 | ⚠ CEA passive NO₂ | will not fix `P_local`; value is f and activity tracing |

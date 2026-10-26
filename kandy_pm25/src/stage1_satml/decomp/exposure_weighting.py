@@ -8,14 +8,16 @@ highest. Static residential weighting therefore UNDER-states exposure — dynami
 mobility-based assessment finds personal PM2.5 exposure 12–19 % above residential on
 average (Park & Kwan 2017; Yu et al. 2021), and the commute microenvironment alone can
 contribute ~30 % of daily exposure from ~6 % of the time because on-road/in-vehicle
-concentrations are elevated (Hudda & Fruin 2013).
+concentrations are elevated in open vehicles (Apte et al. 2011; Adikaram & Arambepola 2025).
 
 We build a time-activity-weighted exposure from three microenvironments:
   E_dyn = [ t_home·E_home + t_work·E_work + t_commute·κ_iv·E_commute ] / Σt
     E_home    = PM weighted by residential population   (WorldPop)        t_home=0.65
     E_work    = PM weighted by commercial activity      (VIIRS night-lights) t_work=0.27
     E_commute = PM weighted by congested roads          (S_traffic)       t_commute=0.08
-    κ_iv = 1.5  in-vehicle/roadside enhancement over ambient (Hudda & Fruin 2013)
+    κ_iv = 1.5  in-vehicle enhancement over ambient: open vehicles 1.5x (Apte et al. 2011, Delhi auto-rickshaw
+               vs rooftop), Colombo three-wheeler 3.4x / non-AC bus 2.1x / AC car 0.5x (Adikaram & Arambepola
+               2025); closed cars 0-1x the roadway (Hudda & Fruin 2013). Mode mix for Kandy unmeasured (F.148).
 
 Reports area mean < residential < DYNAMIC < core, and feeds the health burden at the
 dynamic exposure (the concentration people actually breathe).

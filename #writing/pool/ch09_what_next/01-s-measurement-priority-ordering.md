@@ -72,10 +72,9 @@ The registered ladder reported a background series ahead of the first local stat
 {{claim:v2.conf.reco.bgm2_rmse.median}} points, but that comparison set a reading used on the day
 against a reading used only for calibration, so it is quoted as constructed and **does not rank
 a background above local stations**. For Kandy the consequence is direct. The stations of the
-Central Environmental Authority in the city, the regional stations of the National Building
-Research Organisation and the university's own sensor network should all be brought into the
-estimate as continuous daily inputs, whichever of them can be obtained, and they are
-complementary rather than ranked.
+Central Environmental Authority in the city and the regional stations of the National Building
+Research Organisation should both be brought into the estimate as continuous daily inputs,
+whichever of them can be obtained, and they are complementary rather than ranked.
 
 **Make at least one of them reference grade, for a reason the ladder does not price.** The case
 for a reference instrument is a measurement-design argument and stands on its own. It would

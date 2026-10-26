@@ -599,7 +599,7 @@ an evidence-graded statement of which of its parts are supported.
 The future-work programme treats the delivered field as a locked hypothesis: (1) the full CEA record under the agreement,
 with a full held-out year; (2) 3–5 low-cost sensors collocated with CEA for at least 30 days over two monsoons, which
 also settles the humidity correction; (3) a distributed network designed to falsify the map, with stated power; (4) one
-rural/upwind background site, which is the only way to measure f. First, the Peradeniya islandwide microsensor network.
+rural/upwind background site, which is the only way to measure f. (A Peradeniya islandwide network mentioned by CEA was checked in 2026-10 and does not exist.)
 
 **"Why only 2019–2023, when the software runs to 2026?"**
 The extension tier has no satellite surface; against the station it reads −40 % and its day-to-day skill is no better

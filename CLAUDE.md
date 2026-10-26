@@ -88,12 +88,17 @@ Skip if first message is a quick question (<10 words) or `/session-start`.
 | **Supervisor email** | drafted | Name corrected to **Ranatunga**. User to send. |
 | **Data letters** | **ALL 3 SENT 2026-08-12** | FECT · MOSDAC awaiting reply (follow up 2026-09-02). |
 | 🟢 **CEA REPLIED 2026-08-12 — THE DATA EXISTS AND IS FREE FOR ACADEMIC USE** | formal process required | **Kandy regulatory AQMS, HOURLY, 2019 → 2026-05**: PM2.5, PM10, gases, and **full met including a rain gauge and wind speed/direction**. Known gap **2021-07 → 2022-10** (no funds to operate). Needs a letter on **university letterhead to the Director General**, copy DDG (Environmental Protection), scans emailed to dg@ / chedus@ / randd@ / AQ@cea.lk, then a **signed agreement via the R&D Unit**. Conditions: notify CEA in writing of any data "manipulation" and obtain authorisation first; cite CEA; send final outputs. Contact: Akila Jayasundara (SEO), Air Quality, Noise & Vibration Monitoring. |
-| 🔴 **PDN Uni runs its own islandwide microsensor network** | unexploited — and it is the user's OWN university | CEA named it alongside NBRO. Internal access should be far faster than any external request. **Chase this first.** |
+| ⚫ ~~PDN Uni islandwide microsensor network~~ | **does not exist** — user checked and confirmed 2026-10-26 | CEA's remark was mistaken. Route closed. |
 | ⚖️ **"Manipulation" clause** | needs clarifying with R&D | The model applies bias correction, gap handling and aggregation. Ask R&D explicitly whether routine QA/analysis counts, so the agreement is not breached by ordinary work. |
 | **W5 — FECT calibration** | **CONFIRMED against a REFERENCE 2026-10-11 (F.131)** | Corrected Akurana vs CEA AAQMS, 126 shared days: −5 %, daily r 0.89. The level excess (+17 % at T, +22 % in the field) enters at the VanD re-anchoring, not the sensors. |
 
 ## Current State (updated 2026-10-11, 🔴 **CEA REFERENCE STATION OBTAINED (public platform): LEVEL ~24 % HIGH, NIGHTS TOO HIGH; DRIFT FIXED (F.129/F.130)**)
 
+- 🟡 **2026-10-26 (F.150, F.151, F.148 addendum): housekeeping after exams.** Deployed anchor intervals: R² 0.327
+  [0.196, 0.422], daily r 0.69 [0.63, 0.74], post-conformal cov90 0.847 [0.826, 0.866]. Delivered field vs KOALA 2019:
+  diurnal r 0.82, **monthly r 0.52** (README's 0.83 was the retired v1 field; corrected); night ordering splits by
+  instrument (low-cost above midday, CEA below). In-vehicle factor 1.5 now sourced (Apte 2011, Adikaram 2025).
+  Peradeniya network does not exist; KOALA multi-site archive (8 Kandy units, 2019) is the new spatial lead.
 - 🟢 **2026-10-22 (F.144–F.149): physics confronted with the data + the 158-page research guide.** Seven ENS4222-derived
   tests (spec `f149ea3`) + experiments W/S/G (spec `7db1999`): **box ventilation fails at the CEA floor** (predicted
   night/midday 15.5, observed 0.39; elasticity 0.08; inversion index better, R² 0.019 vs 0.007; drainage-flow hypothesis);
@@ -777,9 +782,9 @@ python src/comparison/publication_figures.py --all
    assumed constant moves a headline, open its source and run the headline with the constant set to its neutral value.**
 
 
-## Pending Tasks (updated 2026-10-22)
+## Pending Tasks (updated 2026-10-26)
 
-Forward list only; history in `memory/SESLOG.md`. The 2026-10-06 list is archived verbatim (`docs/claude_md_archive/CLAUDE_archived_blocks.md`, 2026-10-21). **User has exams until ~2026-10-28; manual items wait until then.**
+Forward list only; history in `memory/SESLOG.md`. The 2026-10-06 list is archived verbatim (`docs/claude_md_archive/CLAUDE_archived_blocks.md`, 2026-10-21). **Exams finished 2026-10-26.** Next arcs: ENSO MPhil (PGIS grant due **30 Oct**, in `#el nino`), FECT + IWMI outreach.
 
 ### 0. User actions (critical path)
 1. **CEA letter + R&D agreement** — draft in `kandy_pm25/docs/governance_drafts_2026-10-20.md`; disclose uses already made (β, daily cycle, interval). Blocks pushing and publication; CEA-dependent results are marked provisional. **Also ask (2026-10-22): the PM2.5 instrument/method, the units of the gas channels, the surveyed station coordinates, and the 04 LT ozone anomaly (calibration cycle?).**
@@ -787,13 +792,14 @@ Forward list only; history in `memory/SESLOG.md`. The 2026-10-06 list is archive
 3. **Read the thesis end to end** (frozen 2026-10-21; rules in `CHANGELOG_thesis.md`). Submission ~November.
 4. **Push decision:** framework and webapp commits since 2026-10-20 are local only.
 5. **Paper 1:** read and lodge the station-count registration, then run the frozen pipeline (`ladder_v2_curve_confirm.py`); rewrite the paper from the reference draft. **Before submission:** cite and position EGU26-9786, name CEA in the data survey, add Nirmani 2025 and Attanayake 2025.
-6. **Peradeniya islandwide microsensor network** — request internally (only free route to a second Kandy site).
+6. ~~Peradeniya microsensor network~~ — **does not exist** (confirmed 2026-10-26). **Send the outreach drafts** in `kandy_pm25/docs/outreach_drafts_2026-10-26.md`: (A) FECT follow-up; (B) **KOALA multi-site archive** from Bowatte/Senarathna (QUT: 8 KOALA units in Kandy in 2019; 3 sited in 2020, coordinates in Senarathna 2021 IJEPR) — the first possible test of the spatial pattern, and probably the "university network" CEA meant; (C) MOSDAC follow-up (overdue since 09-02). IWMI draft (ENSO) in `#el nino/docs/outreach_iwmi_2026-10-26.md`.
 7. **Labmate clean-machine rerun** of `THESIS_REPRODUCTION.md`; **Dr. Dehideniya report + meeting**; circulate the paper.
 
 ### 1. Model-side, open
-- **F.148 follow-through:** ✅ thesis wording corrected 2026-10-22 (exposure section + conclusions; changelog row;
-  README). Open: find a sourced roadway/background factor or set `K_INVEHICLE` to 1 at the next rebuild; **user: add
-  Hudda2013 to Zotero** (it was added to `references.json` by hand and the next Better BibTeX export would drop it).
+- **F.148 closed 2026-10-26 (addendum):** `K_INVEHICLE = 1.5` kept and now sourced — open vehicles 1.5× (Apte 2011,
+  Delhi) to 3.4× (Adikaram & Arambepola 2025, Colombo three-wheelers; non-AC bus 2.1×, AC car 0.5×); uplift still
+  quoted 1.6–5.7 % as mode-mix-dependent. Thesis, guide, code comment, changelog updated. **User: add Hudda2013,
+  Apte2011 and Adikaram2025 to Zotero** (hand-added to `references.json`; the next Better BibTeX export would drop them).
 - **At the next scheduled rebuild:** correct the Barkjohn coefficients in `calibrate_fect.py:107` to the paper's
   0.0862 / 5.75 (F.147); optionally move the conformal hour bands to local time (F.149b).
 - Research guide (`#writing/study_guide/`): rebuild with `python build.py --figs` after any model or claims change;
@@ -818,9 +824,12 @@ background donor (F.63)** · **the civil-vs-solar-time diurnal hypothesis (F.62,
 construction)**.
 
 ### 5. Genuinely open housekeeping
-1. **`docs/stage_c_data_dictionary.md`** — still documents the v11 schema; add `road_density`, `ntl_log` + provenance/QC. Low value now that ConvCNP is retired, but stale.
-2. **Bootstrap CIs on the v3-extended pooled R²** — still a single-run point estimate (0.581).
-3. **Senarathna comparison figures** — refresh against v3-extended numbers.
+1. ~~Data dictionary~~ ✅ 2026-10-26 (versions v11–v16, four new columns). ~~Bootstrap CIs~~ ✅ (blend 0.581 was done in
+   August; deployed lag-free anchor now R² 0.327 [0.196, 0.422], F.151). ~~Senarathna figures~~ ✅ refreshed on the
+   delivered field (F.150: diurnal r 0.82, **monthly r 0.52**, not 0.83). Open from F.150: the low-cost-vs-reference
+   night ordering (KOALA/FECT night > midday, CEA night < midday) — a humidity over-read is the candidate, untested.
+   `decomp_vs_senarathna.py` still reads the retired v1 field with a wrong NIFS position; use
+   `scripts/senarathna_vs_delivered_field.py`.
 4. **`config.py` constants** — locked (`KOALA_ANCHOR=24.5225`, `KANDY_GEOS_CF_RATIO=0.536`, `STATION_CITY_MEANS`, `GEOS_CITY_MEANS`, `CITY_RATIOS`); verify periodically. Quote KOALA as "about 24.5", never as a figure Senarathna 2024 prints.
 5. **The monograph** (`docs/paper/monograph/`) — complete main text, halted by choice. Resume only if a thesis-length document is required.
 

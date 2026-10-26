@@ -35,7 +35,7 @@ reconstruction, what the evidence supports and what it may be used for.
    that cell is broadly consistent with the tracer estimate; the urban-increment comparison
    indicates that it may be high. Weighting by where people live and work raises exposure about
    {{claim:thy.expo.uplift_without}} per cent above the area mean, and {{claim:thy.expo.uplift_with}}
-   per cent with an assumed commuting enhancement that its cited source does not support; either
+   per cent with an assumed commuting enhancement that depends on how people travel and has not been measured in Kandy; either
    figure inherits the uncertainty of the level and of the unvalidated spatial pattern. No attributable burden is reported: it needs
    age-specific mortality, a settled level and a propagated uncertainty that this study does not yet
    have ({{ref:app-attributable-burden-projection}}).

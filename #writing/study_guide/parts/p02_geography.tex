@@ -284,8 +284,11 @@ is assumption. Because the pattern itself is assumed, this uplift is an assumed-
 \begin{pitfall}{a citation that says the opposite}
 The exposure code cites \textcite{Hudda2013} for its in-vehicle factor of 1.5. That paper measured the ratio of
 concentrations \emph{inside} vehicles to those on the road outside, and found it between nearly 0 and 1 with windows
-closed: cabins are cleaner than the road, not dirtier. A factor above 1 can be defended for roadway air relative to the
-urban background, but not from this source. And the factor matters: recomputed on the 2019--2023 mean field, the uplift
+closed: cabins are cleaner than the road, not dirtier. A factor above 1 is supported for \emph{open} vehicles: PM2.5
+inside auto-rickshaws in Delhi was 1.5 times a rooftop monitor \parencite{Apte2011}, and in Colombo three-wheelers read
+3.4 times and non-air-conditioned buses 2.1 times the ambient value, while air-conditioned cars read 0.5
+\parencite{Adikaram2025}. So 1.5 is plausible for a bus- and three-wheeler-dominated commute, but it rests on a mode mix
+nobody has measured for Kandy. And the factor matters: recomputed on the 2019--2023 mean field, the uplift
 is \claim{thy.expo.uplift_with}\,\% with it and \claim{thy.expo.uplift_without}\,\% without it, so most of the reported uplift comes from this one assumed number, not from
 where people live (F.148, found while writing this guide). Quote the uplift as "about 2--6\,\%, depending on an assumed
 commuting enhancement".

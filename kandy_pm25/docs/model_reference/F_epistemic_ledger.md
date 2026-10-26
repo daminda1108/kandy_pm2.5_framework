@@ -6973,6 +6973,15 @@ ambient. Recomputed on the 2019–2023 mean delivered field (`additive_v3`), the
 summary wording citing "+6 % because people concentrate in the core" should be revised; production unchanged pending a
 sourced factor.
 
+**Addendum (2026-10-26): a sourced factor exists, and it is mode-dependent.** Apte et al. (2011, Atmos. Environ. 45, 4470,
+doi 10.1016/j.atmosenv.2011.05.028): PM2.5 inside New Delhi auto-rickshaws **1.5×** a concurrent rooftop fixed site.
+Adikaram & Arambepola (2025, BMC Public Health 25, 2253, doi 10.1186/s12889-025-23480-y), Colombo, 288 trips, NBRO
+light-scattering monitors, ambient sampled outside the vehicle at trip ends: in-vehicle/ambient PM2.5 **3.36** three-wheeler,
+**2.08** non-AC bus, **0.52** AC car. So 1.5 sits inside the measured range and is conservative for a bus/three-wheeler
+commute; it is too high for closed cars (Hudda & Fruin). Kandy's mode shares are not documented (JICA Greater Kandy plan is
+the likeliest source). **Decision: keep `K_INVEHICLE = 1.5`, no rebuild; citation corrected; still quote the range
+1.6–5.7 %, now as "depends on the unmeasured commuting mode mix", not "unsupported".**
+
 ## F.149 — 🟡 documentation corrections found while writing the research guide (2026-10-22)
 
 (a) The deployed anchor's interval is a **Mondrian split-conformal** adjustment on the lag-free leave-one-month-out
@@ -6984,3 +6993,27 @@ BLH and t925 are ERA5 (CDS). (d) ε0 is **3.065** (`additive_v3_eps.json`); 3.69
 (e) `partition.f_lo/f_hi` (0.49–0.525) are the range **across years**; the cap-choice range is 0.447–0.518 (F.137).
 (f) Within-cell representativeness: observed/modelled **10.3× (panel), 66.6× (Kandy)** (`srep.ratio_*`), not 2.6–17×.
 No result changes.
+
+## F.150 — 🟡 delivered field vs KOALA 2019: diurnal timing holds, monthly shape weaker than quoted, and the night ordering splits by instrument (2026-10-26)
+
+`scripts/senarathna_vs_delivered_field.py` → `data/processed/decomp/vs_senarathna_delivered_2019.json`, figures
+`results/figures/kandy_decomp/2019/vs_senarathna_delivered_*`. Delivered `additive_v3` 2019 at the verified NIFS site
+(7.2839 N, 80.6322 E; nearest cell 7.2859/80.6295) against Senarathna et al. 2024 Tables 2–3. **Diurnal r 0.82
+[0.61, 0.92]**, both rush peaks at 07 and 18 LT, March maximum. **Monthly r 0.52 [−0.01, 0.87]**, not the 0.83 quoted
+since June: that value came from the retired multiplicative v1 field (`decomp_vs_senarathna.py` still reads it, and
+places NIFS at 7.2675/80.5985, ~4 km WSW). The gap is in the T anchor itself (pre-anchor r 0.60): the field falls from
+26 in March to 11 in May while KOALA stays at 28–34 through May, and its monsoon trough is ~8 against ~20 (seasonal
+max/min 3.4× vs 2.0×). **Night/midday at the 00–04 vs 12–14 LT windows: field 0.80, KOALA 1.15, FECT 1.145, CEA
+0.69–0.71.** The two low-cost records (Plantower in KOALA, PurpleAir in FECT) put the night above midday; the reference
+station puts it below. A hygroscopic over-read at high night-time humidity would do this; consistent with F.126/F.143
+(hourly-RH correction lowers the FECT night to 0.95× midday) but **not tested** and confounded with site. Indicative CIs
+(24 hours / 12 months resampled). **Say:** "reproduces KOALA's rush-hour timing and March peak (diurnal r 0.82); the
+seasonal shape agrees only moderately (monthly r 0.52)". README corrected. KOALA stays a consistency anchor.
+
+## F.151 — 🟢 the deployed temporal anchor now has intervals (2026-10-26)
+
+`scripts/bootstrap_v3_lagfree.py` → `data/processed/stage1_v3/training/bootstrap_lagfree_ci.json`. Cluster bootstrap
+over the 53 station-month LOMO folds, B = 2,000 × 3 seeds (intervals agree to ±0.004 across seeds). Lag-free LGBM,
+19,388 hours: **R² 0.327 [0.196, 0.422]**, RMSE 9.87 [8.85, 10.97], **daily r 0.69 [0.63, 0.74]** (B = 500),
+cov90 pre-conformal 0.717 [0.692, 0.742], **post split-conformal 0.847 [0.826, 0.866]** (15,533 scored hours). The
+lagged blend's 0.581 [0.485, 0.644] (August, `bootstrap_v3_r2.py`) belongs to the retired nowcaster.
