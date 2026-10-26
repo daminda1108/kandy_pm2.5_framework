@@ -1417,6 +1417,243 @@ def figsysG():
     fig.tight_layout(); save(fig, "figsysG")
 
 
+# ── Part: Atmospheric chemistry (2026-10-26) ─────────────────────────────────────────────────────
+VIOLET = "#6B4C9A"
+
+
+def _chem():
+    if "chem" not in _cache:
+        _cache["chem"] = json.load(open(DEC / "chem_part_2026_10_26.json", encoding="utf-8"))
+    return _cache["chem"]
+
+
+def figchm1():
+    """Diurnal shapes of the CEA gases and PM2.5 (set 1, 2019 -> mid-2021), each divided by its own mean."""
+    d = _chem()["diurnal"]; h = np.arange(24)
+    fig, ax = plt.subplots(1, 2, figsize=(W2, 2.9), sharey=True)
+    for a in ax:
+        for x0, x1 in ((6, 9), (16, 20)):
+            a.axvspan(x0, x1, color=AMBG, zorder=0)
+        a.axhline(1, color=GREY, lw=0.6, ls=":")
+        a.set_xticks(range(0, 25, 3)); a.set_xlim(0, 23); a.set_xlabel("hour of day (local time)")
+    ax[0].plot(h, d["o3"]["shape"], color=SKY, lw=2.0, label="O$_3$")
+    ax[0].plot(h, d["no2"]["shape"], color=RED, lw=2.0, label="NO$_2$")
+    ax[0].plot(h, d["ox"]["shape"], color=VIOLET, lw=2.4, ls="--", label="O$_x$ = O$_3$ + NO$_2$")
+    ax[0].set_ylabel("value ÷ its own daily mean")
+    ax[0].set_title("Oxidants: titration and odd oxygen")
+    ax[0].legend(loc="upper left", fontsize=8)
+    ax[1].plot(h, d["pm2_5"]["shape"], color=TEAL, lw=2.0, label="PM$_{2.5}$")
+    ax[1].plot(h, d["co"]["shape"], color=SLATE, lw=2.0, label="CO")
+    ax[1].plot(h, d["so2"]["shape"], color=AMBER, lw=2.0, label="SO$_2$")
+    ax[1].set_title("Combustion tracers and PM$_{2.5}$")
+    ax[1].legend(loc="upper left", fontsize=8)
+    ax[1].text(7.5, 0.35, "rush hours", ha="center", fontsize=8, color=AMBER)
+    ax[1].text(18, 0.35, "rush hours", ha="center", fontsize=8, color=AMBER)
+    ax[0].annotate("04 h spike: suspected\ncalibration cycle", xy=(4, d["o3"]["shape"][4]), xytext=(9.6, 0.42),
+                   fontsize=7.6, color=SLATE, arrowprops=dict(arrowstyle="-|>", color=SLATE, lw=0.9))
+    ax[0].set_ylim(0.3, 1.9)
+    fig.tight_layout(); save(fig, "figchm1")
+
+
+def figchm2():
+    """The NO-NO2-O3 null cycle and the peroxy-radical bypass that lets ozone accumulate."""
+    fig, ax = _canvas(W1, 3.9)
+    nodes = {"NO2": (0.20, 0.50, RED), "NO": (0.80, 0.50, SKY), "O3": (0.50, 0.22, VIOLET)}
+    for k, (x, y, c) in nodes.items():
+        _rbox(ax, x - 0.085, y - 0.065, 0.17, 0.13, "white", c, lw=2.2, r=0.04, z=2)
+        lab = {"NO2": "NO$_2$", "NO": "NO", "O3": "O$_3$"}[k]
+        ax.text(x, y, lab, ha="center", va="center", fontsize=15, color=c, fontweight="bold", zorder=3)
+    _arr(ax, (0.29, 0.50), (0.71, 0.50), RED, lw=2.4)
+    ax.text(0.50, 0.535, r"$h\nu$ ($\lambda<400$ nm), $J\approx8\times10^{-3}$ s$^{-1}$", ha="center", fontsize=9, color=RED)
+    _arr(ax, (0.33, 0.43), (0.42, 0.29), VIOLET, lw=1.8)
+    ax.text(0.27, 0.34, "O + O$_2$ + M → O$_3$", ha="right", fontsize=9, color=VIOLET)
+    _arr(ax, (0.59, 0.24), (0.76, 0.43), SLATE, lw=1.8, rad=0.25)
+    ax.text(0.73, 0.25, "NO + O$_3$ → NO$_2$ + O$_2$\n(uses up the ozone)", ha="left", fontsize=9, color=SLATE)
+    _arr(ax, (0.80, 0.575), (0.20, 0.575), GREEN, lw=3.2, rad=0.42)
+    _rbox(ax, 0.08, 0.86, 0.84, 0.11, GRNBG, GREEN, lw=1.4, r=0.03, z=2)
+    ax.text(0.50, 0.915, "HO$_2$ + NO → OH + NO$_2$        RO$_2$ + NO → RO + NO$_2$", ha="center", va="center",
+            fontsize=9.5, color=GREEN, fontweight="bold", zorder=3)
+    ax.text(0.50, 0.79, "peroxy radicals from VOC and CO oxidation turn NO into NO$_2$ without using ozone",
+            ha="center", fontsize=8.8, color=GREEN)
+    ax.text(0.50, 0.035, "lower loop alone: ozone made = ozone used (the photostationary state)   ·   "
+            "green bypass: each pass leaves one extra O$_3$", ha="center", fontsize=8.4, color=SLATE)
+    save(fig, "figchm2")
+
+
+def _po3_grid(nox_ppb, R, n_air, r_no):
+    """Steady-state P(O3) (ppb/h) of a lumped radical budget (Kleinman 1994; Sillman 1999):
+    Q = k_on [OH][NO2] + 2 k_hh [HO2]^2 and R [OH] = k_hn [HO2][NO] + 2 k_hh [HO2]^2; P(O3) = k_hn [HO2][NO]."""
+    Q, k_hn, k_on, k_hh = 4.7e6, 8.5e-12, 1.1e-11, 3.0e-12
+    nox = nox_ppb * 1e-9 * n_air
+    no2 = nox / (1 + r_no); no = nox - no2
+    a2 = 2 * k_hh * (k_on * no2 / R + 1); a1 = k_on * no2 * k_hn * no / R
+    h = (-a1 + np.sqrt(a1 ** 2 + 4 * a2 * Q)) / (2 * a2)
+    return k_hn * h * no / n_air * 1e9 * 3600
+
+
+def figchm3():
+    """Ozone production isopleths from the lumped radical budget, with the ridge separating the two regimes."""
+    c = _chem(); n = c["air"]["n_air_cm3"]; r = c["pss"]["no_over_no2"]
+    nox = np.logspace(-1, 2, 300); R = np.logspace(-0.5, 1.8, 300)
+    X, Y = np.meshgrid(nox, R)
+    P = _po3_grid(X, Y, n, r)
+    fig, ax = plt.subplots(figsize=(W1 * 0.82, 3.6))
+    lv = [0.5, 1, 2, 4, 8, 12, 16, 24]
+    cf = ax.contourf(X, Y, P, levels=[0] + lv + [P.max()], cmap="YlOrRd", alpha=0.9)
+    cs = ax.contour(X, Y, P, levels=lv, colors="k", linewidths=0.6)
+    ax.clabel(cs, fmt="%g", fontsize=7.5)
+    ridge = nox[np.argmax(P, axis=1)]
+    ax.plot(ridge, R, color=TEAL, lw=2.2, ls="--")
+    ax.set_xscale("log"); ax.set_yscale("log")
+    ax.set_xlabel("NO$_x$ (ppb)"); ax.set_ylabel("VOC + CO reactivity with OH (s$^{-1}$)")
+    ax.text(0.15, 25, "NO$_x$-limited:\nmore NO$_x$ → more O$_3$", fontsize=8.5, color=SLATE, fontweight="bold")
+    ax.text(7, 0.45, "VOC-limited:\nmore NO$_x$ → less O$_3$", fontsize=8.5, color=SLATE, fontweight="bold")
+    ax.text(ridge[220] * 1.15, R[220], "ridge", color=TEAL, fontsize=9, fontweight="bold")
+    cb = fig.colorbar(cf, ax=ax, pad=0.02, ticks=[0] + lv); cb.set_label("ozone production P(O$_3$) (ppb h$^{-1}$)")
+    cb.ax.set_yticklabels([f"{x:g}" for x in [0] + lv])
+    ax.set_title("Ozone production computed from the radical budget")
+    fig.tight_layout(); save(fig, "figchm3")
+
+
+def figchm4():
+    """Ammonium nitrate dissociation constant against temperature (Mozurkewich 1993), with Kandy's daily range."""
+    c = _chem(); nt = c["nitrate"]; p = c["air"]["p_hpa"] / 1000
+    t = np.linspace(-5, 35, 200)
+    kp = np.exp(118.87 - 24084.0 / (t + 273.15) - 6.025 * np.log(t + 273.15)) / p ** 2
+    fig, ax = plt.subplots(figsize=(W1 * 0.82, 3.1))
+    ax.axvspan(nt["coolest"]["t_c"], nt["warmest"]["t_c"], color=AMBG, zorder=0)
+    ax.semilogy(t, kp, color=TEAL, lw=2.2)
+    ax.fill_between(t, 1e-4, kp, color=GRNBG, zorder=0.5)
+    ax.text(0, 0.002, "particle side: NH$_4$NO$_3$(s) is stable\nwhen [NH$_3$][HNO$_3$] > $K_p$", fontsize=8.5, color=GREEN)
+    ax.text(-4, 350, "gas side: the salt evaporates", fontsize=8.5, color=RED)
+    for k, col in (("coolest", SKY), ("warmest", RED)):
+        ax.plot(nt[k]["t_c"], nt[k]["kp_ppb2"], "o", color=col, ms=7, zorder=4)
+    ax.annotate(f"Kandy, {nt['coolest']['t_c']:.0f}–{nt['warmest']['t_c']:.0f} °C:\n$K_p$ rises {nt['ratio_warm_cool']:.1f}× from dawn to noon",
+                xy=(nt["warmest"]["t_c"], nt["warmest"]["kp_ppb2"]), xytext=(1, 12), fontsize=8.5, color=AMBER,
+                arrowprops=dict(arrowstyle="-|>", color=AMBER, lw=1.2))
+    ax.plot(10, nt["t10"]["kp_ppb2"], "s", color=SLATE, ms=6)
+    ax.text(11, nt["t10"]["kp_ppb2"] * 0.45, "a 10 °C winter night", fontsize=8, color=SLATE)
+    ax.set_ylim(1e-3, 1e3); ax.set_xlim(-5, 35)
+    ax.set_xlabel("temperature (°C)"); ax.set_ylabel("$K_p$ (ppb$^2$, at Kandy's pressure)")
+    ax.set_title("Ammonium nitrate: a salt that evaporates when warm")
+    fig.tight_layout(); save(fig, "figchm4")
+
+
+def figchm5():
+    """Absorptive partitioning: particle fraction 1/(1 + C*/C_OA) for three organic aerosol loadings."""
+    cs = np.logspace(-3, 4, 300)
+    fig, ax = plt.subplots(figsize=(W1 * 0.82, 2.9))
+    for coa, col in ((1, SKY), (5, TEAL), (20, RED)):
+        ax.semilogx(cs, 1 / (1 + cs / coa), color=col, lw=2.1, label=f"$C_{{OA}}$ = {coa} {UG}")
+        ax.plot(coa, 0.5, "o", color=col, ms=5)
+    ax.axhline(0.5, color=GREY, lw=0.6, ls=":")
+    for x0, x1, lab, col in ((1e-3, 1e-1, "LVOC", GREEN), (1e-1, 1e2, "SVOC", AMBER), (1e2, 1e4, "IVOC", RED)):
+        ax.axvspan(x0, x1, ymin=0.93, ymax=1.0, color=col, alpha=0.35)
+        ax.text(np.sqrt(x0 * x1), 1.03, lab, ha="center", fontsize=8, color=col, fontweight="bold")
+    ax.set_ylim(0, 1.1); ax.set_xlabel(f"saturation concentration $C^*$ ({UG})"); ax.set_ylabel("fraction in the particle")
+    ax.legend(loc="lower left", fontsize=8)
+    ax.set_title("Where an organic vapour ends up")
+    fig.tight_layout(); save(fig, "figchm5")
+
+
+def figchm6():
+    """Pathways that give PM2.5 its mass: primary emissions and the three secondary routes."""
+    fig, ax = _canvas(W1, 3.9)
+    ax.text(0.17, 0.95, "EMITTED GASES", ha="center", fontsize=9.5, fontweight="bold", color=SLATE)
+    ax.text(0.50, 0.95, "OXIDISED BY OH, O$_3$, NO$_3$", ha="center", fontsize=9.5, fontweight="bold", color=SLATE)
+    ax.text(0.84, 0.95, "IN THE PARTICLE", ha="center", fontsize=9.5, fontweight="bold", color=SLATE)
+    rows = [(0.78, "SO$_2$\n(coal, oil, ships)", "H$_2$SO$_4$\n(weeks in clear air;\nfar faster in cloud)", "sulphate\n(NH$_4$)$_2$SO$_4$", AMBER, AMBG),
+            (0.56, "NO$_x$\n(traffic, power)", "HNO$_3$\n(about a day)", "nitrate NH$_4$NO$_3$\n(only when cool)", RED, REDBG),
+            (0.34, "VOCs\n(traffic, plants, burning)", "oxidised organics\n(several generations)", "secondary\norganic aerosol", GREEN, GRNBG)]
+    for y, a, b, cc, col, bg in rows:
+        for x, t in ((0.04, a), (0.37, b), (0.71, cc)):
+            _rbox(ax, x, y - 0.075, 0.26, 0.15, bg, col, lw=1.5, r=0.025, z=2)
+            ax.text(x + 0.13, y, t, ha="center", va="center", fontsize=8.6, color=col, fontweight="bold", zorder=3)
+        _arr(ax, (0.305, y), (0.365, y), col, lw=2.2)
+        _arr(ax, (0.635, y), (0.705, y), col, lw=2.2)
+    _rbox(ax, 0.04, 0.035, 0.26, 0.15, SLBG, SLATE, lw=1.5, r=0.025, z=2)
+    ax.text(0.17, 0.11, "soot, dust, sea salt,\nprimary organics", ha="center", va="center", fontsize=8.6, color=SLATE,
+            fontweight="bold", zorder=3)
+    _arr(ax, (0.305, 0.11), (0.705, 0.11), SLATE, lw=2.2)
+    ax.text(0.505, 0.135, "emitted directly as particles (primary)", ha="center", fontsize=8.4, color=SLATE)
+    _rbox(ax, 0.71, 0.035, 0.26, 0.15, SLBG, SLATE, lw=1.5, r=0.025, z=2)
+    ax.text(0.84, 0.11, "primary PM$_{2.5}$", ha="center", va="center", fontsize=8.6, color=SLATE, fontweight="bold", zorder=3)
+    ax.text(0.665, 0.70, "NH$_3$\nneutralises", fontsize=7.8, color=AMBER, ha="center")
+    save(fig, "figchm6")
+
+
+def figchm7():
+    """What Kandy's PM2.5 is made of: the Katugastota PMF shares and the secondary fraction by air-mass origin."""
+    cl = _claims(); v = lambda k: float(cl[k]["value"])
+    fig, ax = plt.subplots(1, 2, figsize=(W2, 2.9), gridspec_kw=dict(width_ratios=[1, 1.25]))
+    parts = [("biomass burning", v("chm.pmf.biomass"), AMBER), ("traffic", v("chm.pmf.traffic"), RED),
+             ("soil", v("chm.pmf.soil"), "#A07850"), ("sea salt", v("chm.pmf.seasalt"), SKY)]
+    rest = 100 - sum(p[1] for p in parts)
+    left = 0
+    for lab, val, col in parts + [("not attributed by\nthe elements measured", rest, "#D5DAE0")]:
+        ax[0].barh(0, val, left=left, color=col, height=0.5)
+        left += val
+    ax[0].text(28.7 + rest / 2, 0, f"{rest:.0f}% not resolved\nby the elements\nmeasured", ha="center", va="center",
+               fontsize=8, color=SLATE)
+    ax[0].set_xlim(0, 100); ax[0].set_yticks([]); ax[0].set_xlabel("% of fine mass")
+    ax[0].spines["left"].set_visible(False)
+    ax[0].legend(handles=[mpl.patches.Patch(color=c, label=f"{l} {x:.1f}%") for l, x, c in parts], loc="upper center",
+                 bbox_to_anchor=(0.5, -0.32), ncol=2, fontsize=7.5)
+    ax[0].set_title("Sources at Katugastota, 2012–14 (PMF)")
+    sec = [("SW\nmonsoon", "SW_marine"), ("Bay of\nBengal", "BoB_marine"), ("local\nrecirc.", "local_recirc"),
+           ("peninsular\nIndia", "Penin_India"), ("Indo-\nGangetic", "IGP_E_India")]
+    vals = [v(f"chem.sec_frac.{k}") for _, k in sec]
+    cols = [SKY, SKY, TEAL, AMBER, RED]
+    ax[1].bar(range(5), vals, color=cols, width=0.65)
+    for i, x in enumerate(vals):
+        ax[1].text(i, x + 0.008, f"{x:.2f}", ha="center", fontsize=8)
+    ax[1].set_xticks(range(5)); ax[1].set_xticklabels([s for s, _ in sec], fontsize=7.4)
+    ax[1].set_ylim(0.25, 0.48); ax[1].set_ylabel("secondary share of PM$_{2.5}$")
+    ax[1].set_title("Secondary share by where the air came from")
+    fig.tight_layout(w_pad=2.5); save(fig, "figchm7")
+
+
+def figchm8():
+    """Fraction of O(1D) that makes OH against water vapour, with Kandy and the ENS4222 worked example."""
+    c = _chem(); n = c["air"]["n_air_cm3"]
+    x = np.linspace(0, 4, 200) / 100
+    lh = 2.0e-10 * x * n; ln = 3.1e-11 * 0.781 * n; lo = 4.0e-11 * 0.209 * n
+    f = lh / (lh + ln + lo)
+    fig, ax = plt.subplots(figsize=(W1 * 0.7, 2.6))
+    ax.plot(100 * x, 100 * f, color=TEAL, lw=2.2)
+    kx, kf = c["water"]["x_h2o_pct"], 100 * c["water"]["f_oh"]
+    ax.plot(kx, kf, "o", color=RED, ms=8, zorder=4)
+    ax.annotate(f"Kandy mean air:\n{kx:.1f}% water, {kf:.0f}% → OH", xy=(kx, kf), xytext=(2.65, 5), fontsize=8.5, color=RED,
+                arrowprops=dict(arrowstyle="-|>", color=RED, lw=1.1))
+    ax.plot(1.5, 8.4, "s", color=SLATE, ms=6)
+    ax.text(1.5, 10.6, "ENS4222 example\n(1.5%, 8%)", fontsize=8, color=SLATE, ha="center")
+    ax.set_xlabel("water vapour (% of molecules)"); ax.set_ylabel("O($^1$D) that makes OH (%)")
+    ax.set_xlim(0, 4); ax.set_ylim(0, 20)
+    ax.set_title("Humid air is oxidising air")
+    fig.tight_layout(); save(fig, "figchm8")
+
+
+def figchmA():
+    """Two of Kandy's combustion sources: street traffic and the oil lamp (Wikimedia Commons)."""
+    from PIL import Image
+    im1 = np.asarray(Image.open(WEB / "kandy_downtown_traffic.jpg").convert("RGB"))
+    im2 = np.asarray(Image.open(WEB / "oil_lamp_sri_lanka.jpg").convert("RGB"))
+    r1, r2 = im1.shape[1] / im1.shape[0], im2.shape[1] / im2.shape[0]
+    hgt = W1 / (r1 + r2 + 0.02)
+    fig = plt.figure(figsize=(W1, hgt))
+    a1 = fig.add_axes([0, 0, r1 * hgt / W1, 1]); a2 = fig.add_axes([1 - r2 * hgt / W1, 0, r2 * hgt / W1, 1])
+    for a, im in ((a1, im1), (a2, im2)):
+        a.imshow(im); a.axis("off")
+    h1, w1 = im1.shape[:2]; h2, w2 = im2.shape[:2]
+    lab = dict(fontsize=8.6, color="white", fontweight="bold", va="bottom")
+    cl = _claims()
+    a1.text(0.03 * w1, 0.96 * h1, f"traffic: NO$_x$, CO, soot, VOCs\n{cl['chm.pmf.traffic']['value']}% of fine mass at Katugastota", **lab,
+            bbox=dict(boxstyle="round,pad=0.3", fc=RED, ec="none", alpha=0.92))
+    a2.text(0.04 * w2, 0.96 * h2, f"lamps, incense, open burning:\nbiomass smoke, {cl['chm.pmf.biomass']['value']}%", **lab,
+            bbox=dict(boxstyle="round,pad=0.3", fc=AMBER, ec="none", alpha=0.92))
+    save(fig, "figchmA")
+
+
 FIGS = {k: v for k, v in globals().items() if k.startswith("fig") and callable(v)}
 
 

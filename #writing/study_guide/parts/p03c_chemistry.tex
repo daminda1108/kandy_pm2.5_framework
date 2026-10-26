@@ -1,0 +1,724 @@
+\guidepart{Atmospheric chemistry}\label{part:chem}
+
+\partsources{\textcite{SeinfeldPandis2016}, chapters 1--7, 10, 14; \textcite{Jacob1999}, chapters 9--12; ENS\,4222 notes, Parts
+1, 3, 4 and 5 \parencite{ENS4222Notes}; \textcite{Leighton1961}; \textcite{Burkholder2019}; \textcite{Mozurkewich1993};
+\textcite{Pankow1994}; \textcite{Donahue2006}; \textcite{Kleinman1994}; \textcite{Sillman1999}; \textcite{Seneviratne2017}.
+Project: \texttt{chem\_part\_numbers\_2026\_10\_26.py}, \texttt{chemistry\_origin\_test.py} (ledger F.93),
+\texttt{theory\_tests\_2026\_10\_22.py} (F.145); claims \texttt{chm.*}, \texttt{chem.*}, \texttt{thy.t3.*}.}
+
+PM\textsubscript{2.5} is defined by size, not by substance. A filter that has collected a day of Kandy air holds soot
+from exhaust pipes and oil lamps, soil dust, sea salt carried in from the coast, and---usually the largest part---material
+that was never emitted as a particle at all: sulphate, nitrate, ammonium and oxidised organic compounds that formed in
+the air from gases. Whether a particle exists, how fast it forms, and where it ends up are questions of chemistry.
+This Part builds that chemistry from the beginning: how amounts of gases are counted, how fast molecules react and why
+temperature matters, what sunlight does, the cycle that sets ozone in a city, the hydroxyl radical that oxidises nearly
+everything, and the three routes by which gases turn into particle mass. Each idea is tied to the weather that drives it
+---temperature, sunlight, humidity and mixing---and to a number measured at Kandy. It ends with what the Kandy model does
+and does not represent of all this.
+
+\begin{sixsentences}
+Gas amounts are counted as mixing ratios (molecules per molecule of air), which do not change when air expands, and
+converted to mass concentrations with the ideal gas law at the local pressure and temperature---Kandy's air, at
+\claim{chm.air.p_hpa}\,hPa, is \claim{chm.air.density_pct}\,\% thinner than the textbook standard. Reaction rates are
+products of concentrations times a rate coefficient that rises with temperature (Arrhenius), and a species reacting with
+an abundant partner decays exponentially with a lifetime $1/(k[\mathrm{X}])$. Sunlight splits NO\textsubscript{2}
+within about two minutes, and the cycle NO\textsubscript{2}$\to$NO$\to$O\textsubscript{3}$\to$NO\textsubscript{2}
+sets a photostationary state in which odd oxygen, O\textsubscript{3}+NO\textsubscript{2}, is conserved---which is why
+ozone dips in Kandy's morning rush while odd oxygen hardly moves. Ozone and water vapour make the hydroxyl radical, and
+Kandy's humid air turns \claim{chm.h2o.f_oh_pct}\,\% of the excited oxygen atoms into OH, against 8\,\% in the course's
+textbook air. OH and its sister radicals turn SO\textsubscript{2}, NO\textsubscript{x} and organic vapours into acids
+and low-volatility products that condense: sulphate stays in the particle, ammonium nitrate evaporates when warm (its
+equilibrium constant rises \claim{chm.nit.ratio_wc}-fold from a Kandy dawn to noon), and organic vapours partition
+according to how much organic aerosol is already there. These secondary routes take hours to days, so most secondary mass
+reaching Kandy is regional, and air from the Indo-Gangetic Plain arrives measurably more aged
+(\claim{chem.sec_frac.IGP_E_India} secondary) than monsoon air from the sea (\claim{chem.sec_frac.SW_marine}).
+\end{sixsentences}
+
+% ==================================================================================================
+\subsection{Why a particle study needs chemistry}\label{sec:chm:why}
+
+A particle in the air has two possible histories. It was either \textbf{primary}---emitted as a particle, like soot
+from a diesel engine, ash and tar droplets from burning wood, dust lifted by wind, or salt from breaking waves---or
+\textbf{secondary}, built in the air from gases. Secondary mass forms in three families, each with its own gas and its
+own chemistry (Figure~\ref{fig:chm:pathways}):
+\begin{itemize}
+\item \textbf{Sulphate}, from sulphur dioxide emitted by burning coal, heavy oil and ship fuel.
+\item \textbf{Nitrate}, from nitrogen oxides emitted by every hot flame, above all in vehicle engines and power stations.
+\item \textbf{Secondary organic aerosol}, from the vapours of thousands of organic compounds emitted by traffic, burning
+  and vegetation.
+\end{itemize}
+Ammonia, the only common gaseous base in the atmosphere, neutralises the sulphuric and nitric acids and adds ammonium to
+the particle.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.96\linewidth]{figchm6}
+\caption{How PM\textsubscript{2.5} gets its mass. Three families of gases are oxidised in the air and condense as
+secondary particles; a fourth route emits particles directly. The middle column gives the typical time the conversion
+takes, which decides whether the mass forms inside the Kandy basin or hundreds of kilometres upwind.}\label{fig:chm:pathways}
+\end{figure}
+
+The distinction matters for three reasons that run through the whole project.
+
+\textbf{Time.} Secondary formation takes hours to days, while Kandy's basin air is replaced every two to three hours
+(Part~\ref{part:systems}). Secondary mass is therefore mostly made \emph{upwind} and arrives with the regional
+background $B$; primary mass can be emitted inside the basin and appears in the local increment.
+
+\textbf{Control.} Cutting a primary source removes its particles in proportion. Cutting a precursor gas can do less,
+nothing, or the opposite, because the chemistry that turns it into particles is non-linear (Sections~\ref{sec:chm:ozone}
+and~\ref{sec:chm:sia}).
+
+\textbf{Measurement.} An instrument that weighs a filter sees all of it. An instrument that counts particles by light
+scattering, as the low-cost sensors do, sees particles swollen by water, and nitrate and organic matter can evaporate
+from a heated inlet. Chemistry decides what each instrument reports (Part~\ref{part:meas}).
+
+\subsubsection{What Kandy's particles are made of}
+
+Only one study has measured the composition of PM\textsubscript{2.5} in Kandy. \textcite{Seneviratne2017} collected fine
+particles on filters at Katugastota, 4\,km north of the city centre, from 2012 to 2014, measured their elements by X-ray
+fluorescence and their black carbon by reflectance, and separated sources by positive matrix factorisation (PMF), a
+method that finds groups of elements that rise and fall together (ledger F.66). Biomass burning, recognised by
+potassium and black carbon, contributed \claim{chm.pmf.biomass}\,\% of the fine mass; traffic, recognised by sulphur,
+bromine, zinc, lead and black carbon, \claim{chm.pmf.traffic}\,\%; soil \claim{chm.pmf.soil}\,\% and sea salt
+\claim{chm.pmf.seasalt}\,\% (Figure~\ref{fig:chm:composition}, left). Most of the mass was not resolved by the elements
+measured: organic matter and secondary ions leave no unique elemental fingerprint in X-ray fluorescence.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figchmA}
+\caption{Two combustion sources of Kandy's air. Left: downtown Kandy, with three-wheelers and cars against the forested
+hills. Right: a traditional coconut-oil lamp of the kind lit by the hundred at temples. At Katugastota, biomass burning
+---lamps, incense, cooking fires and open burning of refuse---carried about twice the fine mass of traffic. Photographs:
+McKay Savage, Wikimedia Commons, CC BY 2.0; Thilini Maheshika, Wikimedia Commons, CC BY-SA 4.0 (labels added).}\label{fig:chm:photos}
+\end{figure}
+
+The second source of evidence is chemical modelling. The GEOS-CF atmospheric chemistry model resolves sulphate, nitrate,
+ammonium and organic aerosol, and over 2019--2023 puts the secondary share of Kandy's PM\textsubscript{2.5} at
+\claim{chem.secondary_share}. The project tested whether that share depends on the origin of the air, sorting 1,826 days
+by back-trajectories computed from wind fields alone, so that the sorting is independent of the chemistry being tested
+(ledger F.93, registered before it was run). The answer is clean (Figure~\ref{fig:chm:composition}, right): air from the
+south-west monsoon, which has crossed thousands of kilometres of ocean and been washed by rain, is the least secondary
+(\claim{chem.sec_frac.SW_marine}); air that has crossed the Indo-Gangetic Plain is the most
+(\claim{chem.sec_frac.IGP_E_India}).
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figchm7}
+\caption{What Kandy's PM\textsubscript{2.5} is made of. Left: sources at Katugastota, 2012--2014, from positive matrix
+factorisation of filter samples \parencite{Seneviratne2017}. Right: secondary share of PM\textsubscript{2.5} in the
+GEOS-CF chemistry model, by the origin of the air mass from back-trajectories, 2019--2023 (ledger F.93).}\label{fig:chm:composition}
+\end{figure}
+
+\begin{viva}{biomass burning is twice traffic, yet the model's local pattern follows the roads. Why?}
+The PMF shares are shares of \emph{mass}. The model's local pattern describes the \emph{timing and placement} of the
+increment above the background, and the project measured that the timing of the increment responds to human activity
+(the holiday test, F.23) with the two rush-hour peaks of traffic. Both can be true: traffic dominates when and roughly
+where the excess appears while carrying a minority of the mass. A good answer adds that the emission surface is a proxy
+for the shape of the local increment, not a source inventory, and that lamps and open burning do not follow the road
+network---so the spatial proxy is expected to misplace part of the biomass-burning mass (gotcha \#59).
+\end{viva}
+
+% ==================================================================================================
+\subsection{Counting molecules: amounts and units}\label{sec:chm:units}
+
+Three ways of stating how much of a gas is in the air are in use, and each answers a different question.
+\begin{itemize}
+\item The \textbf{number density} $n_i$: molecules of species $i$ per cubic centimetre. Reaction rates need it, because
+  molecules react when they meet, and how often they meet depends on how many are in a given volume.
+\item The \textbf{mixing ratio} (mole fraction) $\chi_i=n_i/n_{\text{air}}$: molecules of $i$ per molecule of air,
+  quoted in ppm ($10^{-6}$), ppb ($10^{-9}$) or ppt ($10^{-12}$). It does not change when the air expands or is
+  compressed, so it is the natural quantity for following an air mass as it rises, sinks or warms.
+\item The \textbf{mass concentration} $C_i$: micrograms of $i$ per cubic metre. Health standards and PM\textsubscript{2.5}
+  are stated this way, because the dose a lung receives is a mass.
+\end{itemize}
+
+\subsubsection{From one to another: the ideal gas law}
+
+Air at ordinary pressures behaves as an ideal gas, $pV=Nk_BT$, so the number of molecules per volume is
+\[
+n_{\text{air}}=\frac{N}{V}=\frac{p}{k_BT},
+\]
+with $k_B=1.381\times10^{-23}$\,J\,K$^{-1}$. A species with mixing ratio $\chi_i$ has $n_i=\chi_i\,p/(k_BT)$ molecules per
+unit volume, and since each mole weighs $M_i$ grams, its mass concentration is
+\[
+C_i=\chi_i\,\frac{p\,M_i}{R\,T}\qquad (R=8.314\,\mathrm{J\,K^{-1}\,mol^{-1}}).
+\]
+At 25\,°C and 1\,atm the factor $pM_i/(RT)$ reduces to $M_i/24.45$ (µg\,m$^{-3}$ per ppb), the shortcut of the course
+notes. The shortcut hides two variables, pressure and temperature, and Kandy differs from the standard in both.
+
+\begin{worked}{the conversion factor at Kandy}
+\step{1. The air.} The CEA station's median pressure over 2019--2023 is \claim{chm.air.p_hpa}\,hPa (it stands about
+500\,m above sea level), and the mean 2\,m temperature from ERA5 is \claim{chm.air.t_mean}\,°C.
+
+\step{2. Number density.} $n_{\text{air}}=95\,450\,\mathrm{Pa}/(1.381\times10^{-23}\times296.6\,\mathrm{K})
+=2.33\times10^{25}\,\mathrm{m^{-3}}$, that is \claim{chm.air.n_e19}$\times10^{19}$ molecules per cm$^3$, against
+$2.46\times10^{19}$ at the standard: Kandy's air is \claim{chm.air.density_pct}\,\% thinner.
+
+\step{3. Ozone.} One ppb of ozone ($M=48.00$) is \claim{chm.conv.o3.kandy}\,µg\,m$^{-3}$ at Kandy against
+\claim{chm.conv.o3.std} at the standard. For NO\textsubscript{2}: \claim{chm.conv.no2.kandy} against
+\claim{chm.conv.no2.std}; SO\textsubscript{2}: \claim{chm.conv.so2.kandy} against \claim{chm.conv.so2.std}; CO:
+\claim{chm.conv.co.kandy} against \claim{chm.conv.co.std}.
+
+\step{4. Reading.} The same mixing ratio is about 5\,\% less mass per cubic metre in Kandy. A monitor that reports in
+µg\,m$^{-3}$ and one that reports in ppb disagree by that much before any instrument error, unless the conversion is
+made at the station's own pressure and temperature. For comparing with a guideline the difference is small; for
+calibrating one record against another it is a systematic bias of the size the project spends effort removing.
+\end{worked}
+
+\begin{pitfall}{a number without a unit}
+The public CEA feed serves its gas channels as bare numbers. Ozone near 15, NO\textsubscript{2} near 20, CO near 600:
+in ppb or in µg\,m$^{-3}$? For ozone the two readings differ by a factor of 1.86, and nothing in the record decides it.
+The guide therefore uses only the \emph{shapes} of the gas records---each divided by its own mean, which cancels any
+constant factor---and the units are among the questions put to the CEA in the data-agreement letter. The
+CO-tracer estimate of the local fraction survives this, because rescaling CO rescales the regression slope and leaves
+the intercept unchanged (Part~\ref{part:physics}).
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{How fast molecules react}\label{sec:chm:kinetics}
+
+\subsubsection{Rate laws from collisions}
+
+For two molecules to react they must meet. Picture a molecule of A moving through a gas containing $n_B$ molecules of B
+per unit volume. In unit time it sweeps a volume proportional to its speed and its collision cross-section, and meets
+every B in that volume, so its collision rate is proportional to $n_B$. With $n_A$ molecules of A per unit volume, the
+collisions per unit volume per unit time are proportional to $n_An_B$. Only a fraction of collisions lead to reaction,
+so for an \textbf{elementary} reaction (one that happens in a single encounter)
+\[
+\mathrm{A}+\mathrm{B}\to\text{products},\qquad
+\frac{d[\mathrm{A}]}{dt}=-k\,[\mathrm{A}][\mathrm{B}],
+\]
+with square brackets for number densities. The \textbf{rate coefficient} $k$ collects the collision geometry and the
+fraction of collisions that succeed; for a bimolecular reaction its unit is cm$^3$\,molecule$^{-1}$\,s$^{-1}$.
+
+Three kinds of elementary reaction occur in the atmosphere:
+\begin{itemize}
+\item \textbf{First order}: a molecule falls apart on its own or when struck by light, $d[\mathrm{A}]/dt=-J[\mathrm{A}]$,
+  with $J$ in s$^{-1}$ (photolysis, Section~\ref{sec:chm:photo}).
+\item \textbf{Second order}: two molecules meet, as above.
+\item \textbf{Third order}: two molecules combine and a third body M (any air molecule) carries off the excess energy,
+  which would otherwise break the new bond again; $d[\mathrm{A}]/dt=-k[\mathrm{A}][\mathrm{B}][\mathrm{M}]$. The rate
+  therefore depends on air density, and so on altitude: Kandy's thinner air slows these reactions slightly.
+\end{itemize}
+
+\subsubsection{The lifetime of a molecule}
+
+In the atmosphere the partner B is usually far more abundant than A, or is held constant by its own sources (OH,
+ozone). Then $k[\mathrm{B}]$ is effectively a constant, and the rate law becomes first order in A:
+\[
+\frac{d[\mathrm{A}]}{dt}=-\underbrace{k[\mathrm{B}]}_{\text{loss frequency}}\,[\mathrm{A}]
+\quad\Longrightarrow\quad
+[\mathrm{A}](t)=[\mathrm{A}]_0\,e^{-t/\tau},\qquad \tau=\frac{1}{k[\mathrm{B}]} .
+\]
+This \textbf{pseudo-first-order} reduction is why the residence-time language of Part~\ref{part:systems} carries over to
+chemistry unchanged: a chemical lifetime is a residence time in which the outflow is a reaction. Parallel losses add their
+rates, $1/\tau=\sum_j k_j[\mathrm{B}_j]$, exactly as parallel sinks do.
+
+\subsubsection{Temperature: the Arrhenius law}
+
+Molecules in a gas have a spread of energies, and a collision succeeds only if it carries at least an
+\textbf{activation energy} $E_a$. In the Maxwell--Boltzmann distribution the fraction of collisions above $E_a$ is
+proportional to $e^{-E_a/RT}$, so
+\[
+k(T)=A\,e^{-E_a/RT},\qquad \frac{d\ln k}{dT}=\frac{E_a}{RT^2}.
+\]
+Evaluations of laboratory data, such as the JPL panel's \parencite{Burkholder2019}, tabulate $k$ in this form with
+$E_a/R$ in kelvin.
+
+\begin{worked}{NO meets ozone at Kandy}
+The reaction $\mathrm{NO}+\mathrm{O_3}\to\mathrm{NO_2}+\mathrm{O_2}$ has $k=3.0\times10^{-12}\,e^{-1500/T}$
+cm$^3$\,s$^{-1}$ \parencite{Burkholder2019}.
+
+\step{1. Rate coefficient.} At Kandy's mean \claim{chm.air.t_mean}\,°C, $k=$\,\claim{chm.pss.k_e14}$\times10^{-14}$
+cm$^3$\,s$^{-1}$; at 25\,°C it is $1.96\times10^{-14}$. The activation energy is $1500\times8.314=12.5$\,kJ\,mol$^{-1}$, so
+$k$ changes by $1500/T^2\approx1.7\,\%$ per kelvin.
+
+\step{2. Lifetime of NO.} In 30\,ppb of ozone, $[\mathrm{O_3}]=30\times10^{-9}\times2.33\times10^{19}=7.0\times10^{11}$
+cm$^{-3}$, and $\tau_{\mathrm{NO}}=1/(k[\mathrm{O_3}])=$\,\claim{chm.pss.tau_no_s}\,s.
+
+\step{3. Reading.} NO emitted from an exhaust pipe into ozone-bearing air is converted to NO\textsubscript{2} in about a
+minute, far faster than the two hours the basin takes to flush. This is why NO is found mainly within a few hundred
+metres of roads, and why the air of a busy street at night can hold almost no ozone.
+\end{worked}
+
+% ==================================================================================================
+\subsection{Light and photolysis}\label{sec:chm:photo}
+
+A molecule that absorbs a photon of enough energy can break apart. A photon of wavelength $\lambda$ carries
+$E=hc/\lambda$; per mole, $\lambda(\mathrm{nm})=119\,627/E(\mathrm{kJ\,mol^{-1}})$. The O--NO bond in NO\textsubscript{2}
+needs about 306\,kJ\,mol$^{-1}$, so light shorter than about 390--400\,nm can split it. Such light---violet and near
+ultraviolet---reaches the ground in daylight.
+
+How fast a molecule is split depends on three things, multiplied together and summed over wavelength:
+\[
+J=\int \sigma(\lambda)\;\phi(\lambda)\;F(\lambda)\;d\lambda .
+\]
+The \textbf{absorption cross-section} $\sigma$ is the effective target area the molecule presents to a photon; the
+\textbf{quantum yield} $\phi$ is the probability that an absorbed photon breaks it; and the \textbf{actinic flux} $F$ is
+the number of photons arriving from all directions per unit area per unit time. Actinic flux counts light from every
+direction because a molecule has no top and bottom: sunlight scattered by sky, cloud and ground splits it as well as the
+direct beam.
+
+\begin{keyidea}{the photolysis frequency is set by the weather}
+$J$ is the meteorological input of atmospheric chemistry. It rises and falls with the height of the sun, is zero at
+night, and is cut by thick cloud. Kandy, at 7\,°N, has a high sun at noon all year, so in clear weather its
+$J(\mathrm{NO_2})$ is among the highest found at low altitude---about $8\times10^{-3}$\,s$^{-1}$
+\parencite{Trebs2009}, a lifetime of about two minutes. On a monsoon afternoon under thick cloud it can fall several-fold.
+The chemistry of the day is switched on by the sun and dimmed by the clouds.
+\end{keyidea}
+
+% ==================================================================================================
+\subsection{The NO--NO\textsubscript{2}--O\textsubscript{3} cycle and odd oxygen}\label{sec:chm:pss}
+
+\subsubsection{The photostationary state}
+
+In daylight three reactions run together \parencite{Leighton1961}:
+\[
+\mathrm{NO_2}+h\nu\xrightarrow{J}\mathrm{NO}+\mathrm{O},\qquad
+\mathrm{O}+\mathrm{O_2}+M\to\mathrm{O_3}+M,\qquad
+\mathrm{NO}+\mathrm{O_3}\xrightarrow{k}\mathrm{NO_2}+\mathrm{O_2}.
+\]
+The oxygen atom lives for microseconds and always makes ozone, so the first two reactions act as one: each photolysed
+NO\textsubscript{2} makes one NO and one O\textsubscript{3}. Figure~\ref{fig:chm:smog} draws the cycle (lower loop).
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.95\linewidth]{figchm2}
+\caption{The NO--NO\textsubscript{2}--O\textsubscript{3} cycle. On its own (red, violet and grey arrows) it makes and
+destroys ozone at equal rates. Peroxy radicals from the oxidation of VOCs and CO (green) convert NO to
+NO\textsubscript{2} without destroying ozone, so each pass round the green bypass leaves one ozone molecule behind.}\label{fig:chm:smog}
+\end{figure}
+
+\step{Derivation.} The rate of change of NO\textsubscript{2} is production by the third reaction minus loss by photolysis:
+\[
+\frac{d[\mathrm{NO_2}]}{dt}=k[\mathrm{NO}][\mathrm{O_3}]-J[\mathrm{NO_2}].
+\]
+The relaxation time of this balance is $1/(J+k[\mathrm{O_3}])$, under a minute in daylight, so the three species settle
+almost instantly into a \textbf{photostationary state} where the derivative is zero:
+\[
+\boxed{\;\frac{[\mathrm{NO}]}{[\mathrm{NO_2}]}=\frac{J}{k\,[\mathrm{O_3}]}\;}
+\]
+the \emph{Leighton relationship}. Rearranged, $[\mathrm{O_3}]=J[\mathrm{NO_2}]/(k[\mathrm{NO}])$: on its own the cycle
+sets the ratio of the three gases but makes no net ozone.
+
+\begin{worked}{the noon balance at Kandy}
+\step{1. Inputs.} $J=8\times10^{-3}$\,s$^{-1}$ (clear noon), $k=$\,\claim{chm.pss.k_e14}$\times10^{-14}$, ozone 30\,ppb
+($7.0\times10^{11}$\,cm$^{-3}$), from Section~\ref{sec:chm:kinetics}.
+
+\step{2. Ratio.} $[\mathrm{NO}]/[\mathrm{NO_2}]=8\times10^{-3}/(1.91\times10^{-14}\times7.0\times10^{11})=$\,\claim{chm.pss.ratio}.
+
+\step{3. Relaxation time.} $1/(0.008+0.0134)=47$\,s.
+
+\step{4. Reading.} At noon about three fifths as much NO as NO\textsubscript{2}; at night $J=0$, the ratio collapses, and
+any NO emitted consumes ozone until one of the two runs out. Because the balance is struck within a minute and the basin
+flushes in two hours, the cycle is always at equilibrium on the scale of the hourly data: the Damköhler number of
+Part~\ref{part:systems} is about 140 (6\,480\,s of flushing over 47\,s of relaxation).
+\end{worked}
+
+\subsubsection{Odd oxygen: a quantity the cycle cannot change}
+
+Add the rates of ozone and NO\textsubscript{2}:
+\[
+\frac{d[\mathrm{O_3}]}{dt}=J[\mathrm{NO_2}]-k[\mathrm{NO}][\mathrm{O_3}],\qquad
+\frac{d[\mathrm{NO_2}]}{dt}=k[\mathrm{NO}][\mathrm{O_3}]-J[\mathrm{NO_2}],\qquad
+\frac{d}{dt}\bigl([\mathrm{O_3}]+[\mathrm{NO_2}]\bigr)=0 .
+\]
+The sum, \textbf{odd oxygen} $\mathrm{O_x}=\mathrm{O_3}+\mathrm{NO_2}$, is conserved by the cycle. Titration moves oxygen
+atoms between ozone and NO\textsubscript{2} without changing their total \parencite{ClappJenkin2001}. O\textsubscript{x}
+changes only through the processes outside the cycle: net production by peroxy radicals (next section), deposition,
+the loss of NO\textsubscript{2} to nitric acid, and mixing with other air. In a city the first and last dominate, and both
+are regional, so odd oxygen behaves as a property of the air mass while ozone alone is masked by local NO.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figchm1}
+\caption{Mean daily cycles at the CEA station, 2019 to mid-2021 (set 1; \claim{chm.diu.o3.n} hours of ozone), each
+divided by its own mean so that the undocumented gas units cancel. Left: ozone falls to its minimum in the morning rush
+as fresh NO titrates it, NO\textsubscript{2} peaks with the rush hours, and odd oxygen varies less than either. Right:
+PM\textsubscript{2.5} and CO, both products of combustion, share the two rush-hour peaks.}\label{fig:chm:diurnal}
+\end{figure}
+
+The CEA record shows the signature (Figure~\ref{fig:chm:diurnal}, left). Ozone is lowest at
+\claim{chm.diu.o3.min}\,h, as the morning traffic emits NO into a shallow layer, and highest at \claim{chm.diu.o3.peak}\,h,
+when sunlight and mixing bring down ozone-rich air from above. NO\textsubscript{2} peaks in the evening rush at
+\claim{chm.diu.no2.peak}\,h. Odd oxygen varies less over the day than ozone (coefficient of variation \claim{chm.diu.ox.cv}
+against \claim{chm.diu.o3.cv}). Day to day, odd oxygen follows the model's regional background more closely than the
+local excess (Part~\ref{part:physics}, ledger F.145): a chemical check on the background that uses none of the
+PM\textsubscript{2.5} data.
+
+\begin{pitfall}{a spike at four in the morning}
+Ozone in the CEA record jumps at 04\,h every night, a time at which no photochemistry runs and no air mass arrives on
+schedule. A feature that appears at a fixed clock hour, independent of the weather, is almost always the instrument:
+automatic zero and span checks run at fixed hours in many analysers. The question has been put to the CEA. Until it is
+answered the 04\,h value is treated as suspect, and no conclusion in this guide rests on it. Always ask of a diurnal
+feature whether nature could put it at that hour.
+\end{pitfall}
+
+% ==================================================================================================
+\subsection{The hydroxyl radical: the atmosphere's detergent}\label{sec:chm:oh}
+
+Almost every gas emitted into the lower atmosphere---CO, methane, SO\textsubscript{2}, NO\textsubscript{2}, the
+organic vapours---is removed first by reaction with the \textbf{hydroxyl radical}, OH. It is present at about one
+molecule in $10^{13}$ and lives for about a second, yet it sets the lifetime of nearly everything else.
+
+\subsubsection{Where OH comes from}
+
+Ultraviolet light below about 320\,nm splits ozone into an excited oxygen atom, O($^1$D). Most O($^1$D) atoms collide with
+nitrogen or oxygen molecules and lose their excess energy (\emph{quenching}); the few that meet a water molecule make two
+OH radicals:
+\[
+\mathrm{O_3}+h\nu\to\mathrm{O_2}+\mathrm{O(^1D)},\qquad
+\mathrm{O(^1D)}+\mathrm{H_2O}\to2\,\mathrm{OH},\qquad
+\mathrm{O(^1D)}+\mathrm{M}\to\mathrm{O(^3P)}+\mathrm{M}.
+\]
+\step{Derivation.} The atom has three parallel fates, so the fraction that makes OH is its rate with water over the total:
+\[
+f_{\mathrm{OH}}=\frac{k_{\mathrm{H_2O}}[\mathrm{H_2O}]}{k_{\mathrm{H_2O}}[\mathrm{H_2O}]+k_{\mathrm{N_2}}[\mathrm{N_2}]
++k_{\mathrm{O_2}}[\mathrm{O_2}]} ,
+\]
+the branching ratio of competing first-order losses (Part~\ref{part:systems}).
+
+\begin{worked}{how much OH does Kandy's humid air make?}
+\step{1. Water.} ERA5's mean dew point at Kandy is \claim{chm.h2o.dew}\,°C, a vapour pressure of 24\,hPa, so water is
+\claim{chm.h2o.pct}\,\% of the molecules: $[\mathrm{H_2O}]=$\,\claim{chm.h2o.n_e17}$\times10^{17}$\,cm$^{-3}$.
+
+\step{2. Branching.} With the course's coefficients ($2.0\times10^{-10}$ with water, $3.1\times10^{-11}$ with N\textsubscript{2},
+$4.0\times10^{-11}$ with O\textsubscript{2}): water $1.17\times10^{8}$\,s$^{-1}$, nitrogen $5.64\times10^{8}$, oxygen
+$1.95\times10^{8}$. The share to OH is \claim{chm.h2o.f_oh_pct}\,\%.
+
+\step{3. Reading.} The course's worked example, with 1.5\,\% water, gives 8\,\% (Figure~\ref{fig:chm:oh}). Kandy's
+tropical air, two-thirds wetter, makes OH from the same ozone and sunlight about 60\,\% faster. Humidity is therefore not
+only a nuisance for sensors (Part~\ref{part:meas}): it raises the oxidising power of the air, and so the rate at which
+gases become particles.
+\end{worked}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.72\linewidth]{figchm8}
+\caption{The share of excited oxygen atoms that make OH rises with water vapour. Kandy's mean air (red) against the
+course's worked example (grey square). Rate coefficients from the ENS\,4222 notes.}\label{fig:chm:oh}
+\end{figure}
+
+\subsubsection{How much OH there is}
+
+OH lives so briefly that it is always at steady state: production equals loss,
+\[
+[\mathrm{OH}]=\frac{P_{\mathrm{OH}}}{\sum_i k_i[\mathrm{X}_i]} .
+\]
+The denominator, the summed loss frequency to every gas OH can attack, is the \textbf{OH reactivity}. With the course's
+midday photolysis rate for O($^1$D) ($2.5\times10^{-5}$\,s$^{-1}$), 30\,ppb of ozone and Kandy's branching, production is
+$2\times2.5\times10^{-5}\times7.0\times10^{11}\times0.134=4.7\times10^{6}$\,cm$^{-3}$\,s$^{-1}$. In clean air with a
+reactivity of about 1\,s$^{-1}$ that gives a few million OH per cm$^3$; in a polluted street with 10\,s$^{-1}$, a tenth of
+that. The more there is to oxidise, the less OH is left for each molecule: pollution lengthens its own lifetime.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.17\linewidth} >{\raggedright\arraybackslash}p{0.2\linewidth} >{\raggedright\arraybackslash}p{0.17\linewidth} >{\raggedright\arraybackslash}X}
+\toprule
+\tabhead Species & $k_{\mathrm{OH}}$ (cm$^3$\,s$^{-1}$) & lifetime at $10^6$\,OH\,cm$^{-3}$ & What it means for Kandy \\
+\midrule
+NO\textsubscript{2} & $1.1\times10^{-11}$ & about 1 day & nitric acid forms over the region, not in the basin \\
+SO\textsubscript{2} & $9\times10^{-13}$ & about 13 days & clear-air sulphate is made far downwind \\
+CO & $2.4\times10^{-13}$ & about 7 weeks & CO accumulates regionally; a tracer of combustion \\
+CH\textsubscript{4} & $6.3\times10^{-15}$ & about 5 years & well mixed over the globe \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Coefficients and lifetimes from the ENS\,4222 notes, Part 3.
+
+At night OH vanishes. Its place is taken by the \textbf{nitrate radical}, NO\textsubscript{3}, formed from
+NO\textsubscript{2} and ozone and destroyed by sunlight within seconds, which oxidises organic vapours and, through
+N\textsubscript{2}O\textsubscript{5} on wet particles, makes nitric acid in the dark (ENS\,4222 notes, Part 3).
+
+% ==================================================================================================
+\subsection{How ozone is made: radical chains and the two regimes}\label{sec:chm:ozone}
+
+Ozone itself is not PM\textsubscript{2.5}, but the same radicals that make it make the acids and oxidised organics
+that become particles, and the regime the air is in decides how the particles respond to emission cuts.
+
+\subsubsection{The chain}
+
+OH attacks an organic molecule RH (or CO) and, with oxygen, makes a \textbf{peroxy radical}:
+\[
+\mathrm{RH}+\mathrm{OH}\xrightarrow{\mathrm{O_2}}\mathrm{RO_2}+\mathrm{H_2O},\qquad
+\mathrm{RO_2}+\mathrm{NO}\to\mathrm{RO}+\mathrm{NO_2},\qquad
+\mathrm{HO_2}+\mathrm{NO}\to\mathrm{OH}+\mathrm{NO_2}.
+\]
+Each step that turns NO into NO\textsubscript{2} through a peroxy radical, rather than through ozone, adds one molecule to
+odd oxygen: the NO\textsubscript{2} photolyses and makes an ozone that no ozone was spent on (Figure~\ref{fig:chm:smog},
+green bypass). The radicals are regenerated, so one OH can turn many NO into NO\textsubscript{2} before the chain ends.
+It ends in one of two ways: OH reacts with NO\textsubscript{2} to make nitric acid, or two peroxy radicals react with
+each other to make peroxides.
+
+\subsubsection{A radical budget and its two limits}
+
+Lump all peroxy radicals as HO\textsubscript{2} and write $R$ for the OH reactivity of the organic compounds and CO
+(s$^{-1}$). New radicals are made at a rate $Q$ (the OH production above) and destroyed by the two terminations, so at
+steady state \parencite{Kleinman1994}:
+\[
+Q=k_{\mathrm{OH+NO_2}}[\mathrm{OH}][\mathrm{NO_2}]+2k_{\mathrm{HO_2+HO_2}}[\mathrm{HO_2}]^2,\qquad
+P(\mathrm{O_3})=k_{\mathrm{HO_2+NO}}[\mathrm{HO_2}][\mathrm{NO}].
+\]
+
+\step{Low NO\textsubscript{x}.} Little NO\textsubscript{2} is present to remove OH, so the peroxide term carries the
+budget: $[\mathrm{HO_2}]\approx\sqrt{Q/2k_{\mathrm{HO_2+HO_2}}}$, independent of NO\textsubscript{x} and of the organics.
+Then $P(\mathrm{O_3})\propto[\mathrm{NO}]$: \emph{more NO\textsubscript{x} makes more ozone}, and adding organics changes
+little. This is the \textbf{NO\textsubscript{x}-limited} regime of rural and downwind air.
+
+\step{High NO\textsubscript{x}.} Nitric acid formation carries the budget: $[\mathrm{OH}]\approx Q/(k_{\mathrm{OH+NO_2}}
+[\mathrm{NO_2}])$. Every OH that reacts with an organic makes one peroxy radical, which reacts with the abundant NO, so
+$P(\mathrm{O_3})\approx R\,[\mathrm{OH}]=RQ/(k_{\mathrm{OH+NO_2}}[\mathrm{NO_2}])$: \emph{more NO\textsubscript{x} makes
+less ozone}, and more organics make more. This is the \textbf{VOC-limited} regime of dense city centres.
+
+The two limits meet along a ridge (Figure~\ref{fig:chm:isopleth}), computed here by solving the budget exactly across a
+grid of NO\textsubscript{x} and organic reactivity, with Kandy's air density and the photostationary NO/NO\textsubscript{2}
+ratio of Section~\ref{sec:chm:pss} \parencite{Sillman1999}.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.86\linewidth]{figchm3}
+\caption{Ozone production from the lumped radical budget, solved exactly on a grid. Left of the dashed ridge, ozone
+rises with NO\textsubscript{x} (NO\textsubscript{x}-limited); right of it, ozone falls as NO\textsubscript{x} rises
+(VOC-limited). Inputs: radical production $4.7\times10^{6}$\,cm$^{-3}$\,s$^{-1}$ (the Kandy example above),
+$k_{\mathrm{HO_2+NO}}=8.5\times10^{-12}$, $k_{\mathrm{OH+NO_2}}=1.1\times10^{-11}$, a lumped peroxy self-reaction of
+$3\times10^{-12}$\,cm$^3$\,s$^{-1}$, NO/NO\textsubscript{2} = \claim{chm.pss.ratio}. Illustrative: it shows the shape,
+not Kandy's position on it.}\label{fig:chm:isopleth}
+\end{figure}
+
+\begin{viva}{would cutting traffic NO\textsubscript{x} lower ozone in Kandy?}
+It depends on which side of the ridge Kandy sits, and the project cannot tell: the CEA station measures
+NO\textsubscript{2} but not NO, and nobody measures Kandy's organic vapours. The defensible answer derives the two limits
+from the radical budget, says that dense traffic near the station probably puts the core on the VOC-limited side at
+rush hour and the surrounding hills on the NO\textsubscript{x}-limited side by afternoon, and names the measurements that
+would settle it---NO, formaldehyde and the ratio of peroxides to nitric acid are standard indicators
+\parencite{Sillman1999}. Then it says why the project still cares: the regime also governs how fast the air turns
+NO\textsubscript{x} and organics into particle mass.
+\end{viva}
+
+% ==================================================================================================
+\subsection{Secondary inorganic aerosol: sulphate, nitrate, ammonium}\label{sec:chm:sia}
+
+\subsubsection{Sulphate: made upwind, kept for good}
+
+SO\textsubscript{2} becomes sulphuric acid by two routes. In clear air OH adds to it,
+\[
+\mathrm{SO_2}+\mathrm{OH}\xrightarrow{M}\mathrm{HOSO_2},\qquad
+\mathrm{HOSO_2}+\mathrm{O_2}\to\mathrm{SO_3}+\mathrm{HO_2},\qquad
+\mathrm{SO_3}+\mathrm{H_2O}\to\mathrm{H_2SO_4},
+\]
+with a lifetime of about two weeks at a typical OH (Part~\ref{part:systems} worked the Damköhler number:
+SO\textsubscript{2} leaves the basin long before it reacts). In cloud and fog the gas dissolves and is oxidised by
+hydrogen peroxide in the droplets, much faster \parencite[chapter 7]{SeinfeldPandis2016}. Either way the product, sulphuric
+acid, has so low a vapour pressure that it never returns to the gas. Ammonia neutralises it to ammonium bisulphate or
+ammonium sulphate, and the mass stays in the particle until rain or deposition removes it. Sulphate in Kandy is therefore
+a regional, slowly varying part of the background.
+
+\subsubsection{Nitrate: a salt that evaporates}
+
+Nitric acid, made from NO\textsubscript{2} by OH by day and through N\textsubscript{2}O\textsubscript{5} by night, meets
+ammonia and can form solid ammonium nitrate. Unlike sulphate the reaction runs both ways:
+\[
+\mathrm{NH_4NO_3(s)}\rightleftharpoons\mathrm{NH_3(g)}+\mathrm{HNO_3(g)},\qquad
+K_p=p_{\mathrm{NH_3}}\,p_{\mathrm{HNO_3}} .
+\]
+The solid has an activity of one, so the equilibrium constant is simply the product of the two gas partial pressures. If
+the product in the air exceeds $K_p$, gas condenses into the salt until it falls to $K_p$; if it is below, any salt
+evaporates.
+
+\step{Temperature dependence.} The van 't Hoff equation links the equilibrium constant to the enthalpy of dissociation:
+$d\ln K_p/dT=\Delta H/(RT^2)$. \textcite{Mozurkewich1993} fitted laboratory data as
+\[
+\ln K_p=118.87-\frac{24\,084}{T}-6.025\ln T\qquad(K_p\ \text{in nbar}^2,\ -17\ \text{to}\ 32\,°\mathrm{C}),
+\]
+whose derivative gives $\Delta H=R(24\,084-6.025\,T)\approx185$\,kJ\,mol$^{-1}$ at 25\,°C, and
+$d\ln K_p/dT\approx0.25$ per kelvin: \textbf{the constant rises about 25\,\% for every degree}, doubling every 2.8\,K.
+
+\begin{worked}{does Kandy's afternoon evaporate its nitrate?}
+\step{1. Temperatures.} ERA5's mean daily cycle at the Kandy grid point runs from \claim{chm.air.t_cool}\,°C at
+\claim{chm.air.t_cool_hour}\,h to \claim{chm.air.t_warm}\,°C at \claim{chm.air.t_warm_hour}\,h.
+
+\step{2. Constants.} $K_p=$\,\claim{chm.nit.coolest.kp}\,nbar$^2$ at dawn and \claim{chm.nit.warmest.kp} at noon, a
+factor of \claim{chm.nit.ratio_wc}.
+
+\step{3. As mixing ratios.} At Kandy's pressure, if ammonia and nitric acid were equal, each would need to exceed
+\claim{chm.nit.coolest.ppb}\,ppb at dawn and \claim{chm.nit.warmest.ppb}\,ppb at noon before any solid formed.
+
+\step{4. Comparison.} On a 10\,°C winter night on the Indo-Gangetic Plain the threshold is \claim{chm.nit.t10.ppb}\,ppb:
+Kandy's mean constant is \claim{chm.nit.ratio_10c} times larger (Figure~\ref{fig:chm:nitrate}).
+
+\step{5. Reading.} Nitric acid rarely exceeds a few ppb away from sources, so in Kandy's warmth solid ammonium nitrate
+is marginal, and what exists at dawn partly evaporates by noon. Part of the midday dip in PM\textsubscript{2.5}
+(Figure~\ref{fig:chm:diurnal}) could be chemistry rather than dilution; the project has no nitrate measurement to say how
+much. Kandy's air is also humid (mean relative humidity \claim{guide.met.rh_mean}\,\%), above the 62\,\% at which the salt
+dissolves into the water on particles; dissolved nitrate is held more strongly than the dry salt, so these thresholds
+overstate the evaporation while keeping its direction \parencite{Mozurkewich1993,SeinfeldPandis2016}.
+\end{worked}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.86\linewidth]{figchm4}
+\caption{The dissociation constant of ammonium nitrate against temperature \parencite{Mozurkewich1993}, as a product of
+mixing ratios at Kandy's pressure. Below the line the salt is stable; above it the salt evaporates. The shaded band is
+Kandy's mean daily temperature range (ERA5, 2019--2023); the square marks a 10\,°C winter night of the kind that makes
+nitrate a major pollutant on the Indo-Gangetic Plain.}\label{fig:chm:nitrate}
+\end{figure}
+
+\begin{keyidea}{meteorology enters chemistry through four doors}
+\textbf{Temperature} sets rate coefficients (a few per cent per degree) and phase equilibria (25\,\% per degree for
+nitrate). \textbf{Sunlight} sets the photolysis frequencies and so the radical supply. \textbf{Humidity} sets the
+OH yield, the water content of particles and the aqueous chemistry of sulphate. \textbf{Mixing} sets how much air the
+products are diluted into and how long they stay in the basin. Every chemical statement in this Part is conditional on
+the weather, which is one reason the project's background is shaped by a chemistry model driven by meteorology
+(Part~\ref{part:model}).
+\end{keyidea}
+
+\subsubsection{Ammonium and the acid--base balance}
+
+Ammonia is emitted mainly by agriculture and waste. Each sulphate ion takes two ammonium and each nitrate one (the
+worked charge balance is in the ENS\,4222 notes, Part 5). When ammonia is scarce, sulphuric acid takes it first and nitric
+acid stays in the gas; when ammonia is plentiful, cutting SO\textsubscript{2} frees ammonia, which can then form
+\emph{more} ammonium nitrate. A cut in one precursor can be partly offset by another particle forming in its place---the
+particle-phase equivalent of the ozone regimes.
+
+\subsubsection{Rain}
+
+Rain in equilibrium with atmospheric CO\textsubscript{2} is a weak carbonic-acid solution. With 420\,ppm of CO\textsubscript{2}
+at Kandy's pressure the course's calculation gives pH \claim{chm.rain.ph}, essentially the sea-level 5.6. Rain more acidic
+than that carries sulphuric or nitric acid: the same secondary products, washed out of the air instead of breathed.
+
+% ==================================================================================================
+\subsection{Secondary organic aerosol}\label{sec:chm:soa}
+
+Organic compounds make up a large part of fine particles almost everywhere they have been measured, and much of that is
+secondary \parencite{Jimenez2009}. A volatile organic compound---from exhaust, from burning, from the leaves of the
+forested hills around Kandy---is attacked by OH, ozone or NO\textsubscript{3}. Each attack tends to add oxygen-containing
+groups (hydroxyl, carbonyl, acid, nitrate), which makes the molecule stickier and less volatile; some attacks instead break
+the carbon chain into smaller, more volatile pieces \parencite{KrollSeinfeld2008}. After a few generations of oxidation,
+over hours to days, a fraction of the products is involatile enough to condense.
+
+\subsubsection{Partitioning: a derivation from Raoult's law}
+
+A compound with saturation vapour pressure $p^{\circ}$ above its pure liquid has, above a liquid mixture in which it has
+mole fraction $x$, the vapour pressure $p=x\,p^{\circ}$ (Raoult's law, assuming an ideal mixture). Treat the organic
+particle phase as that mixture, with total organic mass concentration $C_{\mathrm{OA}}$. If the molar masses of the
+components are similar, $x\approx C_p/C_{\mathrm{OA}}$, where $C_p$ is the compound's mass in the particles. Writing the
+saturation vapour pressure as a mass concentration, the \textbf{saturation concentration} $C^{*}=p^{\circ}M/(RT)$, the
+gas-phase concentration at equilibrium is
+\[
+C_g=\frac{C_p}{C_{\mathrm{OA}}}\,C^{*}
+\qquad\Longrightarrow\qquad
+\boxed{\;F_p=\frac{C_p}{C_p+C_g}=\frac{1}{1+C^{*}/C_{\mathrm{OA}}}\;}
+\]
+\parencite{Pankow1994,Donahue2006}. A compound is half in the particle when its saturation concentration equals the
+organic aerosol already present (Figure~\ref{fig:chm:partition}).
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.86\linewidth]{figchm5}
+\caption{Absorptive partitioning: the fraction of an organic compound in the particle phase against its saturation
+concentration, for three loadings of organic aerosol. The bands mark the conventional volatility classes: low-volatility
+(LVOC), semi-volatile (SVOC) and intermediate-volatility (IVOC) organic compounds \parencite{Donahue2006}.}\label{fig:chm:partition}
+\end{figure}
+
+\begin{worked}{the more there is, the more condenses}
+\step{1. One compound.} Take a semi-volatile oxidation product with $C^{*}=10$\,µg\,m$^{-3}$.
+
+\step{2. Clean air.} With 5\,µg\,m$^{-3}$ of organic aerosol, $F_p=1/(1+10/5)=0.33$: a third is in the particles.
+
+\step{3. Polluted air.} With 20\,µg\,m$^{-3}$, $F_p=1/(1+0.5)=0.67$: twice the share, from the same vapour.
+
+\step{4. Temperature.} By the Clausius--Clapeyron equation $C^{*}$ grows with temperature as
+$e^{-\Delta H_{\mathrm{vap}}/RT}/T$. Assume an enthalpy of vaporisation of 100\,kJ\,mol$^{-1}$ (an illustrative value of
+the right order for such compounds): between Kandy's dawn (\claim{chm.air.t_cool}\,°C) and noon (\claim{chm.air.t_warm}\,°C)
+$C^{*}$ grows by $\exp[12\,030\,\mathrm{K}\times(1/294.1-1/299.9)]\times294.1/299.9\approx2.2$, and the same compound in
+5\,µg\,m$^{-3}$ of organic aerosol falls from 33\,\% to about 19\,\% in the particle.
+
+\step{5. Reading.} Secondary organic mass is not proportional to its precursors. It grows faster than linearly with the
+organic aerosol already present, and it shrinks in the warm afternoon. Both break the superposition that the additive
+model relies on (Part~\ref{part:systems}).
+\end{worked}
+
+% ==================================================================================================
+\subsection{Combustion and its chemical fingerprints}\label{sec:chm:combustion}
+
+Most of the local increment over Kandy comes from burning: fuel in engines, wood and coconut husk in kitchens, oil in
+temple lamps, refuse in the open. Burning a hydrocarbon completely gives only CO\textsubscript{2} and water. Real flames
+are incomplete, and the products of incompleteness are the pollutants: carbon monoxide, unburnt and partly burnt organic
+vapours, soot (black carbon), and organic particles. Hot flames also fix the nitrogen of the air into NO. Two kinds of
+burning differ sharply.
+\begin{itemize}
+\item \textbf{Flaming} combustion, as in an engine or a bright fire, is hot and well supplied with air: it converts most
+  carbon to CO\textsubscript{2}, makes NO\textsubscript{x}, and emits soot.
+\item \textbf{Smouldering} combustion, as in damp refuse, incense or a lamp wick starved of air, is cool: it emits far
+  more CO and organic particles per kilogram burnt and little NO\textsubscript{x}.
+\end{itemize}
+The ratio of the excess CO\textsubscript{2} to the excess CO\textsubscript{2} plus CO in a plume, the
+\emph{modified combustion efficiency}, tells the two apart, and the elements in the particles name the fuel: potassium
+for biomass, bromine and zinc for traffic, as in the PMF at Katugastota.
+
+\subsubsection{What the CEA tracers show}
+
+CO lives for weeks (Section~\ref{sec:chm:oh}), so within a day it is not removed, only emitted and diluted: its daily
+cycle is a record of combustion and mixing. At the CEA station CO and PM\textsubscript{2.5} share the two rush-hour peaks
+(Figure~\ref{fig:chm:diurnal}, right): CO at \claim{chm.diu.co.peak}\,h with a morning shoulder, PM\textsubscript{2.5} at
+\claim{chm.diu.pm25.peak}\,h, both at their lowest in the small hours. SO\textsubscript{2} varies far less, rising
+through the day to a broad evening maximum without the sharp morning peak, which points to sources other than road
+traffic; the record cannot say which. Using CO as a tracer, the project's local fraction comes out at
+\claim{lfs.e2.co_p5.f}, close to the coherence-capped \claim{partition.f} reached by a completely different route
+(Part~\ref{part:model}).
+
+% ==================================================================================================
+\subsection{Chemistry in the Kandy model}\label{sec:chm:model}
+
+The delivered model, $\mathrm{PM}=B+\max(T-B,0)\,P+\min(T-B,0)+\varepsilon(P-1)$, contains no chemical equation. Chemistry
+enters through what each term is built from, and through the tests that check it.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.27\linewidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\tabhead Chemical process & Where it sits in the model & Evidence \\
+\midrule
+Regional secondary formation (sulphate, nitrate, SOA) & inside the background $B$, whose daily shape comes from the
+GEOS-CF chemistry model & secondary share rises with continental origin, \claim{chem.sec_frac.SW_marine} to
+\claim{chem.sec_frac.IGP_E_India} (F.93) \\
+Local primary emission (traffic, burning, cooking) & the local increment $T-B$ and its pattern $P$ & increment timing
+follows activity (F.23); CO tracer gives $f\approx$\,\claim{lfs.e2.co_p5.f} \\
+Titration and odd oxygen & not modelled; used as a check & O\textsubscript{x} follows $B$ more than the excess
+(F.145) \\
+Local secondary formation under stagnation & absorbed into the increment by default & recirculating local air is
+\emph{more} aged than marine air, \claim{chem.sec_frac.local_recirc} (F.93, prediction C-H2 refuted) \\
+Semi-volatile partitioning (nitrate, SOA) & not modelled; enters only through the measured $T$ & none at Kandy; no
+speciated measurements \\
+Hygroscopic growth & handled in calibration of the low-cost sensors & $\kappa$ fit outside the physical range (F.153) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Two consequences follow. First, the local fraction $f$ is a property of the decomposition, not a source apportionment:
+local NO\textsubscript{x} can make nitrate that leaves the basin, and regional primary soot arrives in $B$. Combined with
+the secondary share it bounds the locally emitted primary share only loosely, between \claim{chem.intervention_lo} and
+\claim{chem.intervention_hi}\,\% (Part~\ref{part:physics}). Second, the model is silent about everything that requires a
+speciated measurement---the size of Kandy's nitrate, the regime of its ozone, the age of its organic aerosol. Those are
+the chemical questions a continuation of the project with a filter sampler or an aerosol mass spectrometer could answer.
+
+\begin{viva}{your model has no chemistry. Is that a weakness?}
+Answer in three steps. The target is total PM\textsubscript{2.5} mass at 1\,km and hourly resolution, and mass is what
+the anchor is trained and checked on; chemistry changes what the mass is made of, not what the monitors weigh. The
+background is taken from a chemistry-transport model, so regional chemistry is inside it, and the project has tested
+that the background behaves chemically (odd oxygen, F.145; air-mass ageing, F.93). What the model cannot do is attribute
+mass to precursors or predict the effect of a precursor cut, and the guide says so: those need speciated data that do
+not exist for Kandy.
+\end{viva}
+
+% ==================================================================================================
+\subsection{Check yourself}
+
+\begin{enumerate}
+\item Convert 40\,ppb of ozone to µg\,m$^{-3}$ at Kandy's pressure and temperature, and at 25\,°C and 1\,atm. Why do the
+  answers differ, and by how much?
+\item Derive the pseudo-first-order lifetime of a gas reacting with OH, and say when the approximation fails.
+\item The reaction NO + O\textsubscript{3} has $E_a/R=1500$\,K. By what percentage does its rate coefficient change between
+  20 and 30\,°C?
+\item What three factors make up a photolysis frequency, and which of them is set by the weather?
+\item Derive the Leighton relationship and use it to find [NO]/[NO\textsubscript{2}] at noon in 40\,ppb of ozone.
+\item Show that odd oxygen is conserved by the NO--NO\textsubscript{2}--O\textsubscript{3} cycle, and name two processes
+  that change it.
+\item Why does ozone fall in Kandy's morning rush, and why does odd oxygen fall much less?
+\item Calculate the share of O($^1$D) that makes OH in air with 3\,\% water vapour.
+\item Derive the dependence of ozone production on NO\textsubscript{x} in the two limits of the radical budget.
+\item Why is sulphate in Kandy regional, while nitrate's share depends on the time of day?
+\item From the van 't Hoff equation and Mozurkewich's fit, by what factor does $K_p$ change for a 4\,K warming?
+\item Derive $F_p=1/(1+C^{*}/C_{\mathrm{OA}})$ from Raoult's law and state its assumptions.
+\item Why does CO make a good tracer of combustion over a day but a poor one over a month?
+\item Give two reasons the local fraction $f$ is not the share of PM\textsubscript{2.5} emitted inside Kandy.
+\end{enumerate}

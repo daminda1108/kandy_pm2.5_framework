@@ -2627,6 +2627,52 @@ def guide_systems_2026_10_26(c: Claims) -> None:
         c.add(f"sys.resp.{k}.lag_h", round(v["lag_h"], 1), stat=f"periodic response lag, {k} (h)", **kw)
 
 
+def guide_chem_2026_10_26(c: Claims) -> None:
+    """Study guide, Part 'Atmospheric chemistry': air at Kandy, OH yield, photostationary state, ammonium nitrate
+    equilibrium, rain pH, diurnal gas shapes at the CEA station (scripts/chem_part_numbers_2026_10_26.py); plus the
+    Katugastota PMF source shares as read from Seneviratne et al. (2017) (ledger F.66)."""
+    f = DEC / "chem_part_2026_10_26.json"
+    if not f.exists():
+        return
+    s = json.load(open(f, encoding="utf-8"))
+    a, w, p, nt, r, dz = s["air"], s["water"], s["pss"], s["nitrate"], s["rain"], s["diurnal"]
+    kw = dict(n=None, source=f.name, ledger="guide")
+    c.add("chm.air.p_hpa", round(a["p_hpa"], 1), stat="median station pressure, CEA Kandy 2019-2023 (hPa)", **kw)
+    c.add("chm.air.t_mean", round(a["t_mean_c"], 1), stat="ERA5 2 m temperature, 2019-2023 mean (C)", **kw)
+    c.add("chm.air.t_cool", round(a["t_coolest_c"], 1), stat="ERA5 coolest climatological hour (C)", **kw)
+    c.add("chm.air.t_warm", round(a["t_warmest_c"], 1), stat="ERA5 warmest climatological hour (C)", **kw)
+    c.add("chm.air.t_cool_hour", a["t_min_hour"], stat="hour (LT) of the coolest climatological hour", **kw)
+    c.add("chm.air.t_warm_hour", a["t_max_hour"], stat="hour (LT) of the warmest climatological hour", **kw)
+    c.add("chm.air.n_e19", round(a["n_air_cm3"] / 1e19, 2), stat="air number density at Kandy (1e19 cm-3)", **kw)
+    c.add("chm.air.density_pct", round(100 * (1 - a["density_ratio"]), 1), stat="air at Kandy less dense than 25 C, 1 atm (%)", **kw)
+    for sp in ("O3", "NO2", "SO2", "CO"):
+        c.add(f"chm.conv.{sp.lower()}.kandy", round(a["conv"][sp]["kandy"], 2), stat=f"ug m-3 per ppb {sp}, Kandy", **kw)
+        c.add(f"chm.conv.{sp.lower()}.std", round(a["conv"][sp]["std"], 2), stat=f"ug m-3 per ppb {sp}, 25 C 1 atm", **kw)
+    c.add("chm.h2o.dew", round(w["dew_c"], 1), stat="ERA5 mean dew point (C)", **kw)
+    c.add("chm.h2o.pct", round(w["x_h2o_pct"], 1), stat="water vapour mole fraction at Kandy (%)", **kw)
+    c.add("chm.h2o.n_e17", round(w["n_h2o"] / 1e17, 1), stat="water vapour number density (1e17 cm-3)", **kw)
+    c.add("chm.h2o.f_oh_pct", round(100 * w["f_oh"], 1), stat="share of O(1D) that makes OH at Kandy (%)", **kw)
+    c.add("chm.pss.k_e14", round(p["k_no_o3"] / 1e-14, 2), stat="k(NO+O3) at the Kandy mean temperature (1e-14 cm3 s-1)", **kw)
+    c.add("chm.pss.ratio", round(p["no_over_no2"], 2), stat="[NO]/[NO2] at J 8e-3 s-1 and 30 ppb O3", **kw)
+    c.add("chm.pss.tau_no_s", int(_bi.round(p["tau_no_s"])), stat="NO lifetime against 30 ppb O3 (s)", **kw)
+    for k in ("coolest", "warmest", "mean", "t10", "t25"):
+        c.add(f"chm.nit.{k}.kp", round(nt[k]["kp_nb2"], 1), stat=f"NH4NO3 Kp (nbar2), {k}", **kw)
+        c.add(f"chm.nit.{k}.ppb", round(nt[k]["threshold_ppb"], 1), stat=f"sqrt(Kp) as a mixing ratio (ppb), {k}", **kw)
+    c.add("chm.nit.ratio_wc", round(nt["ratio_warm_cool"], 1), stat="Kp warmest / coolest hour", **kw)
+    c.add("chm.nit.ratio_10c", int(_bi.round(nt["ratio_kandy_vs_10c"])), stat="Kp Kandy mean / 10 C", **kw)
+    c.add("chm.rain.ph", round(r["pH"], 2), stat="pH of CO2-equilibrated rain at Kandy pressure", **kw)
+    for sp, v in dz.items():
+        tag = sp.replace("_", "")
+        c.add(f"chm.diu.{tag}.peak", v["peak_hour"], stat=f"CEA set 1 diurnal peak hour, {sp}", **kw)
+        c.add(f"chm.diu.{tag}.min", v["min_hour"], stat=f"CEA set 1 diurnal minimum hour, {sp}", **kw)
+        c.add(f"chm.diu.{tag}.range", round(v["max_over_min"], 1), stat=f"CEA set 1 diurnal max/min, {sp}", **kw)
+        c.add(f"chm.diu.{tag}.cv", round(v["cv"], 2), stat=f"CEA set 1 diurnal coefficient of variation, {sp}", **kw)
+        c.add(f"chm.diu.{tag}.n", v["n"], stat=f"CEA set 1 hours, {sp}", **kw)
+    lit = dict(n=None, source="Seneviratne et al. 2017, AAQR 17:476-484", ledger="F.66")
+    for k, v in (("traffic", 7.6), ("biomass", 14.1), ("soil", 3.8), ("seasalt", 3.2)):
+        c.add(f"chm.pmf.{k}", v, stat=f"PMF share of fine mass at Katugastota 2012-14, {k} (%)", **lit)
+
+
 def guide_2026_10_22(c: Claims) -> None:
     """Descriptive numbers the research study guide uses in its worked examples (CEA daily record, held-out window)."""
     f = DEC / "kandy_cea_baseline_tournament_daily.csv"
@@ -3461,6 +3507,7 @@ def build() -> dict:
     theory_2026_10_22(c)
     guide_2026_10_22(c)
     guide_systems_2026_10_26(c)
+    guide_chem_2026_10_26(c)
     diurnal_and_widening(c)
     spatial_tournament(c)
     srep_external(c)
