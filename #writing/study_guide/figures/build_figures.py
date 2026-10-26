@@ -2455,6 +2455,52 @@ def fighlth1():
     fig.tight_layout(); save(fig, "fighlth1")
 
 
+def figstatA():
+    """Galton's regression diagram (Wikimedia Commons, CC BY-SA 4.0, Madprime after Galton 1889)."""
+    from PIL import Image
+    im = np.asarray(Image.open(WEB / "galton_regression.png").convert("RGB")); h, w = im.shape[:2]
+    fig = plt.figure(figsize=(W1 * 0.5, W1 * 0.5 * h / w)); ax = fig.add_axes([0, 0, 1, 1]); ax.imshow(im); ax.axis("off")
+    save(fig, "figstatA")
+
+
+def figstat1():
+    """Central limit theorem: sampling distribution of the mean of n log-normal days (CEA log-scale parameters)."""
+    rng = np.random.default_rng(1)
+    mu, sg = 2.72, 0.48
+    fig, axs = plt.subplots(1, 3, figsize=(W1, 2.5), sharey=False)
+    for ax, n, col in zip(axs, (1, 5, 30), (AMBER, TEAL, GREEN)):
+        m = rng.lognormal(mu, sg, size=(40000, n)).mean(axis=1)
+        m = m[m < np.quantile(m, 0.995)]
+        ax.hist(m, bins=70, density=True, color=col, alpha=0.75)
+        se = np.sqrt((np.exp(sg**2) - 1) * np.exp(2 * mu + sg**2) / n); mean = np.exp(mu + sg**2 / 2)
+        x = np.linspace(m.min(), m.max(), 300)
+        ax.plot(x, np.exp(-0.5 * ((x - mean) / se) ** 2) / (se * np.sqrt(2 * np.pi)), color=RED, lw=1.3)
+        ax.set_title(f"n = {n} day" + ("s" if n > 1 else "")); ax.set_xlabel("mean (µg m$^{-3}$)"); ax.set_yticks([])
+    axs[0].set_ylabel("density")
+    fig.tight_layout(); save(fig, "figstat1")
+
+
+def figstat2():
+    """Effective sample size: variance of the mean of an AR(1) series against the (1-rho)/(1+rho) rule."""
+    rng = np.random.default_rng(2)
+    n, reps = 365, 4000
+    rhos = np.linspace(0, 0.9, 10); sim = []
+    for r in rhos:
+        e = rng.standard_normal((reps, n)); x = np.empty_like(e); x[:, 0] = e[:, 0]
+        for t in range(1, n):
+            x[:, t] = r * x[:, t - 1] + np.sqrt(1 - r**2) * e[:, t]
+        sim.append(1 / x.mean(axis=1).var())          # n_eff = sigma^2 / var(mean), sigma = 1
+    fig, ax = plt.subplots(figsize=(W1 * 0.75, 2.7))
+    rr = np.linspace(0, 0.92, 200)
+    ax.plot(rr, n * (1 - rr) / (1 + rr), color=TEAL, lw=1.6, label=r"$n(1-\rho)/(1+\rho)$")
+    ax.plot(rhos, sim, "o", color=AMBER, ms=6, label="simulated AR(1), 4000 years")
+    cl = _claims(); r1 = float(cl["guide.cea.rho1"]["value"])
+    ax.axvline(r1, color=RED, ls="--", lw=1.1); ax.text(r1 - 0.015, 230, f"CEA anomalies\nρ = {r1:.2f}", color=RED, fontsize=8.5, ha="right")
+    ax.set_xlabel(r"lag-1 autocorrelation $\rho$"); ax.set_ylabel(r"effective days $n_{\rm eff}$ (of 365)")
+    ax.legend(loc="upper left", bbox_to_anchor=(0.3, 0.98), fontsize=8.5); ax.set_ylim(0, 380)
+    fig.tight_layout(); save(fig, "figstat2")
+
+
 FIGS = {k: v for k, v in globals().items() if k.startswith("fig") and callable(v)}
 
 

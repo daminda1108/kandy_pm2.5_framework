@@ -40,7 +40,19 @@ The \textbf{variance} is the mean squared distance from the mean,
 s^2=\frac{1}{n-1}\sum_{i=1}^{n}(x_i-\bar x)^2 ,
 \]
 and the \textbf{standard deviation} $s$ is its square root, in the same units as the data. Dividing by $n-1$
-rather than $n$ corrects for having estimated the mean from the same values (Bessel's correction). The
+rather than $n$ corrects for having estimated the mean from the same values (Bessel's correction).
+
+\step{Derivation of the $n-1$.} Let the values be independent with mean $\mu$ and variance $\sigma^2$. Write
+$x_i-\bar x=(x_i-\mu)-(\bar x-\mu)$ and expand:
+\[
+\sum_i (x_i-\bar x)^2=\sum_i (x_i-\mu)^2-n(\bar x-\mu)^2 ,
+\]
+because the cross term is $-2(\bar x-\mu)\sum_i(x_i-\mu)=-2n(\bar x-\mu)^2$. Taking expectations, the first sum
+is $n\sigma^2$ and the second is $n\,\mathrm{Var}(\bar x)=n\cdot\sigma^2/n=\sigma^2$. So the expected sum of
+squares is $(n-1)\sigma^2$, and dividing by $n-1$ gives an unbiased estimate. The mean of the sample sits closer
+to its own values than the true mean does, so one degree of freedom is spent on it.
+
+The
 \textbf{quantile} $q_\tau$ is the value below which a fraction $\tau$ of the data lies: $q_{0.5}$ is the
 median, $q_{0.25}$ and $q_{0.75}$ the quartiles, and the 5th and 95th percentiles bound the central 90\,\%.
 
@@ -58,7 +70,7 @@ symmetric.
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{fig06_1}
 \caption{Daily PM\textsubscript{2.5} at the CEA Kandy station, 2019--2023. (a) Raw scale with a log-normal fit;
-(b) log scale. Built by \texttt{figures/build\_figures.py fig4\_1} from
+(b) log scale. Built by \texttt{figures/build\_figures.py fig06\_1} from
 \texttt{kandy\_cea\_baseline\_tournament\_daily.csv}.}\label{fig:cea-dist}
 \end{figure}
 
@@ -124,6 +136,13 @@ The mean squared error splits exactly into a level term and a pattern term:
 \mathrm{MSE}=\bar e^{\,2}+s_m^2+s_o^2-2\,r\,s_m s_o ,
 \]
 where $s_m,s_o$ are the (population) standard deviations of model and observations and $r$ their correlation.
+
+\step{Derivation.} Split each error into a constant and two deviations from the means:
+$e_i=(\bar m-\bar o)+(m_i-\bar m)-(o_i-\bar o)$. Square and average over $i$. Every cross term containing the
+constant vanishes, because deviations from a mean average to zero. What remains is $\bar e^{\,2}$, the mean
+square of $m_i-\bar m$ (which is $s_m^2$), that of $o_i-\bar o$ ($s_o^2$), and minus twice their mean product,
+the covariance $r\,s_m s_o$.
+
 The bias enters squared; the rest depends on how much each series varies and how well they move together. A
 model can therefore lower its RMSE by being \emph{too smooth}: shrinking $s_m$ toward zero removes the
 $s_m^2$ term even when the timing is right. The lag-free anchor $T(t)$ of the project does this---it damps the
@@ -202,8 +221,21 @@ reanalysis does. Then say what that implies: most of the day-to-day signal is re
 \subsection{Fitting a line: regression}
 
 Ordinary least squares (OLS) chooses the intercept $a$ and slope $b$ of $y=a+bx$ that minimise
-$\sum(y_i-a-bx_i)^2$. The solution is $b=\mathrm{cov}(x,y)/\mathrm{var}(x)$ and $a=\bar y-b\bar x$, and the
-slope relates to the correlation by $b=r\,s_y/s_x$.
+$S(a,b)=\sum(y_i-a-bx_i)^2$.
+
+\step{Derivation.} At the minimum both partial derivatives vanish (the \emph{normal equations}):
+\[
+\frac{\partial S}{\partial a}=-2\sum_i(y_i-a-bx_i)=0,\qquad
+\frac{\partial S}{\partial b}=-2\sum_i x_i(y_i-a-bx_i)=0 .
+\]
+The first gives $a=\bar y-b\bar x$: the line passes through the point of means. Substituting it into the
+second and subtracting $\bar x$ times the first,
+\[
+\sum_i (x_i-\bar x)(y_i-\bar y)=b\sum_i (x_i-\bar x)^2
+\quad\Longrightarrow\quad b=\frac{\mathrm{cov}(x,y)}{\mathrm{var}(x)}=r\,\frac{s_y}{s_x}.
+\]
+The residuals of the fitted line therefore sum to zero and are uncorrelated with $x$: whatever is left contains
+no straight-line information about $x$.
 
 Because squared residuals are minimised, one far-off point pulls the line strongly. The
 \textbf{Theil--Sen} estimator \parencite{Sen1968} instead takes the median of the slopes between every pair of
@@ -218,6 +250,19 @@ they are. This is the statistical reason the project's anchor damps the diurnal 
 episodes (gotcha \#76), and why the episode tail is corrected by quantile (Part~\ref{part:model}).
 \end{aside}
 
+The word \emph{regression} comes from this effect. Francis Galton, comparing the heights of adult children with
+those of their parents, found that children of unusually tall or short parents were on average closer to the
+population mean than their parents (Figure~\ref{fig:galton}); he called it ``regression towards mediocrity'',
+and the name stuck to the fitting method.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.5\linewidth]{figstatA}
+\caption{Galton's 1889 diagram of children's heights against mid-parent heights (inches), with circles sized by
+the number of families. The fitted line CD differs from the line AB on which children would equal their
+parents. Image: Madprime after Galton, \emph{Natural Inheritance} (1889), via Wikimedia Commons, CC BY-SA
+4.0.}\label{fig:galton}
+\end{figure}
+
 % ==================================================================================================
 \subsection{How sure is a summary? Sampling distributions}
 
@@ -226,6 +271,42 @@ A summary computed from a sample would come out differently from another sample 
 \textbf{standard error}. For the mean of $n$ independent values, $\mathrm{SE}(\bar x)=s/\sqrt n$, and by the
 central limit theorem $\bar x$ is close to normal for large $n$, so $\bar x\pm1.96\,\mathrm{SE}$ is an
 approximate 95\,\% confidence interval.
+
+\step{Why $s/\sqrt n$.} For independent values the variance of a sum is the sum of the variances, so
+$\mathrm{Var}(\sum x_i)=n\sigma^2$ and $\mathrm{Var}(\bar x)=n\sigma^2/n^2=\sigma^2/n$. Quadrupling the sample
+halves the error.
+
+The central limit theorem is what lets a skewed variable be summarised with a normal interval.
+Figure~\ref{fig:clt} draws days from a log-normal with the CEA station's parameters and averages them: a single
+day is strongly skewed, five days less so, and the mean of thirty days is already close to the normal curve
+predicted from $\sigma/\sqrt n$. Monthly and annual means can be treated as normal even though days cannot.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figstat1}
+\caption{The central limit theorem on Kandy-like data. Histograms: the mean of $n$ independent days drawn from
+a log-normal with the CEA station's log-scale mean and standard deviation (40{,}000 draws each). Red: the normal
+curve with the same mean and standard error $\sigma/\sqrt n$.}\label{fig:clt}
+\end{figure}
+
+\subsubsection{A proportion: is the coverage right?}
+
+A 90\,\% prediction interval should contain the observation on 90\,\% of occasions. If it is checked on $n$
+independent occasions, the number of hits is binomial, and the observed fraction $\hat p$ has standard error
+$\sqrt{p(1-p)/n}$ around the nominal $p$.
+
+\begin{worked}{a coverage check (invented numbers)}
+An interval meant to cover 90\,\% contains the station's value on 210 of 250 held-out days.
+
+\step{1. Observed.} $\hat p=210/250=84\,\%$.
+
+\step{2. Expected spread.} $\sqrt{0.9\times0.1/250}=0.019$, i.e. 1.9 percentage points.
+
+\step{3. Distance.} $(0.84-0.90)/0.019=-3.2$ standard errors: far more than chance would give if the days
+were independent.
+
+\step{4. Caveat.} Days are not independent (next subsection); with $n_{\mathrm{eff}}$ in place of $n$ the
+standard error grows, and the verdict must be re-checked. Coverage is the subject of Part~\ref{part:uncert}.
+\end{worked}
 
 \subsubsection{Independence fails: autocorrelation}
 
@@ -237,6 +318,23 @@ information than its length suggests; a standard approximation \parencite{Brethe
 \[
 n_{\mathrm{eff}}\approx n\,\frac{1-\rho}{1+\rho}.
 \]
+
+\step{Derivation.} In a first-order autoregressive (AR(1)) series the correlation between days $k$ apart is
+$\rho^k$. The variance of the mean is then no longer $\sigma^2/n$ but includes every pair of days:
+\[
+\mathrm{Var}(\bar x)=\frac{\sigma^2}{n^2}\sum_{i,j}\rho^{|i-j|}
+=\frac{\sigma^2}{n}\Big[1+2\sum_{k=1}^{n-1}\Big(1-\frac kn\Big)\rho^k\Big]
+\approx\frac{\sigma^2}{n}\Big[1+\frac{2\rho}{1-\rho}\Big]=\frac{\sigma^2}{n}\,\frac{1+\rho}{1-\rho},
+\]
+using the geometric series $\sum_{k\ge1}\rho^k=\rho/(1-\rho)$ for $n$ much longer than the memory. Setting this
+equal to $\sigma^2/n_{\mathrm{eff}}$ gives the formula. Figure~\ref{fig:neff} checks it by simulation.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.78\linewidth]{figstat2}
+\caption{Effective sample size of one year of daily values. Line: the AR(1) formula. Dots: $\sigma^2$ divided by
+the variance of the annual mean over 4000 simulated AR(1) years. Dashed: the lag-1 autocorrelation of the CEA
+station's daily anomalies, at which a year is worth about 60 independent days.}\label{fig:neff}
+\end{figure}
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{fig06_3}
@@ -438,82 +536,99 @@ Before registering, write down for every arm what data it sees and when.
 % ==================================================================================================
 \subsection{Practice problems}
 
-\begin{problem}{4.1 (metrics)}
+\begin{problem}{10.1 (metrics)}
 Observed $(8,14,20,26,32)$ and model $(10,15,18,24,35)$ µg\,m$^{-3}$. Compute the bias (absolute and relative),
 MAE and RMSE.
 \end{problem}
 
-\begin{problem}{4.2 (log-normal)}
+\begin{problem}{10.2 (log-normal)}
 Daily concentrations have $\ln C$ with mean 2.9 and standard deviation 0.5. Find the median, the mean and their
 ratio. Which would you compare with an annual guideline?
 \end{problem}
 
-\begin{problem}{4.3 (effective sample size)}
+\begin{problem}{10.3 (effective sample size)}
 A year of daily data ($n=365$) has standard deviation 10\,µg\,m$^{-3}$ and lag-1 autocorrelation 0.6. Find
 $n_{\mathrm{eff}}$ and the standard error of the annual mean, naive and corrected.
 \end{problem}
 
-\begin{problem}{4.4 (Fisher interval)}
+\begin{problem}{10.4 (Fisher interval)}
 A correlation of 0.75 is measured on 100 independent pairs. Give its 95\,\% interval.
 \end{problem}
 
-\begin{problem}{4.5 (Holm)}
+\begin{problem}{10.5 (Holm)}
 Four tests give $p=(0.012,0.003,0.041,0.020)$. Which are rejected at family-wise 5\,\% by Bonferroni and by Holm?
 \end{problem}
 
-\begin{problem}{4.6 (pairing)}
+\begin{problem}{10.6 (pairing)}
 Error of method A in five cities $(5,10,30,60,90)$; of method B $(6,11,25,61,91)$. Compute the difference of
 medians and the median of differences, count the cities B wins, and say which summary you would report.
 \end{problem}
 
-\begin{problem}{4.7 (power)}
+\begin{problem}{10.7 (power)}
 How many independent pairs are needed to detect a true correlation of 0.3 with 80\,\% power at two-sided 5\,\%?
 \end{problem}
 
-\begin{problem}{4.8 (anomaly correlation)}
+\begin{problem}{10.8 (anomaly correlation)}
 Observations $(8,10,12,28,30,32)$ and model $(11,10,9,31,30,29)$, the first three in one month and the last three
 in another. Compute the raw and the within-month correlations and interpret them.
 \end{problem}
 
-\begin{problem}{4.9 (MSE decomposition)}
+\begin{problem}{10.9 (MSE decomposition)}
 A model has bias 2\,µg\,m$^{-3}$, standard deviation 6, the observations 8, and correlation 0.8. Find the MSE
 and RMSE. By how much would RMSE fall if the bias were removed?
 \end{problem}
 
-\begin{problem}{4.10 (design)}
+\begin{problem}{10.10 (design)}
 Explain in a short paragraph why the project uses 7-day blocks when bootstrapping daily differences at the CEA
 station, and what would go wrong with blocks of one day or of one year.
 \end{problem}
 
+\begin{problem}{10.11 (least squares)}
+For $x=(1,2,3,4)$ and $y=(3,5,4,8)$, find the OLS slope and intercept from the normal equations and check that
+the residuals sum to zero.
+\end{problem}
+
+\begin{problem}{10.12 (coverage)}
+A 90\,\% interval covers 330 of 365 days. Is that consistent with 90\,\% if the days are independent? Repeat with
+lag-1 autocorrelation 0.5.
+\end{problem}
+
 \subsection{Solutions}
 
-\textbf{4.1.} Errors $(2,1,-2,-2,3)$. Bias $2/5=0.4$\,µg\,m$^{-3}$, relative $0.4/20=+2.0\,\%$. MAE
+\textbf{10.1.} Errors $(2,1,-2,-2,3)$. Bias $2/5=0.4$\,µg\,m$^{-3}$, relative $0.4/20=+2.0\,\%$. MAE
 $10/5=2.0$. RMSE $\sqrt{22/5}=2.10$\,µg\,m$^{-3}$.
 
-\textbf{4.2.} Median $e^{2.9}=18.2$; mean $e^{2.9+0.125}=20.6$; ratio $e^{0.125}=1.13$. Guidelines are means, so
+\textbf{10.2.} Median $e^{2.9}=18.2$; mean $e^{2.9+0.125}=20.6$; ratio $e^{0.125}=1.13$. Guidelines are means, so
 compare 20.6.
 
-\textbf{4.3.} $n_{\mathrm{eff}}=365\times0.4/1.6=91$. Naive SE $10/\sqrt{365}=0.52$; corrected
+\textbf{10.3.} $n_{\mathrm{eff}}=365\times0.4/1.6=91$. Naive SE $10/\sqrt{365}=0.52$; corrected
 $10/\sqrt{91}=1.05$\,µg\,m$^{-3}$, twice as large.
 
-\textbf{4.4.} $z=\operatorname{artanh}0.75=0.973$, SE $1/\sqrt{97}=0.102$, interval on $z$ $[0.774,1.172]$, so
+\textbf{10.4.} $z=\operatorname{artanh}0.75=0.973$, SE $1/\sqrt{97}=0.102$, interval on $z$ $[0.774,1.172]$, so
 $r\in[0.65,0.82]$. Note the asymmetry about 0.75.
 
-\textbf{4.5.} Sorted $(0.003,0.012,0.020,0.041)$. Bonferroni threshold $0.0125$: reject 0.003 and 0.012.
+\textbf{10.5.} Sorted $(0.003,0.012,0.020,0.041)$. Bonferroni threshold $0.0125$: reject 0.003 and 0.012.
 Holm thresholds $0.0125,0.0167,0.025,0.05$: every $p$ is below its threshold, so all four are rejected.
 
-\textbf{4.6.} Medians 30 and 25: difference $-5$ (B looks better). Within-city differences $(1,1,-5,1,1)$, median
+\textbf{10.6.} Medians 30 and 25: difference $-5$ (B looks better). Within-city differences $(1,1,-5,1,1)$, median
 $+1$; B is worse in four of five cities. Report the paired $+1$ with an interval from resampling cities.
 
-\textbf{4.7.} $\operatorname{artanh}0.3=0.310$; $n\approx(2.80/0.310)^2+3=85$.
+\textbf{10.7.} $\operatorname{artanh}0.3=0.310$; $n\approx(2.80/0.310)^2+3=85$.
 
-\textbf{4.8.} Raw $r=0.97$; within-month $r=-1$. All of the apparent skill is the seasonal difference between
+\textbf{10.8.} Raw $r=0.97$; within-month $r=-1$. All of the apparent skill is the seasonal difference between
 the two months; within each month the model moves the wrong way every day.
 
-\textbf{4.9.} $\mathrm{MSE}=4+36+64-2\times0.8\times6\times8=27.2$, RMSE 5.22. Without bias, MSE 23.2 and RMSE 4.82:
+\textbf{10.9.} $\mathrm{MSE}=4+36+64-2\times0.8\times6\times8=27.2$, RMSE 5.22. Without bias, MSE 23.2 and RMSE 4.82:
 a fall of 0.40\,µg\,m$^{-3}$.
 
-\textbf{4.10.} Daily anomalies stay correlated for several days (Figure~\ref{fig:acf}), because synoptic weather
+\textbf{10.10.} Daily anomalies stay correlated for several days (Figure~\ref{fig:acf}), because synoptic weather
 lasts about a week. One-day blocks would break that dependence and make the interval too narrow; one-year
 blocks would leave only a handful of blocks, so the bootstrap would have almost nothing to resample. A week
 keeps most of the dependence while leaving tens of blocks.
+
+\textbf{10.11.} $\bar x=2.5$, $\bar y=5$; $\sum(x-\bar x)(y-\bar y)=(-1.5)(-2)+(-0.5)(0)+(0.5)(-1)+(1.5)(3)=7$,
+$\sum(x-\bar x)^2=5$, so $b=1.4$ and $a=5-1.4\times2.5=1.5$. Fitted $(2.9,4.3,5.7,7.1)$, residuals
+$(0.1,0.7,-1.7,0.9)$, sum 0.
+
+\textbf{10.12.} $\hat p=330/365=0.904$, SE $\sqrt{0.09/365}=0.0157$: $+0.3$ SE, consistent. With $\rho=0.5$,
+$n_{\mathrm{eff}}=365/3=122$, SE 0.027: still consistent, and any shortfall would have been harder to detect.
