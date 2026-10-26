@@ -26,7 +26,7 @@ whenever a Part is written, rewritten or moved.
 |---|---|---|---|---|---|
 | 1 | The question and the data | A Foundations | the question, PM2.5 as a quantity, the records and their roles, time conventions, admissible inputs | `p01_question_data.tex` | written (pre-standard) — revise |
 | 2 | Environmental systems science | A Foundations | stocks and flows, conservation, residence time, response to forcing, coupled boxes, feedbacks, scale separation | `p02_systems.tex` | **written to standard** |
-| 3 | Geography and geospatial foundations | A Foundations | coordinates and projections, rasters and vectors, terrain metrics, the domain and grid, exposure geography | `p03_geography.tex` | written (pre-standard) — revise |
+| 3 | Geography and geospatial foundations | A Foundations | coordinates and projections, rasters and vectors, terrain metrics, the domain and grid, exposure geography | `p03_geography.tex` | **upgraded to standard** (2026-10-26) |
 | 4 | The physical atmosphere | B Atmosphere | radiation and the surface energy balance, gas laws and hydrostatics, moisture and Clausius–Clapeyron, stability and inversions, forces and winds, the monsoons, the boundary layer, clouds and rain, Kandy's climate | `p04_atmosphere.tex` | **written to standard** (2026-10-26) |
 | 5 | Transport and dispersion | B Atmosphere | advection and turbulent diffusion, the Gaussian plume, mixing and ventilation, valley and terrain flows, diagnostic wind models, trajectories | `p05_transport.tex` | **written to standard** (2026-10-26) |
 | 6 | Atmospheric chemistry | B Atmosphere | units, kinetics, photolysis, NO–NO2–O3 and odd oxygen, OH, ozone regimes, sulphate/nitrate/ammonium, SOA, combustion tracers | `p06_chemistry.tex` | **written to standard** |

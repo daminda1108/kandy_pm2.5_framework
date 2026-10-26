@@ -2351,6 +2351,63 @@ def figrsB():
     save(fig, "figrsB")
 
 
+# ── Part: Geography, upgrade (2026-10-26) ───────────────────────────────────────────────────────
+def figgeo1():
+    """Degrees to kilometres: the length of a degree against latitude, and the error of a flat-Earth distance."""
+    phi = np.linspace(0, 80, 300)
+    fig, ax = plt.subplots(1, 2, figsize=(W2, 2.7))
+    ax[0].plot(phi, 111.32 * np.cos(np.radians(phi)), color=TEAL, lw=2.2, label="1° of longitude")
+    ax[0].axhline(110.6, color=AMBER, lw=2, ls="--", label="1° of latitude (≈ constant)")
+    ax[0].plot(7.29, 111.32 * np.cos(np.radians(7.29)), "o", color=RED, ms=7)
+    ax[0].text(14, 70, "Kandy, 7.3° N:\n110.4 km", color=RED, fontsize=8)
+    ax[0].set_xlabel("latitude (°)"); ax[0].set_ylabel("km per degree"); ax[0].set_ylim(0, 120)
+    ax[0].legend(fontsize=7.8, loc="lower left"); ax[0].set_title("How long is a degree?")
+    R = 6371.0; d = np.linspace(1, 3000, 300)
+    la1 = np.radians(7.29); dl = d / (R * np.cos(la1))            # due east, distance d along the parallel's start
+    # great-circle distance between (7.29, 80.63) and the point reached by flat-earth stepping north-east
+    dd = d / np.sqrt(2) / R
+    la2 = la1 + dd; dlon = dd / np.cos(la1)
+    a = np.sin((la2 - la1) / 2) ** 2 + np.cos(la1) * np.cos(la2) * np.sin(dlon / 2) ** 2
+    hav = 2 * R * np.arcsin(np.sqrt(a))
+    ax[1].plot(d, 100 * (d - hav) / hav, color=VIOLET, lw=2.2)
+    ax[1].axvline(15, color=AMBER, lw=1, ls=":"); ax[1].text(60, 0.45, "domain", fontsize=8, color=AMBER)
+    ax[1].axvline(1550, color=RED, lw=1, ls=":"); ax[1].text(1600, 0.2, "72-h trajectory", fontsize=8, color=RED)
+    ax[1].set_xlabel("distance (km), heading north-east"); ax[1].set_ylabel("flat-Earth error (%)")
+    ax[1].set_title("When the Earth's curvature matters")
+    fig.tight_layout(); save(fig, "figgeo1")
+
+
+def figgeo2():
+    """The Kandy basin in three dimensions (SRTM 100 m), with the Mahaweli floor and the Hantana ridge."""
+    from matplotlib.colors import LightSource
+    e, la, lo = elev()
+    X, Y = (lo - lo.min()) * 110.4, (la - la.min()) * 110.6               # lat/lon are 2-D grids here
+    fig = plt.figure(figsize=(W1, 4.0)); ax = fig.add_subplot(111, projection="3d")
+    ax.computed_zorder = False
+    from matplotlib.colors import LinearSegmentedColormap
+    land = LinearSegmentedColormap.from_list("land", plt.get_cmap("terrain")(np.linspace(0.25, 0.95, 256)))
+    ls = LightSource(azdeg=315, altdeg=40)
+    rgb = ls.shade(e, cmap=land, vert_exag=1.5, blend_mode="soft", vmin=350, vmax=1300)
+    ax.plot_surface(X, Y, e, facecolors=rgb, rstride=1, cstride=1, linewidth=0, antialiased=False, shade=False, zorder=1)
+    ax.set_box_aspect((1, 1, 0.28)); ax.view_init(elev=32, azim=-62)
+    ax.set_xlabel("west → east (km)", fontsize=8, labelpad=-2); ax.set_ylabel("south → north (km)", fontsize=8, labelpad=-2)
+    ax.set_zlabel("m", fontsize=8, labelpad=-4); ax.tick_params(labelsize=7, pad=-1)
+    from mpl_toolkits.mplot3d import proj3d
+    fig.canvas.draw()
+    i, j = np.unravel_index(np.argmax(e), e.shape)
+    k = np.unravel_index(np.argmin(e), e.shape)
+    ci, cj = np.unravel_index(np.argmin((la - 7.2906) ** 2 + (lo - 80.6337) ** 2), e.shape)
+    ax.scatter([X[ci, cj]], [Y[ci, cj]], [e[ci, cj] + 30], color="gold", edgecolor="k", s=60, depthshade=False, zorder=9)
+    for (r, c), lab, col, off in (((i, j), "Hantana ridge (highest point)", RED, (-0.30, 0.32)),
+                                  (k, "Mahaweli valley floor (lowest)", SKY, (0.10, 0.30)),
+                                  ((ci, cj), "city centre", "k", (0.05, 0.38))):
+        x2, y2, _ = proj3d.proj_transform(X[r, c], Y[r, c], e[r, c], ax.get_proj())
+        ax.annotate(lab, xy=(x2, y2), xytext=(x2 + off[0] * 0.25, y2 + off[1] * 0.25), color=col, fontsize=8.6, fontweight="bold",
+                    arrowprops=dict(arrowstyle="-|>", color=col, lw=1.1), zorder=10,
+                    bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.85))
+    save(fig, "figgeo2")
+
+
 FIGS = {k: v for k, v in globals().items() if k.startswith("fig") and callable(v)}
 
 

@@ -35,6 +35,15 @@ Greenwich. Both are measured on a \textbf{reference ellipsoid}, a mathematical s
 Earth. GPS, satellite products and OpenStreetMap all use \textbf{WGS84} (code EPSG:4326). Kandy's centre is at
 7.2906\,°N, 80.6337\,°E.
 
+\subsubsection{Heights: the ellipsoid and the geoid}
+
+A height needs a zero. The ellipsoid is a smooth geometric surface; the \textbf{geoid} is the surface of equal gravitational
+potential that the mean sea would follow if it extended under the land, and it bulges and dips by tens of metres with the uneven
+distribution of mass inside the Earth. "Height above sea level" means height above the geoid. GPS gives heights above the ellipsoid;
+the SRTM elevations used in the project are given above the EGM96 geoid model. The difference matters near Sri Lanka in particular:
+the deepest depression of the geoid on Earth, the Indian Ocean geoid low, lies just south of the island, so ellipsoidal and
+sea-level heights there differ by many tens of metres. Never mix the two without converting.
+
 \subsubsection{From degrees to kilometres}
 
 On a sphere of radius $R\approx6371$\,km, one degree of arc is $2\pi R/360=111.2$\,km. On the ellipsoid, a degree of
@@ -54,12 +63,55 @@ The delivered grid steps by $0.008993^\circ$ in latitude and $0.009066^\circ$ in
 cent at this latitude. At 60\,°N the same angular step would be only half as wide east--west.
 \end{worked}
 
+\subsubsection{Distances on a sphere}
+
+Over a 15\,km domain the Earth is flat for every practical purpose. Over the thousand-kilometre paths of the back-trajectories
+(Part~\ref{part:transport}) it is not. The shortest path between two points on a sphere is a great circle, and its length follows
+from the spherical law of cosines. Written in the numerically stable \textbf{haversine} form, with $\mathrm{hav}\,\theta=\sin^2(\theta/2)$,
+\[
+\mathrm{hav}\frac{d}{R}=\mathrm{hav}(\varphi_2-\varphi_1)+\cos\varphi_1\cos\varphi_2\,\mathrm{hav}(\lambda_2-\lambda_1),
+\qquad d=2R\arcsin\sqrt{\,\cdot\,},
+\]
+which, unlike the law of cosines, does not lose precision for short distances.
+
+\begin{worked}{Kandy to Colombo}
+Colombo is at 6.9271\,°N, 79.8612\,°E.
+
+\step{1. Differences.} $\Delta\varphi=0.3635^\circ$, $\Delta\lambda=0.7725^\circ$.
+
+\step{2. Haversine.} $\sin^2(0.00317)+\cos7.29^\circ\cos6.93^\circ\sin^2(0.00674)=1.0\times10^{-5}+4.47\times10^{-5}=5.47\times10^{-5}$.
+
+\step{3. Distance.} $d=2\times6371\times\arcsin\sqrt{5.47\times10^{-5}}=94.2$\,km.
+
+\step{4. Reading.} A flat-Earth estimate with the degree lengths above gives the same answer to within 0.01\,\%; the
+curvature error grows with distance and reaches about one per cent over a trajectory's 1,500\,km (Figure~\ref{fig:geo:deg}).
+\end{worked}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figgeo1}
+\caption{Left: the length of a degree of longitude falls with the cosine of latitude, while a degree of latitude stays near 111\,km.
+Right: the error of treating the Earth as flat grows with distance; it is negligible over the domain and about one per cent over a
+72-hour trajectory.}\label{fig:geo:deg}
+\end{figure}
+
 \subsubsection{Projected coordinates}
 
-Slopes, distances and areas need metres, not degrees. A \textbf{map projection} flattens the ellipsoid onto a plane.
-The Universal Transverse Mercator (UTM) system divides the globe into 6°-wide zones; Kandy falls in zone 44N
-(EPSG:32644), where coordinates are eastings and northings in metres. The project computes terrain derivatives and runs
-the WindNinja wind model in UTM, then returns the results to latitude--longitude for the delivered grid.
+Slopes, distances and areas need metres, not degrees. A \textbf{map projection} flattens the ellipsoid onto a plane, and every
+projection distorts something: areas, angles or distances. The Universal Transverse Mercator (UTM) system divides the globe into
+6°-wide zones, each projected onto a cylinder that touches the Earth along the zone's central meridian; Kandy falls in zone 44N
+(EPSG:32644, central meridian 81\,°E), where coordinates are eastings and northings in metres. The project computes terrain
+derivatives and runs the WindNinja wind model in UTM, then returns the results to latitude--longitude for the delivered grid.
+
+\begin{worked}{how much does UTM distort Kandy?}
+\step{1. Scale on the central meridian.} UTM shrinks the central meridian by a factor $k_0=0.9996$ so that distortion is shared
+across the zone \parencite{Snyder1987}.
+
+\step{2. Away from it.} The scale grows roughly as $k\approx k_0(1+x^2/2R^2)$ with $x$ the distance from the central meridian. Kandy
+lies $0.37^\circ\times110.4=40$\,km west of 81\,°E: $k=0.9996\times(1+40^2/(2\times6371^2))=0.99962$.
+
+\step{3. Reading.} A kilometre measured in UTM coordinates is 0.4\,m short of the true one: utterly negligible for the model, but the
+reason distances in a projected system must never be compared across zones.
+\end{worked}
 
 \begin{pitfall}{computing a slope in degrees}
 A slope is rise over run. If elevation is in metres and the grid spacing in degrees, the "slope" is wrong by a factor of
@@ -167,6 +219,12 @@ the basin (gotcha \#10).
 \item \textbf{Katugastota} to the north, on the river where it leaves the basin, which the wind model identifies as the
 sink of the nocturnal drainage flow (Part~\ref{part:met}).
 \end{itemize}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.9\linewidth]{figgeo2}
+\caption{The Kandy basin in three dimensions, from the 100\,m SRTM grid (vertical scale exaggerated). The Hantana range closes the
+basin to the south; the Mahaweli loops round the city on the floor.}\label{fig:geo:3d}
+\end{figure}
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{fig02_2}
@@ -331,43 +389,58 @@ the project searches by bounding box instead (gotcha \#36).
 
 \subsection{Practice problems}
 
-\begin{problem}{2.1 (degrees)}
+\begin{problem}{3.1 (degrees)}
 How many kilometres east--west is $0.1^\circ$ of longitude at 7.3\,°N and at 45\,°N?
 \end{problem}
 
-\begin{problem}{2.2 (area weighting)}
+\begin{problem}{3.2 (area weighting)}
 A 0.1° inventory cell overlaps the domain by 40\,\% in latitude and 70\,\% in longitude and holds 300\,t\,yr$^{-1}$. How
 much does it contribute, in tonnes per year and in g\,s$^{-1}$?
 \end{problem}
 
-\begin{problem}{2.3 (height above floor)}
+\begin{problem}{3.3 (height above floor)}
 A cell at 700\,m has minima of 560, 530 and 500\,m within 500, 1000 and 2000\,m. Compute $\Delta z$.
 \end{problem}
 
-\begin{problem}{2.4 (confinement)}
+\begin{problem}{3.4 (confinement)}
 With $\kappa=0.15$, $H_{\text{ridge}}=300$\,m and $c=+1.0$, find $M$ for BLH = 100, 200, 300 and 600\,m.
 \end{problem}
 
-\begin{problem}{2.5 (hillshade)}
+\begin{problem}{3.5 (hillshade)}
 Sun at azimuth 315°, elevation 45°. Find the brightness of a 30° slope facing north-east (aspect 45°).
 \end{problem}
 
-\begin{problem}{2.6 (block mean)}
+\begin{problem}{3.6 (block mean)}
 A $4\times4$ fine grid holds the values 1--16 row by row. Give the $2\times2$ block-mean grid, and check that the overall
 mean is preserved.
 \end{problem}
 
+\begin{problem}{3.7 (great circle)}
+Find the great-circle distance from Kandy (7.29\,°N, 80.63\,°E) to a trajectory endpoint at 20.5\,°N, 86.0\,°E.
+\end{problem}
+
+\begin{problem}{3.8 (projection)}
+A site lies 150\,km from its UTM zone's central meridian. By how many metres per kilometre do UTM distances there differ from true
+distances?
+\end{problem}
+
 \subsection{Solutions}
 
-\textbf{2.1.} $11.132\cos7.3^\circ=11.04$\,km; $11.132\cos45^\circ=7.87$\,km.
+\textbf{3.1.} $11.132\cos7.3^\circ=11.04$\,km; $11.132\cos45^\circ=7.87$\,km.
 
-\textbf{2.2.} $300\times0.4\times0.7=84$\,t\,yr$^{-1}$, which is $84\times10^6/(3.156\times10^7)=2.7$\,g\,s$^{-1}$.
+\textbf{3.2.} $300\times0.4\times0.7=84$\,t\,yr$^{-1}$, which is $84\times10^6/(3.156\times10^7)=2.7$\,g\,s$^{-1}$.
 
-\textbf{2.3.} $0.5\times140+0.3\times170+0.2\times200=70+51+40=161$\,m.
+\textbf{3.3.} $0.5\times140+0.3\times170+0.2\times200=70+51+40=161$\,m.
 
-\textbf{2.4.} $w=(300-\mathrm{BLH})/300$ clipped: $w=0.67,0.33,0,0$, so $M=1.10,1.05,1.00,1.00$.
+\textbf{3.4.} $w=(300-\mathrm{BLH})/300$ clipped: $w=0.67,0.33,0,0$, so $M=1.10,1.05,1.00,1.00$.
 
-\textbf{2.5.} $\cos45^\circ\cos30^\circ+\sin45^\circ\sin30^\circ\cos(315^\circ-45^\circ)=0.612+0.354\times0=0.61$.
+\textbf{3.5.} $\cos45^\circ\cos30^\circ+\sin45^\circ\sin30^\circ\cos(315^\circ-45^\circ)=0.612+0.354\times0=0.61$.
 
-\textbf{2.6.} Blocks: $(1,2,5,6)\to3.5$; $(3,4,7,8)\to5.5$; $(9,10,13,14)\to11.5$; $(11,12,15,16)\to13.5$. Mean of the
+\textbf{3.6.} Blocks: $(1,2,5,6)\to3.5$; $(3,4,7,8)\to5.5$; $(9,10,13,14)\to11.5$; $(11,12,15,16)\to13.5$. Mean of the
 blocks $=8.5$, the mean of 1--16.
+
+\textbf{3.7.} $\mathrm{hav}(13.21^\circ)+\cos7.29^\circ\cos20.5^\circ\,\mathrm{hav}(5.37^\circ)=0.01323+0.92910\times0.00219=0.01527$;
+$d=2\times6371\times\arcsin\sqrt{0.01527}=1\,579$\,km, close to the median 72-hour trajectory distance.
+
+\textbf{3.8.} $k=0.9996\times(1+150^2/(2\times6371^2))=0.99988$: UTM distances are 0.12\,m per km short. At the zone edge, about
+330\,km from the central meridian, the scale exceeds 1 and distances are slightly too long.
