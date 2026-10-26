@@ -40,7 +40,7 @@ whenever a Part is written, rewritten or moved.
 | 14 | Uncertainty | D Learning from data | interval types, pinball loss, coverage, conformal calibration, conditional coverage, interval scores | `p14_uncertainty.tex` | written (pre-standard) — revise |
 | 15 | The model | E Model and evidence | the equation, anchor, background, pattern, extension years, rebuild chain and invariants | `p15_model.tex` | written (pre-standard) — revise |
 | 16 | Validation design | E Model and evidence | levels of evidence, the station, the ten cities, the information ladder, protecting analyses | `p16_validation.tex` | written (pre-standard) — revise |
-| 17 | Physics against the data | E Model and evidence | the seven ENS4222 tests at the CEA station and what each found | `p17_physics_tests.tex` | **reduce** to the tests once Parts 4–7 own the theory |
+| 17 | Physics against the data | E Model and evidence | the seven ENS4222 tests at the CEA station and what each found | `p17_physics_tests.tex` | **reduced to the tests** (2026-10-26) |
 | 18 | Data engineering and reproducibility | F Practice | the chain, schemas, claims register, figure currency, safe writes, tests, verifying artefacts | `p18_engineering.tex` | written (pre-standard) — revise |
 | 19 | Health, standards and communication | F Practice | guidelines, AQI, exposure, burden, communicating uncertainty | `p19_health.tex` | written (pre-standard) — revise |
 | 20 | Toolkit | F Practice | formula sheet, numbers to quote and not quote, where everything lives, glossary, viva bank, practice paper | `p20_toolkit.tex` | **update last** |
