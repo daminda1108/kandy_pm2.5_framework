@@ -24,7 +24,7 @@ Only registered tests that were scored as registered are claims. Every row of th
 | 2026-10-04 | `mhgna` | Full-network ladder: does the confirmed ladder depend on the station cap? (test A) | 6 | 4 | 0 | 0 | run 2026-10-05: N1, N2, N3, N5 held (4/4); N4 two-sided, ordering found (background > first two, +32.0); N6 two-sided: H4 change +2.4 excludes 0 vs ueyfr, includes 0 vs re-applied cap. F.122 |
 | 2026-10-04 | `fu59b` | Spatial learning curve on full station records (test B; extends rqn4y) | 7 | 6 | 1 | 0 | run 2026-10-05: F1 frame 23 primary (Bangkok deep-tropical); F2 X1-X7: 6 of 7 stated expectations repeated, X4 refuted (negative within-cell ceilings, London and Bangkok); F3 tropical arm inside the temperate envelope within MDE 0.28. F.123 |
 
-## Ledger entries citing no registration (exploratory): 104 of 128 entries
+## Ledger entries citing no registration (exploratory): 118 of 142 entries
 
 | ledger | title |
 |---|---|
@@ -132,3 +132,17 @@ Only registered tests that were scored as registered are claims. Every row of th
 | F.139 | 🟡 on held-out days at the CEA station the field tracks daily PM2.5 about as well as scaled CAMS, and by squared error beats neither CAMS nor climatology (2026-10-20, exploratory) |
 | F.140 | 🟡 the held-out interval fails on episodes and in the south-west monsoon; the assumed spatial pattern adds nothing detectable at the station (2026-10-20, exploratory, post hoc) |
 | F.141 | 🟡 the level factor is a multi-year mean; single-year factors at CEA span 0.74–1.03 (2026-10-20, exploratory) |
+| F.142 | 🟡 controlled κ experiment: the station cannot see the confinement strength; the map's night contrast is set by it (2026-10-20, exploratory) |
+| F.143 | 🔴 controlled humidity-label experiment: the hourly-RH label makes the anchor WORSE at the CEA station; the production label stays (2026-10-20, exploratory) |
+| F.144 | 🔴 the box model's ventilation fails at the CEA station: a calm, shallow ERA5 night should be the worst hour and is the cleanest; an inversion index does better (2026-10-22, exploratory) |
+| F.145 | 🟢 physical consistency checks of the background (2026-10-22, exploratory) |
+| F.146 | 🟡 satellite and emission closure: humidity growth visible, no mixing-height signal, local excess ~7× EDGAR primary (2026-10-22, exploratory) |
+| F.147 | 🟡 the Barkjohn coefficients in `calibrate_fect.py` differ slightly from the paper; no effect on the delivered field (2026-10-22, found by the study-guide source check) |
+| F.148 | 🔴 most of the exposure uplift comes from the assumed in-vehicle factor, whose citation reports the opposite direction (2026-10-22, found by the study-guide source check) |
+| F.149 | 🟡 documentation corrections found while writing the research guide (2026-10-22) |
+| F.150 | 🟡 delivered field vs KOALA 2019: diurnal timing holds, monthly shape weaker than quoted, and the night ordering splits by instrument (2026-10-26) |
+| F.151 | 🟢 the deployed temporal anchor now has intervals (2026-10-26) |
+| F.152 | 🔴 forensic audit: the held-out error is the SEASONAL AMPLITUDE (sharpened to FECT); one damping parameter beats scaled CAMS (2026-10-26, exploratory, post hoc) |
+| F.153 | 🟡 physics-plan tests 1–3: the seasonal-amplitude defect reappears at CEA in new years but not at NBRO; stability classes and humidity growth do not help (2026-10-26, exploratory) |
+| F.154 | 🟢 CEA and NBRO agree on the seasonal contrast on the same days; NBRO's large 2021 swing is the COVID curfew, and the true swing varies by year while the field's is fixed (2026-10-26, exploratory, descriptive) |
+| F.155 | 🟢 a seasonal shape carried by the background beats the fixed FECT shape in every year at CEA, and then beats scaled CAMS on the held-out days (2026-10-26, exploratory; candidate for registration) |

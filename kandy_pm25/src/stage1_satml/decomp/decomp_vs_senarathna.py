@@ -1,4 +1,9 @@
 """
+⚠ RETIRED 2026-10-26 (ledger F.150): reads the retired multiplicative v1 field (`kandy_decomp_predictions_{year}.parquet`)
+and places NIFS at (7.2675, 80.5985), ~4 km from the verified site 7.2839 N / 80.6322 E (gotcha #51). Its "monthly r 0.83"
+is the retired field's value; the delivered field gives 0.52. Use `scripts/senarathna_vs_delivered_field.py`.
+Kept for the record; runs only with --legacy.
+
 decomp_vs_senarathna.py — validate the 2019 decomposition map at the NIFS
 valley-floor pixel against Senarathna et al. 2024 (KOALA Kandy, NIFS, 2019).
 
@@ -130,4 +135,8 @@ if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--year", type=int, default=2019)
-    main(ap.parse_args().year)
+    ap.add_argument("--legacy", action="store_true", help="run the retired comparison anyway")
+    a = ap.parse_args()
+    if not a.legacy:
+        raise SystemExit("retired (F.150): use scripts/senarathna_vs_delivered_field.py, or pass --legacy")
+    main(a.year)

@@ -16,10 +16,10 @@ is frozen, so an adopted change enters only as an error correction in `CHANGELOG
 | KOALA (Senarathna 2024) | 2019 hourly and monthly regression tables (NIFS) | hourly data never obtained; multi-site archive requested (draft B) |
 | FECT raw (PurpleAir) | cf_1, A/B channels, **sensor RH and temperature**, 2018 → | sensor RH is read inside the casing, biased low |
 | ERA5 / ERA5-Land drivers | BLH, u10, v10, t2m, d2m, t925, tp in `inference_grid_{2019..2024}` | t925 at 31 km does not resolve the valley inversion |
-| GEOS-CF on Earth Engine | hourly surface **sulfate, nitrate, OC, SOA, BC, dust, sea salt** (`PM25{su,ni,oc,soa,bc,du,ss}_RH35_GCC`) | not pulled yet (local CSV has the total only); GEE `kandypinn` is quota-restricted until **1 Nov** |
+| GEOS-CF speciation | **already pulled 2026-09-01**: daily sulfate, nitrate, OC, BC, SOA, dust, sea salt 2019–2023 (`decomp/kandy_geoscf_speciation_daily.csv`, `scripts/pull_geoscf_speciation.py`) | hourly not pulled; 2024–26 not pulled (GEE quota-restricted until 1 Nov) |
 | EDGAR v8.1 | PM2.5 by sector, 2019/2022 (`data/external/edgar_v81/`) | 7× below the box-implied local excess (F.146) |
 | Composition | Seneviratne/Katugastota PMF (F.66: traffic 7.6 %, biomass 14.1 %) | no Kandy speciation series |
-| ARL NCEP/NCAR reanalysis (HYSPLIT met) | `scripts/download_arl_reanalysis.py`; 1 partial file | 2019–2023 = 60 files ≈ **7.4 GB** → a free-data day |
+| Back-trajectories | **already built (June)**: own isobaric integrator `scripts/w2_trajectories.py` on a 0.5 GB ERA5 u/v subset (850/925 hPa, 6-hourly); `decomp/w2/d1_trajectories_{850,925}.parquet`, 11,676 arrivals | 3-D HYSPLIT only as a robustness check: ARL archive 2019–23 (7.4 GB) queued for the 27 Oct free day, optional |
 | HYSPLIT, aerosol thermodynamics | not installed | HYSPLIT from NOAA ARL (free); thermodynamics package to verify before use |
 
 ## Status (2026-10-26, F.153)
@@ -29,7 +29,7 @@ is frozen, so an adopted change enters only as an error correction in `CHANGELOG
 | 1 seasonal amplitude | CEA 2024–26 confirms (A2 +0.036 [+0.018, +0.063]); NBRO 2021–22 does not (its own swing 4.5×) → **not adopted**; open: which record's swing is right (2022 fuel crisis in NBRO's years) |
 | 3 stability-conditioned hours | no gain (S0 − S1 −0.0011 [−0.0034, +0.0013]); night/midday non-monotonic in ERA5 inversion class |
 | 2 humidity growth | κ fitted 0.02, below the 0.1–0.9 range for atmospheric PM → mechanism not supported |
-| 4, 5 | waiting: GEE reset 1 Nov; ARL download 27 Oct + HYSPLIT install |
+| 4, 5 | **already done in Jun–Sep (F.93, F.98, W2)**; open: measured sub-daily speciation (data), optional 3-D HYSPLIT check |
 
 **Item 1 update (F.154):** on the same days CEA and NBRO agree on the seasonal contrast (not the instrument); NBRO's large
 2021 swing is the Aug–Sep 2021 curfew. CEA's swing varies by year (3.1 in 2019 → 1.8–2.0 from 2022) while the field's is
@@ -79,7 +79,15 @@ rebuild from the chain head with the FECT seasonal sharpening removed.
 - **Decision rule:** adopt if hourly paired error improves (interval excludes zero) and episode coverage does not fall.
 - **Effort:** 2–3 days.
 
-### 4. Background composition: secondary vs primary aerosol (Parts 5.4–5.5)
+### 4. Background composition: secondary vs primary aerosol (Parts 5.4–5.5) — ⚠ largely DONE in September
+**Correction (2026-10-26):** this was proposed above as new work; it was already done. **F.93** (OSF `kx23c`, registered):
+continental-Indian air is more secondary-rich than marine (0.410 vs 0.365, p = 3e-9); recirculated local air is *not*
+the freshest (stagnation ages local precursors); OC/BC > 13 in every month (biomass signature). **F.98**: composition
+explains nothing across the panel beyond the band confound (registered null); species-by-species local fractions
+invalid (negative controls fail); Fréchet bounds on the locally emitted primary share (now 11.3–50.5 % with f 0.505).
+**What remains open:** measured, sub-daily speciation (F.98 says daily modelled composition cannot answer it), and the
+2024–26 speciation for the extension years. The text below is kept as the original plan.
+
 - **Physics.** Sulfate is always in the particle; ammonium nitrate shifts to the particle in cool, humid air (night,
   NE monsoon); SOA forms by oxidation. Splitting B into secondary and primary parts says what "background" is, and whether
   the local increment is local primary or local secondary formation (f ≠ source apportionment).
@@ -91,7 +99,10 @@ rebuild from the chain head with the FECT seasonal sharpening removed.
 - **Effort:** 2 days after the pull. Thermodynamic modelling (ISORROPIA-type) needs NH3 and is **not** planned unless a
   verified package and NH3 field exist.
 
-### 5. Air-mass history: back-trajectories (Parts 1.6, 6.8; ENSO P6 also uses it)
+### 5. Air-mass history: back-trajectories (Parts 1.6, 6.8; ENSO P6 also uses it) — ⚠ DONE in June (W2, F.93)
+**Correction:** trajectories exist (isobaric integrator on ERA5, W2-D1); sectors feed F.93. Remaining value of HYSPLIT:
+a 3-D robustness check of the isobaric sectors (vertical motion matters in convective monsoon air). Optional.
+
 - **Physics.** The regional background is advected (F.15); trajectories show where the air came from (Indo-Gangetic
   plain in the NE monsoon, the ocean in the SW monsoon).
 - **Data:** ARL reanalysis 2019–2023 (≈ 7.4 GB → a free-data day); HYSPLIT install (NOAA ARL, free).
