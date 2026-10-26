@@ -2669,6 +2669,38 @@ def figml2():
     return {int(n): (int(t.feature[n]), float(t.threshold[n]), float(vals[n]), int(t.n_node_samples[n])) for n in pos}
 
 
+def figuq1():
+    """Split conformal by simulation: (a) spread of realised coverage for small and large calibration sets
+    (exchangeable errors); (b) coverage when the test period's error scale drifts from the calibration period's."""
+    rng = np.random.default_rng(4)
+    fig, axs = plt.subplots(1, 2, figsize=(W1, 2.7))
+    ax = axs[0]
+    for n, col in ((19, AMBER), (199, TEAL)):
+        cov = []
+        for _ in range(4000):
+            cal = np.abs(rng.standard_normal(n)); k = int(np.ceil((n + 1) * 0.9))
+            s = np.sort(cal)[k - 1]; test = np.abs(rng.standard_normal(2000)); cov.append(np.mean(test <= s))
+        cov = np.array(cov)
+        ax.hist(100 * cov, bins=np.linspace(60, 100, 41), density=True, color=col, alpha=0.6,
+                label=f"n = {n}: mean {100 * cov.mean():.1f} %")
+    ax.axvline(90, color=RED, ls="--", lw=1.1)
+    ax.set_xlabel("realised coverage (%)"); ax.set_ylabel("density"); ax.set_yticks([])
+    ax.legend(loc="upper left", fontsize=8); ax.set_title("(a) exchangeable: right on average")
+    ax = axs[1]
+    drifts = np.linspace(0.6, 1.6, 21); res = []
+    for g in drifts:
+        c = []
+        for _ in range(400):
+            cal = np.abs(rng.standard_normal(500)); s = np.sort(cal)[int(np.ceil(501 * 0.9)) - 1]
+            c.append(np.mean(np.abs(g * rng.standard_normal(2000)) <= s))
+        res.append(100 * np.mean(c))
+    ax.plot(drifts, res, "o-", color=TEAL, ms=3.5)
+    ax.axhline(90, color=RED, ls="--", lw=1.1); ax.axvline(1, color=GREY, ls=":", lw=1.0)
+    ax.set_xlabel("test error scale ÷ calibration error scale"); ax.set_ylabel("coverage (%)")
+    ax.set_title("(b) drift: the guarantee is lost")
+    fig.tight_layout(); save(fig, "figuq1")
+
+
 FIGS = {k: v for k, v in globals().items() if k.startswith("fig") and callable(v)}
 
 

@@ -67,6 +67,17 @@ is minimised in expectation when $\hat q$ is the $\tau$-quantile of $y$ \parenci
 $\tau=0.95$, an observation above the prediction costs 0.95 per unit and one below costs only 0.05, so the
 model is pushed upward until only 5\,\% of observations exceed it (Figure~\ref{fig:pinball}).
 
+\step{Derivation.} Let $y$ have distribution function $F$ and density $p$. The expected loss of a prediction $q$ is
+\[
+R(q)=\tau\int_q^{\infty}(y-q)\,p(y)\,dy+(1-\tau)\int_{-\infty}^{q}(q-y)\,p(y)\,dy .
+\]
+Differentiating under the integral signs (the boundary terms vanish because the integrands are zero at $y=q$),
+\[
+R'(q)=-\tau\,[1-F(q)]+(1-\tau)\,F(q)=F(q)-\tau ,
+\]
+which is zero when $F(q)=\tau$, and $R''(q)=p(q)\ge0$ makes it a minimum. The minimiser is the $\tau$-quantile. With
+$\tau=0.5$ the two slopes are equal and the loss is half the absolute error, whose minimiser is the median.
+
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{fig08_1}
 \caption{Pinball loss for $\tau=0.05$, 0.5 and 0.95 as a function of the residual.}\label{fig:pinball}
@@ -151,6 +162,26 @@ $s_i=|y_i-\hat y_i|$, or for quantile models $s_i=\max(\hat q_{0.05,i}-y_i,\;y_i
 
 If calibration and new cases are \textbf{exchangeable}---their joint distribution does not change when they are
 reordered---this interval covers a new case with probability at least $1-\alpha$, whatever the model.
+
+\step{Why it works.} Put the new case's score $s_{n+1}$ among the $n$ calibration scores. If all $n+1$ are exchangeable
+(and have no ties), every ordering is equally likely, so the rank of $s_{n+1}$ among them is uniform on $1,\dots,n+1$. The
+new case is covered when $s_{n+1}\le\hat s$, the $k$-th smallest calibration score with $k=\lceil(n+1)(1-\alpha)\rceil$, which
+happens exactly when its rank is at most $k$:
+\[
+\Pr(s_{n+1}\le\hat s)=\frac{k}{n+1}\ \ge\ 1-\alpha .
+\]
+Nothing about the model or the shape of the errors entered the argument; only the exchangeability. The guarantee is about
+the average over calibration sets. For one particular calibration set the realised coverage varies, and with a small set it
+varies a lot (Figure~\ref{fig:conformal-sim}a). When the test period differs from the calibration period, the rank argument
+fails and so does the guarantee (Figure~\ref{fig:conformal-sim}b).
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figuq1}
+\caption{Split conformal by simulation. (a) Realised coverage of a nominal 90\,\% interval over 4000 calibration sets of 19
+and of 199 exchangeable errors: right on average, but a single small calibration set can give 75 or 98\,\%. (b) Coverage
+when the test errors are larger or smaller than the calibration errors: a 20\,\% larger error scale drops coverage to about
+83\,\%.}\label{fig:conformal-sim}
+\end{figure}
 
 \begin{worked}{a split-conformal interval from 19 residuals (invented numbers)}
 Calibration residuals $|y-\hat y|$ (µg\,m$^{-3}$), sorted:
@@ -336,65 +367,80 @@ what an interval leaves out is as much part of an honest uncertainty statement a
 % ==================================================================================================
 \subsection{Practice problems}
 
-\begin{problem}{6.1 (pinball)}
+\begin{problem}{14.1 (pinball)}
 For $\tau=0.05$ and a prediction $\hat q=8$, compute the loss for observations 5 and 12. What ratio of penalties
 places the prediction at the 5th percentile?
 \end{problem}
 
-\begin{problem}{6.2 (conformal rank)}
+\begin{problem}{14.2 (conformal rank)}
 With $n=99$ calibration residuals and $\alpha=0.1$, which ranked residual sets the interval? With $n=9$?
 \end{problem}
 
-\begin{problem}{6.3 (coverage precision)}
+\begin{problem}{14.3 (coverage precision)}
 An interval covers 45 of 50 independent test days. Give the coverage and its standard error. Is it distinguishable
 from 90\,\%?
 \end{problem}
 
-\begin{problem}{6.4 (diagnosis)}
+\begin{problem}{14.4 (diagnosis)}
 Interval A misses 24\,\% below and 2\,\% above; interval B misses 13\,\% below and 15\,\% above. Diagnose each and
 say what correction you would try first.
 \end{problem}
 
-\begin{problem}{6.5 (widening under normality)}
+\begin{problem}{14.5 (widening under normality)}
 An interval built as $\hat y\pm1.645\sigma$ is found to cover 80\,\% because the real error scale is larger.
 Assuming normal errors, by what factor must it be widened to cover 90\,\%?
 \end{problem}
 
-\begin{problem}{6.6 (interval score)}
+\begin{problem}{14.6 (interval score)}
 $\alpha=0.1$, $y=12$. Score the intervals $[15,30]$ and $[5,40]$.
 \end{problem}
 
-\begin{problem}{6.7 (conditional coverage)}
+\begin{problem}{14.7 (conditional coverage)}
 An interval covers 92\,\% of 900 ordinary hours and 70\,\% of 100 episode hours. What is the pooled coverage? What
 would you report?
 \end{problem}
 
-\begin{problem}{6.8 (change of support)}
+\begin{problem}{14.8 (change of support)}
 Model error has standard deviation 6\,µg\,m$^{-3}$ for a cell mean; within-cell variability has standard deviation
 4. What standard deviation should a point interval assume? By what factor is it wider than the cell interval?
 \end{problem}
 
+\begin{problem}{14.9 (the conformal guarantee)}
+With $n=19$ calibration scores and $\alpha=0.1$, what is the exact probability that a new exchangeable case is covered?
+With $n=20$? Why is the second above 90\,\%?
+\end{problem}
+
+\begin{problem}{14.10 (quantile from the loss)}
+$y$ is uniform on $[0,40]$\,µg\,m$^{-3}$. Write $R'(q)$ for the pinball loss with $\tau=0.95$ and find the minimising $q$.
+\end{problem}
+
 \subsection{Solutions}
 
-\textbf{6.1.} $y=5<8$: $(1-0.05)(8-5)=2.85$. $y=12>8$: $0.05\times4=0.2$. A miss below costs
+\textbf{14.1.} $y=5<8$: $(1-0.05)(8-5)=2.85$. $y=12>8$: $0.05\times4=0.2$. A miss below costs
 $0.95/0.05=19$ times a miss above per unit, which pushes the prediction down until only 5\,\% of observations lie
 below it.
 
-\textbf{6.2.} $\lceil100\times0.9\rceil=90$th. With $n=9$: $\lceil10\times0.9\rceil=9$th, the largest residual.
+\textbf{14.2.} $\lceil100\times0.9\rceil=90$th. With $n=9$: $\lceil10\times0.9\rceil=9$th, the largest residual.
 
-\textbf{6.3.} $p=0.90$, SE $=\sqrt{0.9\times0.1/50}=0.042$. Exactly nominal; with only 50 days anything from
+\textbf{14.3.} $p=0.90$, SE $=\sqrt{0.9\times0.1/50}=0.042$. Exactly nominal; with only 50 days anything from
 about 82 to 98\,\% would be consistent.
 
-\textbf{6.4.} A: one-sided (model too high relative to these observations): re-centre first. B: two-sided, total
+\textbf{14.4.} A: one-sided (model too high relative to these observations): re-centre first. B: two-sided, total
 miss 28\,\%: too narrow, widen.
 
-\textbf{6.5.} Coverage 80\,\% means $1.645\sigma_{\text{assumed}}=1.2816\sigma_{\text{true}}$. To cover 90\,\% needs
+\textbf{14.5.} Coverage 80\,\% means $1.645\sigma_{\text{assumed}}=1.2816\sigma_{\text{true}}$. To cover 90\,\% needs
 $1.645\sigma_{\text{true}}$, so the factor is $1.645/1.2816=1.28$.
 
-\textbf{6.6.} $[15,30]$: width 15, miss below by 3: $15+20\times3=75$. $[5,40]$: width 35, no miss: 35. The wider
+\textbf{14.6.} $[15,30]$: width 15, miss below by 3: $15+20\times3=75$. $[5,40]$: width 35, no miss: 35. The wider
 interval wins on this case.
 
-\textbf{6.7.} Pooled $(0.92\times900+0.70\times100)/1000=89.8\,\%$. Report both, and say the interval is too narrow
+\textbf{14.7.} Pooled $(0.92\times900+0.70\times100)/1000=89.8\,\%$. Report both, and say the interval is too narrow
 on episodes.
 
-\textbf{6.8.} $\sqrt{6^2+4^2}=7.2$\,µg\,m$^{-3}$; factor $7.2/6=1.20$.
+\textbf{14.8.} $\sqrt{6^2+4^2}=7.2$\,µg\,m$^{-3}$; factor $7.2/6=1.20$.
+
+\textbf{14.9.} $n=19$: $k=\lceil20\times0.9\rceil=18$, probability $18/20=0.900$. $n=20$: $k=\lceil21\times0.9\rceil=19$,
+probability $19/21=0.905$. The rank must be a whole number, so the guarantee rounds up whenever $(n+1)(1-\alpha)$ is not an
+integer.
+
+\textbf{14.10.} $F(q)=q/40$, so $R'(q)=q/40-0.95$, zero at $q=38$\,µg\,m$^{-3}$: the 95th percentile.
