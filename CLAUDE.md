@@ -400,6 +400,10 @@ All paths are relative to `d:\ProjectCD\kandy_pm25\` unless stated otherwise.
 
 - 📦 September 2026 doc and script paths (figure and map plan, the 09-04 thesis build, campaign design + chemistry, campaign docs, paper-2 docs, paper-planning docs, papers read 2026-08-22) archived 2026-10-21: `docs/claude_md_archive/CLAUDE_archived_blocks.md`.
 - **Thesis A (current):** edit `#writing/theses/a/*.md` and `#writing/pool/**` (never `build/`); tables `#writing/src/t_tables.py`, captions `#writing/build/visuals.py`; build `#writing/build/build_docx.py --thesis a --no-word`; summary `#writing/summary/build_summary.py` (2 pp); changes after the freeze go in `CHANGELOG_thesis.md`.
+- **2026-10-26 (`kandy_pm25/scripts/`):** `bootstrap_v3_lagfree.py` (F.151 → `stage1_v3/training/bootstrap_lagfree_ci.json`) ·
+  `senarathna_vs_delivered_field.py` (F.150 → `decomp/vs_senarathna_delivered_2019.json`, figures
+  `results/figures/kandy_decomp/2019/vs_senarathna_delivered_*`) · `free_day_2026-10-27.sh` (one-off, local) ·
+  outreach drafts `kandy_pm25/docs/outreach_drafts_2026-10-26.md` (local; **the user sends all outreach personally; never send or offer to send**).
 - **2026-10-20/21 scripts (`kandy_pm25/scripts/`):** `kandy_cea_baseline_tournament.py` (F.139) · `kandy_cea_interval_by_level.py` + `kandy_cea_uniform_field.py` (F.140) · `exp_kappa_controlled.py` (F.142) · `exp_rh_label_controlled.py` (F.143), both sandboxed in `data/processed/experiments/rh_kappa_2026-10-20/` · `build_test_register.py` → `docs/programme_test_register.md`. Plan `docs/improvement_plan_2026-10-20.md`.
 - **2026-10-22 physics + study guide:** `theory_tests_2026_10_22.py` (7 ENS4222 tests, spec `f149ea3`) · `exp_physics_2026_10_22.py`
   (W/S/G, spec `7db1999`) → `decomp/{theory_tests,exp_physics}_2026_10_22.json`, ledger F.144–F.146, claims `thy.*`/`guide.*`.
@@ -780,6 +784,15 @@ python src/comparison/publication_figures.py --all
    module's in-vehicle factor 1.5 cites a paper whose measured ratio is 0–1 (cabins cleaner than the road), and the factor
    carries three quarters of the quoted uplift. A code comment citation is a claim like any other. **Rule: when a single
    assumed constant moves a headline, open its source and run the headline with the constant set to its neutral value.**
+   **Addendum 2026-10-26:** the converse also holds: a wrong citation does not make the value wrong. The 1.5 factor
+   turned out to be supported by open-vehicle studies (Apte 2011, Adikaram 2025); search for the right source before
+   calling a constant unsupported.
+
+114. **A number quoted as "preserved" must be recomputed on the SHIPPED field (2026-10-26, F.150).** The README said the
+   KOALA monthly r 0.83 was "preserved through the additive re-anchor"; recomputed on `additive_v3` it is 0.52. The 0.83
+   came from the retired June multiplicative field, and `decomp_vs_senarathna.py` still reads that field (with a NIFS
+   position ~4 km off). Family of #86/#108. **Rule: every validation number in public docs names the field it was
+   computed on; re-run it after any change to that field.**
 
 
 ## Pending Tasks (updated 2026-10-26)
