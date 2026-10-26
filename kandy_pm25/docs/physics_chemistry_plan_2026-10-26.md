@@ -31,8 +31,10 @@ is frozen, so an adopted change enters only as an error correction in `CHANGELOG
 | 2 humidity growth | κ fitted 0.02, below the 0.1–0.9 range for atmospheric PM → mechanism not supported |
 | 4, 5 | waiting: GEE reset 1 Nov; ARL download 27 Oct + HYSPLIT install |
 
-**Next for item 1:** compare CEA and NBRO on the same days (2022 overlap if any; else 2021 vs 2021) to see whether the
-disagreement is the instrument or the year; the CEA R&D agreement (instrument type) settles part of it.
+**Item 1 update (F.154):** on the same days CEA and NBRO agree on the seasonal contrast (not the instrument); NBRO's large
+2021 swing is the Aug–Sep 2021 curfew. CEA's swing varies by year (3.1 in 2019 → 1.8–2.0 from 2022) while the field's is
+fixed at 3.3–3.4×. **Next:** a year-varying seasonal amplitude (season from time-varying drivers, e.g. the background-only
+arm A2), with a spec, scored year by year at CEA.
 
 ## The plan, in order
 

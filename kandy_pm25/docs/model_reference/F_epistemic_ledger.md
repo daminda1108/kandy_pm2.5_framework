@@ -7062,3 +7062,20 @@ supported**; the gain is a shape adjustment, not physical growth (ERA5 RH median
 biased high). No production change from any of the three. **Say:** *the field's seasonal swing is 1.6–1.9× the
 regulatory station's in every period tested, but a second Kandy record swings even more, so the swing is not yet known;
 neither reanalysis stability nor humidity growth explains the valley floor's daily cycle.*
+
+## F.154 — 🟢 CEA and NBRO agree on the seasonal contrast on the same days; NBRO's large 2021 swing is the COVID curfew, and the true swing varies by year while the field's is fixed (2026-10-26, exploratory, descriptive)
+
+`scripts/cea_nbro_seasonal_compare_2026_10_26.py` → `decomp/cea_nbro_seasonal_compare_2026_10_26.json`. Question from
+F.153: is the CEA/NBRO disagreement the instrument or the year? **Same days** (125 days with both: 2021-01..06, 2022-10..12):
+NBRO reads **1.35×** CEA (level), daily r **0.63**; seasonal contrast Jan–Feb ÷ May–Jun 2021 on matched days: NBRO
+**1.57 [1.29, 2.02]**, CEA **1.41 [0.84, 2.47]**, ratio 1.11 [0.64, 1.91]; all days Jan–Jun 2021: max/min **2.63 vs
+2.66**. → **Not the instrument.** NBRO's 2021 swing (4.48×) comes from **September 2021 = 7.9 µg/m³** (Aug–Nov low),
+inside Sri Lanka's island-wide quarantine curfew **20 Aug – 1 Oct 2021** (Ada Derana, 2021-10-01) and inside CEA's data
+gap; NBRO 2022 swings 3.1× with a low Jan–Mar and high Sep–Dec. **CEA's own swing changes by year:** 2019 **3.12**,
+2020 2.52, 2021 H1 2.66, 2022-10 → 2023-09 **1.84**, 2024–26 **2.00**; the background's monthly swing also varies
+(3.4–6.5×). **The field's swing is fixed at 3.3–3.4× in every year** (sharpened to one FECT climatology), so it matches
+2019 and overstates the later years. **Reading:** the seasonal defect of F.152/F.153 is a *fixed* seasonal shape where the
+true one varies with the year; the physically right fix is to let the season come from time-varying drivers (the
+background-only arm A2 is that direction), not a fixed damping. NBRO 2021–22 was a weak confirmation set for a
+climatological swing because it is dominated by event months (curfew). The F.153 decision stands (not adopted); this
+reframes the next test: a year-varying seasonal amplitude, scored by year at CEA.

@@ -161,7 +161,7 @@ entries cite no registration (exploratory).** Never type these counts; regenerat
 |---|---|
 | **level (cross-city, daily)** | strong — confirmed on 72 fresh cities (F.117) |
 | **level (Kandy)** | one reference station; multi-year mean right after β; single years ±~15 %; 2024–26 wrong |
-| **day-to-day (Kandy)** | r 0.54 held out ≈ scaled CAMS; no squared-error skill beyond season (F.139); **within months better than CAMS, seasonal swing ~2× too large (sharpened to FECT); one damping parameter beats CAMS out of sample — post hoc (F.152); **reproduced at CEA 2024–26 (swing 3.2 vs 2.0), not at NBRO 2021–22 (NBRO itself swings 4.5×) → not adopted; true swing open (F.153)** |
+| **day-to-day (Kandy)** | r 0.54 held out ≈ scaled CAMS; no squared-error skill beyond season (F.139); **within months better than CAMS, seasonal swing ~2× too large (sharpened to FECT); one damping parameter beats CAMS out of sample — post hoc (F.152); **reproduced at CEA 2024–26 (swing 3.2 vs 2.0), not at NBRO 2021–22 → not adopted (F.153); **same days CEA≈NBRO (2.66 vs 2.63); NBRO's 4.5× is the Aug–Sep 2021 curfew; CEA swing varies 3.1 (2019) → 1.8–2.0 (2022–26) while the field's is fixed 3.3–3.4× (F.154)** |
 | **sub-daily shape** | timing right at CEA; night refitted to CEA (F.137); transfers only in the deep tropics (F.55) |
 | **spatial pattern** | **assumed**; ceiling measured (ρ ≈ 0.2–0.28); adds nothing at the station (F.140); 300 m transect 110 → 4 µg/m³ means a 1 km cell averages the signal away (F.68) |
 | **uncertainty** | near-nominal on ordinary hours; too narrow on episodes and JJA; spatial term unquantified |
