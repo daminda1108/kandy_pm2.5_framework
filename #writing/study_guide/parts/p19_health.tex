@@ -21,6 +21,27 @@ that the strength of each statement matches its evidence.
 \end{sixsentences}
 
 % ==================================================================================================
+\subsection{How fine particles harm}\label{sec:health:dose}
+
+Particles reach different depths of the lung according to their size (Figure~\ref{fig:health:lung}). Large particles are caught in
+the nose and throat by impaction, the same inertial mechanism as the size-selective inlet of Part~\ref{part:meas}. Particles below
+about 10\,µm pass the larynx; those of a few micrometres and smaller reach the gas-exchange region, the alveoli, where settling and
+diffusion (Part~\ref{part:aerosol}) deposit them on a surface with no mucus escalator to clear them. From there the smallest can pass
+into the blood. That is why the health evidence, and the guidelines built on it, are written for PM\textsubscript{2.5}.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.6\linewidth]{fighlthA}
+\caption{How deep particles of each size reach into the respiratory tract. Diagram: Claire Horwell (Durham University) and Ken
+Donaldson, via Wikimedia Commons, CC0.}\label{fig:health:lung}
+\end{figure}
+
+\step{The inhaled dose.} The mass a person inhales in a day is concentration times the volume of air breathed. An adult breathes
+roughly 15--20\,m$^3$ of air a day, so at Kandy's mean basin concentration of \claim{sys.stock.T_mean}\,µg\,m$^{-3}$ that is a few
+hundred micrograms of fine particles a day, a fraction of which deposits in the lung. The dose scales directly with the
+concentration where a person actually is, which is why exposure, not the area mean, is the quantity that matters for health
+(Section~\ref{sec:health:exposure}).
+
+% ==================================================================================================
 \subsection{Guidelines and standards}
 
 \begin{center}\small
@@ -101,7 +122,7 @@ May 2024: always state which version of an index is used.
 \end{worked}
 
 % ==================================================================================================
-\subsection{From concentration to exposure}
+\subsection{From concentration to exposure}\label{sec:health:exposure}
 
 An area mean weights every square kilometre equally; exposure should weight places by the people in them and the time they spend
 there. The project's dynamic exposure combines home (residential population, 65\,\% of the day), work (night lights, 27\,\%) and
@@ -109,6 +130,43 @@ commuting (the traffic surface, 8\,\%, times an assumed enhancement of 1.5). Its
 \claim{thy.expo.uplift_with}\,\% with the enhancement and \claim{thy.expo.uplift_without}\,\% without it (F.148), and the
 enhancement's cited source does not support it (Part~\ref{part:geo}). Because the spatial pattern itself is a prior, every exposure
 contrast is an assumed-pattern quantity.
+
+% ==================================================================================================
+\subsection{From exposure to health: concentration--response}\label{sec:health:crf}
+
+Epidemiological cohorts that follow millions of people for years relate long-term PM\textsubscript{2.5} exposure to mortality. Their
+results are summarised as a \textbf{relative risk} per increment of concentration. The meta-analysis behind the WHO 2021 guideline
+gives, for deaths from natural causes, $\mathrm{RR}=1.08$ (95\,\% CI 1.06--1.09) per 10\,µg\,m$^{-3}$ \parencite{ChenHoek2020}.
+
+\step{Derivation.} A log-linear concentration--response function scales the risk multiplicatively: $\mathrm{RR}(\Delta C)=
+\mathrm{RR}_{10}^{\,\Delta C/10}$, where $\Delta C$ is the excess over a counterfactual concentration (the level against which harm is
+measured; often the WHO guideline). If deaths occur at rate $r_0$ without the excess and $r_0\,\mathrm{RR}$ with it, the share of the
+observed deaths that the excess causes, the \textbf{attributable fraction}, is
+\[
+\mathrm{AF}=\frac{r_0\mathrm{RR}-r_0}{r_0\mathrm{RR}}=\frac{\mathrm{RR}-1}{\mathrm{RR}},
+\]
+and attributable deaths are AF times the deaths observed in the population.
+
+\begin{worked}{the method, applied (illustrative)}
+\step{1. Excess.} Kandy's mean basin concentration is \claim{sys.stock.T_mean}\,µg\,m$^{-3}$; against the WHO guideline of 5,
+$\Delta C=10.3$.
+
+\step{2. Relative risk.} $1.08^{1.03}=1.083$.
+
+\step{3. Attributable fraction.} $0.083/1.083=7.6\,\%$ of natural-cause deaths; with the ends of the confidence interval, 5.8 to
+8.5\,\% (Figure~\ref{fig:health:crf}).
+
+\step{4. What it is not.} This is an application of a published function to the area mean, shown to explain the method. It is not
+a project claim of deaths: that would need the population of the domain, its baseline death counts, exposure rather than the area
+mean, and a function appropriate for South Asian populations---exactly the inputs whose absence led to the withdrawal below.
+\end{worked}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.84\linewidth]{fighlth1}
+\caption{Attributable fraction of natural-cause deaths against annual PM\textsubscript{2.5} with the WHO guideline as the
+counterfactual, from the log-linear relative risk of \textcite{ChenHoek2020}. Shaded: the range of Kandy's annual basin means.
+Illustrative; not a project estimate.}\label{fig:health:crf}
+\end{figure}
 
 \begin{pitfall}{a burden number that was withdrawn}
 Earlier drafts quoted annual deaths attributable to PM\textsubscript{2.5} in Kandy and how many were avoidable. Those numbers combined
@@ -161,24 +219,32 @@ say which neighbourhoods are worst.
 
 \subsection{Practice problems}
 
-\begin{problem}{14.1 (AQI)}
+\begin{problem}{19.1 (AQI)}
 Compute the 2024 US AQI for daily means of 8, 30 and 60\,µg\,m$^{-3}$.
 \end{problem}
 
-\begin{problem}{14.2 (multiples)}
+\begin{problem}{19.2 (multiples)}
 An annual mean is 17.4\,µg\,m$^{-3}$. Express it against the WHO guideline, the Sri Lankan standard and the WHO interim targets.
 \end{problem}
 
-\begin{problem}{14.3 (exceedance)}
+\begin{problem}{19.3 (exceedance)}
 A station has 250 complete days, of which 158 exceed 15\,µg\,m$^{-3}$. Give the percentage and a rough 95\,\% interval, assuming an
 effective sample size of 60 because of autocorrelation.
 \end{problem}
 
+\begin{problem}{19.4 (attributable fraction)}
+Using $\mathrm{RR}=1.08$ per 10\,µg\,m$^{-3}$ and a counterfactual of 5, find the attributable fraction for annual means of 13.6 and
+16.8\,µg\,m$^{-3}$. Why does the fraction not double when the excess doubles?
+\end{problem}
+
 \subsection{Solutions}
 
-\textbf{14.1.} 8: $\frac{50}{9.0}\times8=44$ (Good). 30: $\frac{49}{26.3}(30-9.1)+51=90$ (Moderate). 60:
+\textbf{19.1.} 8: $\frac{50}{9.0}\times8=44$ (Good). 30: $\frac{49}{26.3}(30-9.1)+51=90$ (Moderate). 60:
 $\frac{49}{69.9}(60-55.5)+151=154$ (Unhealthy).
 
-\textbf{14.2.} $17.4/5=3.5$ times WHO; below the national 25; between interim target 3 (15) and interim target 2 (25).
+\textbf{19.2.} $17.4/5=3.5$ times WHO; below the national 25; between interim target 3 (15) and interim target 2 (25).
 
-\textbf{14.3.} $158/250=63\,\%$; SE $\approx\sqrt{0.63\times0.37/60}=0.062$; about 51--75\,\%.
+\textbf{19.3.} $158/250=63\,\%$; SE $\approx\sqrt{0.63\times0.37/60}=0.062$; about 51--75\,\%.
+
+\textbf{19.4.} 13.6: $\mathrm{RR}=1.08^{0.86}=1.068$, AF $=6.4\,\%$. 16.8: $1.08^{1.18}=1.095$, AF $=8.7\,\%$. AF $=1-\mathrm{RR}^{-1}$
+grows more slowly than linearly, because each added unit of risk is a smaller share of a growing total.

@@ -2439,6 +2439,22 @@ def fighlthA():
     save(fig, "fighlthA")
 
 
+def fighlth1():
+    """Attributable fraction of natural-cause deaths against annual PM2.5 (log-linear RR, Chen & Hoek 2020), counterfactual 5."""
+    cl = _claims(); lo, hi = float(cl["kandy.mean_min"]["value"]), float(cl["kandy.mean_max"]["value"])
+    c = np.linspace(5, 60, 300)
+    af = lambda rr: 100 * (1 - 1 / rr ** ((c - 5) / 10))
+    fig, ax = plt.subplots(figsize=(W1 * 0.82, 2.8))
+    ax.fill_between(c, af(1.06), af(1.09), color=REDBG, zorder=0, label="RR 1.06–1.09 per 10 µg m$^{-3}$")
+    ax.plot(c, af(1.08), color=RED, lw=2.2, label="RR 1.08 per 10 µg m$^{-3}$")
+    ax.axvspan(lo, hi, color=AMBG, zorder=0)
+    ax.text((lo + hi) / 2, 2, "Kandy\nannual\nmeans", ha="center", fontsize=8, color=AMBER)
+    ax.set_xlabel(f"annual PM$_{{2.5}}$ ({UG})"); ax.set_ylabel("deaths attributable (%)")
+    ax.legend(fontsize=7.8, loc="upper left"); ax.set_xlim(5, 60); ax.set_ylim(0, 40)
+    ax.set_title("A concentration–response function, applied (illustrative)")
+    fig.tight_layout(); save(fig, "fighlth1")
+
+
 FIGS = {k: v for k, v in globals().items() if k.startswith("fig") and callable(v)}
 
 
