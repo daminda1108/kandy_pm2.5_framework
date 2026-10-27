@@ -184,7 +184,7 @@ def cmd_fetch(sel):
         else:
             raise SystemExit(f"fetch {r.extract}: md5 unreadable")
         part = dest.with_suffix(".part")
-        for attempt in range(4):
+        for attempt in range(12):
             t = time.time()
             rc = subprocess.call(["curl", "-sS", "-L", "-C", "-", "--retry", "5", "--retry-delay", "10",
                                   "-A", UA["User-Agent"], "-o", str(part), r.url])
@@ -194,10 +194,14 @@ def cmd_fetch(sel):
                 print(f"fetch {r.extract}: {dest.stat().st_size / 1e6:.0f} MB in {time.time() - t:.0f} s, md5 ok",
                       flush=True)
                 break
-            print(f"fetch {r.extract}: attempt {attempt + 1} failed (rc {rc}); restarting clean", flush=True)
-            part.unlink(missing_ok=True)
+            if rc == 0:                          # complete but wrong: start over
+                print(f"fetch {r.extract}: attempt {attempt + 1} md5 mismatch; restarting clean", flush=True)
+                part.unlink(missing_ok=True)
+            else:                                # network error: curl -C - resumes the partial file
+                print(f"fetch {r.extract}: attempt {attempt + 1} failed (rc {rc}); resuming", flush=True)
+                time.sleep(60)
         else:
-            raise SystemExit(f"fetch {r.extract} failed 4 times")
+            raise SystemExit(f"fetch {r.extract} failed 12 times")
 
 
 # ── extract ───────────────────────────────────────────────────────────────────────────────────
