@@ -171,7 +171,15 @@ and reported beside the registered result.
    **Predictors:** `paper1_curve_predictors.py` (same functions as the confirmation; drivers in monthly chunks,
    which reproduce the stored quarterly driver files to 1.1e-13) ran in the free-data night window from
    2026-10-16: **5 of 111 cities done** (about 60 min per city, mostly OpenStreetMap tiles); paused 2026-10-21 because
-   the free night quota is unavailable until next month, then resumed (about 15 nights). The predictor files are frozen in
+   the free night quota is unavailable until next month, then resumed (about 15 nights).
+   **2026-10-27, road source changed (code unchanged):** the OpenStreetMap road predictors of the cities not yet
+   done are read from Geofabrik extracts (OSM data of 2026-10-25) by `paper1_osm_local.py` instead of Overpass,
+   whose slot waits cost 43–193 min per city. It reuses the frozen tile layout, road classes and feature code. On the
+   19 cities already built from Overpass it reproduces the features to 7e-15 in 15; in 4 a few values differ (0.5–4.8 %
+   of values; median relative difference 0; largest 8.1 in one distance feature), as expected from OSM edits between
+   the Overpass pulls and the extract date (`osm_local/parity/parity_summary.csv`). 92 cities use the extracts, 19
+   keep their Overpass files. Which cities came from which source (extract,
+   md5, OSM date) is recorded in `paper1_curve/osm_local/provenance.csv`. The predictor files are frozen in
    `docs/paper1_curve_data_freeze_manifest.json` when complete. Lodging waits for that freeze.
 2. **Power.** Done (section 10).
 3. **Station grade.** Done: OpenAQ candidates are counted by reference monitors only (`n_ref_grade`,
