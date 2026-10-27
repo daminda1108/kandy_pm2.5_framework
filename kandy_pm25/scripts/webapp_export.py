@@ -96,29 +96,29 @@ KANDY_EPISODES = [
      "title": "Nov 2019 haze event",
      "note": "Haze event during the 2019 Kandy measurement campaign. North-easterly "
              "inflow carried a high regional background over a calm, shallow boundary "
-             "layer. Reconstructed basin mean ~45, city centre ~63 ug/m3.",
+             "layer. Reconstructed basin mean ~44, city centre ~45 ug/m3.",
      "source": "Senarathna et al. 2024; AGU conference record"},
     {"id": "dec2022", "ts": "2022-12-07 08:00",
      "title": "Dec 2022 nationwide haze",
      "note": "Air quality advisories were issued island-wide (AQI 150-200). "
              "North-east monsoon inflow with night-time stagnation. Reconstructed "
-             "basin mean ~56, city centre ~67 ug/m3.",
+             "basin mean ~56, city centre ~57 ug/m3.",
      "source": "NBRO advisory, Dec 2022"},
     {"id": "mar2023", "ts": "2023-03-01 08:00",
      "title": "Feb-Mar 2023 inter-monsoon haze",
      "note": "Stable inter-monsoon conditions with reduced dispersion, noted in a "
-             "CEA advisory. Reconstructed basin mean ~34, city centre ~37 ug/m3.",
+             "CEA advisory. Reconstructed basin mean ~35, city centre ~37 ug/m3.",
      "source": "CEA advisory, Mar 2023"},
 ]
 KANDY_CREDITS = [
     ["Satellite PM2.5 level anchor", "Van Donkelaar / ACAG V6.GL02.04 (WUSTL)"],
-    ["Level calibration and reference check", "Central Environmental Authority, Kandy AQMS (AirShare, aq.cea.lk)"],
+    ["Level and daily-cycle calibration, reference check", "Central Environmental Authority, Kandy AQMS (AirShare, aq.cea.lk)"],
     ["Independent PM2.5 cross-check", "GHAP, Wei et al."],
     ["Meteorology", "ERA5 / Copernicus (CDS); GEOS-CF (NASA GMAO)"],
     ["Terrain wind", "WindNinja (USDA Forest Service)"],
     ["Basemap vectors", "OpenStreetMap contributors (ODbL)"],
-    ["Ground reference (diurnal)", "FECT PurpleAir, Akurana"],
-    ["Diurnal/seasonal validation", "Senarathna et al. 2024, Ceylon J. Sci."],
+    ["Training data and seasonal swing", "FECT PurpleAir sensors, Akurana and Hantana"],
+    ["Earlier Kandy record (2019)", "Senarathna et al. 2024, Ceylon J. Sci."],
 ]
 
 # Medellín labels curated from the OSM places pull (osm_medellin/places.geojson).
@@ -252,8 +252,9 @@ CITIES = {
         integrity=("Research model. The annual level is the Van Donkelaar (ACAG V6) "
                    "satellite product scaled to the Central Environmental Authority's Kandy "
                    "monitoring station (fitted 2019 to mid-2021, checked on 2022-2023). The "
-                   "seasonal and day-to-day structure is checked against that station and "
-                   "other records; night-time levels relative to midday are too high. The "
+                   "daily cycle is fitted to that station too; the seasonal swing is larger "
+                   "than the station's, and day to day the field does about as well as a "
+                   "scaled reanalysis. The "
                    "fine within-city pattern is a satellite level surface times terrain "
                    "confinement, not a measured map, and is best read as indicative. "
                    "No attributable-death estimate is given."),
