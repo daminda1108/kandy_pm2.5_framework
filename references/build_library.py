@@ -27,7 +27,12 @@ LIB = ROOT / "references" / "library"
 OLD = ROOT / "references" / "papers"
 BIBS = {"thesis": ROOT / "kandy_pm25" / "docs" / "paper" / "references.bib",
         "paper1": ROOT / "papers" / "paper1_information_budget" / "references" / "references.bib",
-        "theory": ROOT / "references" / "theory_guide.bib"}
+        "theory": ROOT / "references" / "theory_guide.bib",
+        "report": ROOT / "kandy_pm25" / "docs" / "reports" / "dehideniya_2026-10" / "report_extra.bib"}
+# the thesis cites from Zotero's CSL-JSON export since 2026-10-19 (references.bib above is the older snapshot)
+CSL = {"thesis_zotero": ROOT / "kandy_pm25" / "docs" / "paper" / "references.json"}
+CSL_TYPE = {"article-journal": "article", "book": "book", "chapter": "incollection", "paper-conference":
+            "inproceedings", "report": "techreport", "thesis": "phdthesis", "dataset": "misc", "webpage": "misc"}
 UA = {"User-Agent": "kandy-pm25-reference-library/1.0 (academic research; open-access only)"}
 MATCHED: set[str] = set()
 DOI_RE = re.compile(r"10\.\d{4,9}/[^\s\"<>{}]+", re.I)
@@ -63,6 +68,24 @@ def parse_bib(path: Path) -> list[dict]:
     return out
 
 
+def parse_csl(path: Path) -> list[dict]:
+    """Zotero CSL-JSON -> the same dicts as parse_bib, with a minimal BibTeX `raw` for library.bib."""
+    import json
+    out = []
+    for it in json.loads(io.open(path, encoding="utf-8").read()):
+        names = [" ".join(x for x in (a.get("given"), a.get("family")) if x) or a.get("literal", "")
+                 for a in it.get("author", [])]
+        year = str(((it.get("issued") or {}).get("date-parts") or [[""]])[0][0] or "")
+        f = {"title": it.get("title", ""), "author": " and ".join(n for n in names if n), "year": year,
+             "journal": it.get("container-title", ""), "publisher": it.get("publisher", ""),
+             "doi": it.get("DOI", ""), "url": it.get("URL", "")}
+        typ = CSL_TYPE.get(it.get("type", ""), "misc")
+        raw = f"@{typ}{{{it['id']},\n" + ",\n".join(
+            f"  {k} = {{{v}}}" for k, v in f.items() if v) + "\n}"
+        out.append({"type": typ, "key": it["id"], "raw": raw, **f})
+    return out
+
+
 def clean_doi(d: str | None) -> str | None:
     if not d:
         return None
@@ -94,9 +117,9 @@ def fetch_oa(doi: str) -> tuple[str | None, str]:
     if r.status_code != 200:
         return None, f"openalex {r.status_code}"
     w = r.json()
+    urls = s2_pdf(doi)
     if not w.get("open_access", {}).get("is_oa"):
-        return None, "closed access"
-    urls = []
+        return (urls, "oa via semantic scholar") if urls else (None, "closed access")
     for loc in ([w.get("best_oa_location")] + (w.get("locations") or [])):
         if loc and loc.get("pdf_url") and loc["pdf_url"] not in urls:
             urls.append(loc["pdf_url"])
@@ -114,6 +137,27 @@ def fetch_oa(doi: str) -> tuple[str | None, str]:
         pid = pmcid.rstrip("/").split("/")[-1]
         urls.append(f"https://europepmc.org/articles/{pid}?pdf=render")
     return (urls, "oa") if urls else (None, "oa but no pdf link")
+
+
+def s2_pdf(doi: str) -> list[str]:
+    """Semantic Scholar's open-access PDF (often an arXiv or repository copy OpenAlex does not list); no key needed."""
+    for _ in range(3):
+        try:
+            r = requests.get(f"https://api.semanticscholar.org/graph/v1/paper/DOI:{doi}",
+                             params={"fields": "openAccessPdf,externalIds"}, headers=UA, timeout=30)
+        except Exception:                                               # noqa: BLE001
+            return []
+        if r.status_code == 429:
+            time.sleep(5); continue
+        if r.status_code != 200:
+            return []
+        j = r.json(); urls = []
+        if (j.get("openAccessPdf") or {}).get("url"):
+            urls.append(j["openAccessPdf"]["url"])
+        if (j.get("externalIds") or {}).get("ArXiv"):
+            urls.append(f"https://arxiv.org/pdf/{j['externalIds']['ArXiv']}")
+        return urls
+    return []
 
 
 BROWSER = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -153,10 +197,17 @@ def download(urls: list[str], dest: Path) -> str | None:
 def main() -> int:
     LIB.mkdir(parents=True, exist_ok=True)
     merged: dict[str, dict] = {}
-    for src, path in BIBS.items():
-        for e in parse_bib(path):
+    seen_keys: set[str] = set()
+    sources = [(s, parse_bib(p)) for s, p in BIBS.items() if p.exists()] + \
+              [(s, parse_csl(p)) for s, p in CSL.items() if p.exists()]
+    for src, entries in sources:
+        for e in entries:
             doi = clean_doi(e.get("doi")) or clean_doi(e.get("url"))
             k = doi or f"key:{e['key'].lower()}"
+            if k not in merged and e["key"].lower() in seen_keys:
+                # same citekey already held under another DOI/no DOI: keep the first, never write a duplicate key
+                continue
+            seen_keys.add(e["key"].lower())
             if k in merged:
                 merged[k]["cited_by"].add(src); merged[k]["keys"].add(e["key"])
             else:
@@ -188,6 +239,12 @@ def main() -> int:
             else:
                 v["status"] = st
             time.sleep(0.2)
+        elif v.get("url"):
+            # reports, gazettes, documentation: keep the file when the cited URL serves (or declares) a PDF
+            u = v["url"].split()[0]
+            cand = [u] + [p for p in [landing_pdf(u)] if p and p != u]
+            got = download(cand, dest)
+            v["status"] = f"downloaded (cited URL: {got})" if got else "no DOI; cited URL is not a PDF (web page or dataset)"
         else:
             v["status"] = "no DOI (book, report, dataset or web page)"
         held = dest.exists()
@@ -218,9 +275,10 @@ def main() -> int:
     md = [
         "# Reference library",
         "",
-        "Built by `references/build_library.py` from the thesis/preprint bibliography "
-        "(`kandy_pm25/docs/paper/references.bib`) and the Paper 1 bibliography "
-        "(`papers/paper1_information_budget/references/references.bib`), merged by DOI. "
+        "Built by `references/build_library.py` from every Kandy bibliography: the thesis (Zotero "
+        "`kandy_pm25/docs/paper/references.json` and the older `references.bib`), Paper 1 "
+        "(`papers/paper1_information_budget/references/references.bib`), the research guide "
+        "(`references/theory_guide.bib`) and the supervisor report (`report_extra.bib`), merged by DOI. "
         "Re-run the script after adding references; existing PDFs are kept.",
         "",
         f"- **{len(rows)} unique works**; **{held} PDFs held** as `<citekey>.pdf`; "

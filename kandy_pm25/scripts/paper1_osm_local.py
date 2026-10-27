@@ -140,7 +140,9 @@ def cmd_plan(sel):
                 if g["geom"].intersects(left) and not any(c["geom"].contains(g["geom"]) for c in chosen):
                     chosen.append(g)
                     left = left.difference(g["geom"])
-            if not (left.is_empty or left.area < 1e-9):
+            # a sliver under 1 % is open water outside every land region (Chicago: Lake Michigan); it has no roads,
+            # and falling back to the multi-GB parent (us-midwest) stalled the extract pass for hours on this disk
+            if not (left.is_empty or left.area < 0.01 * need.area):
                 chosen = [single] if single else []
                 print(f"plan {r.id}: small regions do not cover it; using {single and single['id']}", flush=True)
         for g in chosen:
