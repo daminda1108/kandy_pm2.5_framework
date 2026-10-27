@@ -308,6 +308,10 @@ and the ledger before spending anything on it.
 - **409 Conflict**: metadata `id` doesn't match Kaggle slug.
 - W&B: `WANDB_PROJECT="kandy-pinn"`. Kaggle secret: `"wandb"`.
 - Plot style: `src/utils/plot_style.py`. `apply_style("ieee")`. STIX fonts.
+- **HYSPLIT v5.4.2** (2026-10-27): `D:\Programs\HYSPLIT` (outside the repo; C: is nearly full). Run `exec\hyts_std.exe` from a
+  run directory holding `CONTROL` and an `ASCDATA.CFG` whose bdyfiles path is absolute (`'D:/Programs/HYSPLIT/bdyfiles/'`);
+  met = `kandy_pm25/data/external/arl_reanalysis/RP{YYYYMM}.gbl` (NCEP/NCAR, 2019–23). Example + plotter
+  `kandy_pm25/data/processed/hysplit/test/`. Unregistered build: trajectories fine; no dispersion on forecast met.
 
 ## Key Paths
 

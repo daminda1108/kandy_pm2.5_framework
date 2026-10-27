@@ -20,7 +20,7 @@ is frozen, so an adopted change enters only as an error correction in `CHANGELOG
 | EDGAR v8.1 | PM2.5 by sector, 2019/2022 (`data/external/edgar_v81/`) | 7× below the box-implied local excess (F.146) |
 | Composition | Seneviratne/Katugastota PMF (F.66: traffic 7.6 %, biomass 14.1 %) | no Kandy speciation series |
 | Back-trajectories | **already built (June)**: own isobaric integrator `scripts/w2_trajectories.py` on a 0.5 GB ERA5 u/v subset (850/925 hPa, 6-hourly); `decomp/w2/d1_trajectories_{850,925}.parquet`, 11,676 arrivals | 3-D HYSPLIT only as a robustness check: ARL archive 2019–23 (7.4 GB) queued for the 27 Oct free day, optional |
-| HYSPLIT, aerosol thermodynamics | not installed | HYSPLIT from NOAA ARL (free); thermodynamics package to verify before use |
+| HYSPLIT, aerosol thermodynamics | **HYSPLIT v5.4.2 installed 2026-10-27** at `D:\Programs\HYSPLIT` (unregistered Windows build, portable; `exec\hyts_std.exe`); ARL NCEP/NCAR reanalysis 2019–23 at `data/external/arl_reanalysis/RP{YYYYMM}.gbl`. Test run `data/processed/hysplit/test/` (CONTROL + ASCDATA.CFG with absolute bdyfiles path; 72-h, 3 heights, 2019-03-15 06 UTC → Bay of Bengal origin) | thermodynamics package to verify before use |
 
 ## Status (2026-10-26, F.153)
 
