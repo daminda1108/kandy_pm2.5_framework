@@ -88,6 +88,41 @@ rail, everything else in a slide-over drawer. *Risk:* closest to existing tools;
 - **Accessibility:** WCAG AA contrast, keyboard scrubbing, colour-blind-safe scale (checked), text alternatives for
   every chart.
 
+## 6a. Showing space honestly (decided 2026-10-27, after the mock-up review)
+
+**What the evidence supports** (ledger F.68–F.71, F.124; `docs/valley_pm25_variation_research.md`):
+
+- Kandy's real within-city contrast is huge but **sub-grid**: 110 → 4 µg/m³ PM10 over 300 m in the Botanical
+  Gardens (Elangasinghe 2008); traffic explains 82 % of the roadside variance. The contrast collapses as the
+  averaging support grows — **85× (3 h kerbside) → 4.0× (8 h, 20 sites) → 2.0× (land-use strata) → 3.0× (24 h, 5 sites)
+  → 1.23× (the model, 1 km)**. Wickramasinghe 2011: urban heavy-traffic 167 vs rural low-firewood 83 PM10 (2.0×);
+  traffic dominates the urban core by day, firewood dominates rurally.
+- The model gets the **coarse ordering** right on that transect (Gannoruwa rural = its minimum, Katugastota near
+  its maximum; ρ +0.44, n.s.) but compresses the amplitude. Annual 2019–23: whole basin max/min **1.13**; Kandy
+  +3.8 %, Peradeniya +4.0 %, Katugastota +3.4 %, Halloluwa +1.8 %, Hantana ridge −1.5 % vs the basin mean — town
+  differences are inside the model's uncertainty, so **towns cannot be ranked**.
+- Other valleys (10-city panel): terrain drives the station gradient only in true trapping basins (Baoji, Bazhou,
+  Shiyan ≈ +0.6–0.7); not where suburbs are cleaner uphill (Medellín) or regional smoke dominates (Chiang Mai).
+  Monitors everywhere sit on the valley floor, so the vertical gradient is unsampled; the one city whose stations
+  span real relief (Chandigarh) shows the expected signs. Station-count curves: ρ ≈ 0.1 at 3–8 stations, 3/23
+  cities cross the satellite raster after Holm (F.124).
+
+**Design rules that follow:**
+
+1. **Haze is drawn from the model value only.** No elevation pooling or emphasis in the renderer (fixed in
+   `design/mockups/valley.js`). The valley reads through lighting and terrain, not through invented pollution.
+2. **Three layers, labelled by evidence:** *sources* (measured: OSM roads, VIIRS night lights, bus stands),
+   *terrain* (measured: enclosure, drainage paths), *the air* (anchored level + indicative pattern at its true
+   strength). The pattern has its own toggle and an "indicative" badge.
+3. **"Where in the valley?"** in three zones (floor/centre, mid-slope, ridge) as ranges around the basin value, each
+   with an evidence badge; no 256-cell numbers.
+4. **Point query** returns the valley value + zone range and "not a street-level reading"; never a precise cell.
+5. **Support ladder** as a small explanatory graphic in the story ("why a 1 km map is smooth even though streets are
+   not": 85× → 1.23×).
+6. **A "what would measure this" note** (KOALA 2019 multi-site archive; paired sensors Kandy/Peradeniya,
+   Katugastota/Halloluwa, floor/ridge). When such data exist, the layer badge switches from indicative to measured
+   for the places covered — a data change, not a redesign.
+
 ## 7. Build plan
 
 | phase | work | gate |
