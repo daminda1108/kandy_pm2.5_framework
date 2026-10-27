@@ -173,8 +173,16 @@ def cmd_fetch(sel):
         dest = _pbf(r.extract)
         if dest.exists() and dest.with_suffix(".ok").exists():
             continue
-        md5 = urllib.request.urlopen(urllib.request.Request(r.url + ".md5", headers=UA),
-                                     timeout=60).read().decode().split()[0]
+        for attempt in range(6):                 # this network drops connections; a timeout here killed a run
+            try:
+                md5 = urllib.request.urlopen(urllib.request.Request(r.url + ".md5", headers=UA),
+                                             timeout=60).read().decode().split()[0]
+                break
+            except Exception as e:                                         # noqa: BLE001
+                print(f"fetch {r.extract}: md5 read failed ({e}), retry", flush=True)
+                time.sleep(30 * (attempt + 1))
+        else:
+            raise SystemExit(f"fetch {r.extract}: md5 unreadable")
         part = dest.with_suffix(".part")
         for attempt in range(4):
             t = time.time()
