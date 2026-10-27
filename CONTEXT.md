@@ -97,7 +97,11 @@ drafted (`kandy_pm25/docs/prereg_station_count_curve_confirmation_DRAFT.md`, **n
 read**). Frozen panel **93** reference-grade cities (k ≤ 2), H3 power 0.86/0.76; prospective arm included; 5 fresh
 tropical cities (no powered tropical arm). Residual coherence ranks the first-station gain at 0.90; gain unrelated to
 distance (0.00). Station 2 costs 9× station 1 per point, stations 3–8 33×. Paired same-day − recalibration (k = 2)
-**+20.5 [15.3, 37.5]**, never "53 vs 11".
+**+20.5 [15.3, 37.5]**, never "53 vs 11". **Predictors complete for all 111 cities (2026-10-27)**; 92 use roads from
+Geofabrik extracts of 2026-10-25 (19 keep Overpass; parity 15 identical, 4 differ by OSM edits) → next: data freeze.
+
+**Air-mass class robustness (F.156, 2026-10-27):** HYSPLIT 3-D (NCEP) vs the W2 isobaric class B uses: κ 0.59
+(moderate, mostly met data); F.93 origin chemistry holds; B built with either class r 0.997 → B and f insensitive.
 
 ## 6. The ladder confirmation (OSF `ueyfr`, F.117) — ordering superseded by F.124
 

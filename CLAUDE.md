@@ -94,6 +94,14 @@ Skip if first message is a quick question (<10 words) or `/session-start`.
 
 ## Current State (updated 2026-10-11, 🔴 **CEA REFERENCE STATION OBTAINED (public platform): LEVEL ~24 % HIGH, NIGHTS TOO HIGH; DRIFT FIXED (F.129/F.130)**)
 
+- 🟢 **2026-10-27 (free-data day, F.156): Paper 1 predictors COMPLETE (111/111, merged 19:21, 0 failures); HYSPLIT
+  installed and the air-mass class checked.** Roads from local Geofabrik extracts (`paper1_osm_local.py`; 92 cities; 19
+  keep Overpass files: 15 identical to 7e-15, 4 differ in 0.5–4.8 % of values from OSM edits) cut a city from 43–193 to
+  ~8 min. **F.156:** HYSPLIT 3-D on NCEP vs the W2 isobaric class: marine κ **0.59** (moderate; mostly met data, iso vs
+  3-D 0.85), F.93 chemistry holds (0.432 vs 0.358), origin adds nothing beyond GEOS-CF, B with either class r **0.997** →
+  **no model change**. Reference library now reads Zotero `references.json` (219 works, 79 PDFs; `MISSING_PDFS.md`).
+  ENSO: SoilGrids, WorldCover, DesInventar, DCS paddy, dengue pulled; GloFAS moved to EWDS v5 (queued); ERA5 WAM2 (22/420
+  months) restarted on season requests, CDS-queue bound. Audit `docs/download_audit_2026-10-27.md`.
 - 🟡 **2026-10-26 (F.152, F.153): forensic audit + physics plan tests 1–3.** Held-out error is the seasonal swing
   (field 3.2–3.8× vs CEA 1.8–2.2×, sharpened to FECT); reproduced at CEA 2024–26, NOT at NBRO 2021–22 (NBRO itself 4.5×)
   → not adopted. Stability-conditioned hour factors: no gain. κ-Köhler: κ 0.02, outside 0.1–0.9 → mechanism not
@@ -363,6 +371,12 @@ All paths are relative to `d:\ProjectCD\kandy_pm25\` unless stated otherwise.
 
 - 📦 September 2026 doc and script paths (figure and map plan, the 09-04 thesis build, campaign design + chemistry, campaign docs, paper-2 docs, paper-planning docs, papers read 2026-08-22) archived 2026-10-21: `docs/claude_md_archive/CLAUDE_archived_blocks.md`.
 - **Thesis A (current):** edit `#writing/theses/a/*.md` and `#writing/pool/**` (never `build/`); tables `#writing/src/t_tables.py`, captions `#writing/build/visuals.py`; build `#writing/build/build_docx.py --thesis a --no-word`; summary `#writing/summary/build_summary.py` (2 pp); changes after the freeze go in `CHANGELOG_thesis.md`.
+- **2026-10-27:** `kandy_pm25/scripts/paper1_osm_local.py` (`pts|plan|fetch|extract|build|parity`; extracts
+  `data/external/osm_extracts/`, work `paper1_curve/osm_local/` incl. `plan.csv`, `provenance.csv`, `parity/`) ·
+  `paper1_curve_predictors_reverse.py` (second worker) · `hysplit_batch.py` → `data/processed/hysplit/runs/m{0,1}/` ·
+  `hysplit_origin_check.py` + `hysplit_origin_q3b.py` → `hysplit/origin_check{,_q3b}.json` (F.156; spec
+  `docs/hysplit_origin_check_spec_2026-10-27.md`) · `references/build_library.py` (all Kandy bibs incl. Zotero JSON) →
+  `references/library/{INDEX.csv,library.bib,MISSING_PDFS.md}` · `docs/download_audit_2026-10-27.md` (both projects).
 - **2026-10-26 (`kandy_pm25/scripts/`):** `bootstrap_v3_lagfree.py` (F.151 → `stage1_v3/training/bootstrap_lagfree_ci.json`) ·
   `senarathna_vs_delivered_field.py` (F.150 → `decomp/vs_senarathna_delivered_2019.json`, figures
   `results/figures/kandy_decomp/2019/vs_senarathna_delivered_*`) · `free_day_2026-10-27.sh` (one-off, local) ·
@@ -757,8 +771,31 @@ python src/comparison/publication_figures.py --all
    position ~4 km off). Family of #86/#108. **Rule: every validation number in public docs names the field it was
    computed on; re-run it after any change to that field.**
 
+115. **A parity check whose reference file the build overwrites is a tautology (2026-10-27).** `paper1_osm_local.py
+   parity` compared each city's new road features with `geo_grid/<city>_osm.csv`, but `build` WRITES that file, so 92 of
+   111 "perfect" rows compared the build with itself. Only the 19 cities built earlier from Overpass were a test (15
+   identical, 4 differ by OSM edits). **Rule: before reading a parity table, confirm the reference predates the build
+   (provenance file or timestamps), and report the tautological rows separately.** Same session: a CSV whose city IDs mix
+   `city012` and `2334` reads as strings — a numeric filter (`p.city == 2334`) silently matched nothing and left the
+   2.5 GB `us-midwest` plan row in place. Read ID columns with `dtype=str`.
 
-## Pending Tasks (updated 2026-10-26)
+116. **Git-bash jobs do not notice a Windows `Stop-Process` (2026-10-27).** Killing a python child of a Git-bash
+   `night_window.sh` left the MSYS parent waiting forever (and its parent loop with it); a Windows kill of the bash
+   wrapper did not reach the MSYS loop either. **Use Git's own tools:** `& 'D:\Program Files\Git\usr\bin\ps.exe' -ef`
+   (MSYS tree; `ps -l` gives WINPID) and `...\usr\bin\kill.exe -9 <msys pid>`. And launch scripts with
+   `D:\Program Files\Git\bin\bash.exe` (sets PATH), never `...\usr\bin\bash.exe` directly (`seq: command not found`).
+   Before restarting any free-day/night job, find every loop that could relaunch it, or two copies write one
+   `requests.json`.
+
+117. **Data services move and rename without warning — read the server's reason, not the exception text
+   (2026-10-27).** GloFAS left the CDS for the EWDS (404 "process not found"), v5 renamed the request (`year`/`month`/`day`,
+   `timespan`, `average_river_discharge_in_the_last_24_hours`), and the EWDS queue-limit reason arrives in the response
+   BODY, not in `str(e)`, so a retry keyed on the message never fired. Take the request from the provider's own form
+   ("Show API request") and test one unit before a batch. Siblings the same day: the HYSPLIT Windows build needs only an
+   agreement + email (no registration); WorldCover publishes no all-ocean tiles (404 = skip).
+
+
+## Pending Tasks (updated 2026-10-27)
 
 Forward list only; history in `memory/SESLOG.md`. The 2026-10-06 list is archived verbatim (`docs/claude_md_archive/CLAUDE_archived_blocks.md`, 2026-10-21). **Exams finished 2026-10-26.** Next arcs: ENSO MPhil (PGIS grant due **30 Oct**, in `#el nino`), FECT + IWMI outreach.
 
@@ -767,9 +804,13 @@ Forward list only; history in `memory/SESLOG.md`. The 2026-10-06 list is archive
 2. **AI-use statement** with a supervisor (same file); check Faculty policy.
 3. **Read the thesis end to end** (frozen 2026-10-21; rules in `CHANGELOG_thesis.md`). Submission ~November.
 4. **Push decision:** framework and webapp commits since 2026-10-20 are local only.
-5. **Paper 1:** read and lodge the station-count registration, then run the frozen pipeline (`ladder_v2_curve_confirm.py`); rewrite the paper from the reference draft. **Before submission:** cite and position EGU26-9786, name CEA in the data survey, add Nirmani 2025 and Attanayake 2025.
+5. **Paper 1:** predictors for all 111 panel cities are complete (2026-10-27) → write the data-freeze manifest, then read
+   and lodge the station-count registration, then run the frozen pipeline (`ladder_v2_curve_confirm.py`); rewrite the paper from the reference draft. **Before submission:** cite and position EGU26-9786, name CEA in the data survey, add Nirmani 2025 and Attanayake 2025.
 6. ~~Peradeniya microsensor network~~ — **does not exist** (confirmed 2026-10-26). **Send the outreach drafts** in `kandy_pm25/docs/outreach_drafts_2026-10-26.md`: (A) FECT follow-up; (B) **KOALA multi-site archive** from Bowatte/Senarathna (QUT: 8 KOALA units in Kandy in 2019; 3 sited in 2020, coordinates in Senarathna 2021 IJEPR) — the first possible test of the spatial pattern, and probably the "university network" CEA meant; (C) MOSDAC follow-up (overdue since 09-02). IWMI draft (ENSO) in `#el nino/docs/outreach_iwmi_2026-10-26.md`.
-7. **Labmate clean-machine rerun** of `THESIS_REPRODUCTION.md`; **Dr. Dehideniya report + meeting**; circulate the paper.
+7. **Labmate clean-machine rerun** of `THESIS_REPRODUCTION.md`; **Dr. Dehideniya report + meeting** (guide-style
+   rebuild prompt: `kandy_pm25/docs/reports/PROMPT_dehideniya_report_guide_style.md`); circulate the paper.
+8. **33 open-access PDFs** publishers block for scripts: save from a browser as `references/library/<key>.pdf`, then
+   rerun `references/build_library.py` (list `references/library/MISSING_PDFS.md`; 43 more via the university library).
 
 ### 1. Model-side, open
 - **F.148 closed 2026-10-26 (addendum):** `K_INVEHICLE = 1.5` kept and now sourced — open vehicles 1.5× (Apte 2011,
@@ -780,17 +821,18 @@ Forward list only; history in `memory/SESLOG.md`. The 2026-10-06 list is archive
 - **Physics/chemistry plan (2026-10-26):** `kandy_pm25/docs/physics_chemistry_plan_2026-10-26.md`: (1) seasonal cycle in
   B not the whole level (F.152, do first; test on NBRO 2021-22 + CEA 2024-26 ratios) · (2) kappa-Koehler humidity growth
   in LCS labels · (3) stability-conditioned hour factors (inversion index) · (4) GEOS-CF species split of B (after the
-  1 Nov GEE reset) · (5) HYSPLIT trajectories (ARL 2019-23 = 7.4 GB, free-data day) · (6) emission closure parked.
+  1 Nov GEE reset) · ~~(5) HYSPLIT~~ **done 2026-10-27 (F.156): no model change** · (6) emission closure parked.
   Spec before scoring for each; one batched rebuild.
 - **At the next scheduled rebuild:** correct the Barkjohn coefficients in `calibrate_fect.py:107` to the paper's
   0.0862 / 5.75 (F.147); optionally move the conformal hour bands to local time (F.149b).
 - Research guide (`#writing/study_guide/`): rebuild with `python build.py --figs` after any model or claims change
   (Panday & Prinn 2009 PDF now in `references/library/`).
-- **Free-data day 2026-10-27:** one-time task `FreeDay_20261027` (00:01) runs `kandy_pm25/scripts/free_day_2026-10-27.sh`
-  (Paper 1 predictors + ENSO WAM ERA5 + ARL reanalysis 2019-23 for HYSPLIT, 7.4 GB, log `data/external/arl_reanalysis/arl_free_day.log`; window 00:05-23:30, retries only before 23:00); `ENSO_ERA5_night` disabled for
-  26 Oct, re-enabled by the script and by `FreeDay_20261027_reenable` (23:45). **Check on 28 Oct:**
-  `kandy_pm25/logs/free_day_2026-10-27.log`, `predictors_night.log`, `#el nino/logs/era5_wam_night.log`, and that
-  `ENSO_ERA5_night` is Ready.
+- **Free-data day 2026-10-27 done:** ARL 60/60, Paper 1 predictors 111/111, OSM extracts 65/65. ENSO ERA5 WAM2 was
+  restarted by hand at 17:08 on the season/cap code (old run thrashed the CDS queue); `ENSO_ERA5_night` is re-enabled at
+  23:45 by `FreeDay_20261027_reenable`. **Check on 28 Oct:** `#el nino/logs/era5_wam_night.log` (first season split must
+  print "season parity"), `#el nino/logs/fetch_glofas.log` (GloFAS v5, EWDS one-request queue), that
+  `ENSO_ERA5_night` is Ready, and delete `kandy_pm25/data/processed/modular/paper1_curve/osm_local/nodes_*.idx` leftovers.
+- **After 1 Nov (Earth Engine reset):** GEOS-CF speciation 2024–26 (physics item 4); ENSO CHIRPS 1981– per catchment.
 - Webapp: deploy the local text commit and re-export after push approval; pack builder fixed but not re-run.
 - Thesis B's pool section `ch09_what_next/05-s-improvements-temporal-model.md` still says the humidity rebuild is deferred (B frozen).
 - Optional / exploratory: precipitation test with IMERG incl. CNEMC, Premasiri pixel test, hourly-BLH sensitivity (F.121 audit); drop-one attribution of the rich rung's +13 % (`b379r`); GBD 2021 download only if a burden figure returns.
