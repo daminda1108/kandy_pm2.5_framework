@@ -29,7 +29,7 @@ is frozen, so an adopted change enters only as an error correction in `CHANGELOG
 | 1 seasonal amplitude | CEA 2024–26 confirms (A2 +0.036 [+0.018, +0.063]); NBRO 2021–22 does not (its own swing 4.5×) → **not adopted**; open: which record's swing is right (2022 fuel crisis in NBRO's years) |
 | 3 stability-conditioned hours | no gain (S0 − S1 −0.0011 [−0.0034, +0.0013]); night/midday non-monotonic in ERA5 inversion class |
 | 2 humidity growth | κ fitted 0.02, below the 0.1–0.9 range for atmospheric PM → mechanism not supported |
-| 4, 5 | **already done in Jun–Sep (F.93, F.98, W2)**; open: measured sub-daily speciation (data), optional 3-D HYSPLIT check |
+| 4, 5 | **already done in Jun–Sep (F.93, F.98, W2)**; open: measured sub-daily speciation (data). **3-D HYSPLIT check done 2026-10-27 (F.156):** class κ 0.59 (moderate, mostly met data), F.93 chemistry holds, B unchanged (daily r 0.997) → no model change |
 
 **Item 1 update (F.154):** on the same days CEA and NBRO agree on the seasonal contrast (not the instrument); NBRO's large
 2021 swing is the Aug–Sep 2021 curfew. CEA's swing varies by year (3.1 in 2019 → 1.8–2.0 from 2022) while the field's is

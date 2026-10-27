@@ -7102,3 +7102,31 @@ chain head (#109) and propagate (#55). **Loader fix (same day):** `physics_plan_
 each yearly file separately, leaving 1 January as a 6-hour night-only mean (local 1 Jan starts 18:30 UTC 31 Dec, in the
 previous file). Fixed (hours pooled first; now equals the tournament field to 7e-15) and F.153 rerun: changes in the
 third decimal, decisions unchanged (CEA 2024–26 A2 +0.037 [+0.018, +0.065]).
+
+## F.156 — 🟡 the background's air-mass class only moderately survives HYSPLIT, and it does not matter: B's daily series is unchanged (r 0.997); F.93's chemistry holds with HYSPLIT sectors (2026-10-27, exploratory)
+
+Spec `docs/hysplit_origin_check_spec_2026-10-27.md` committed before any batch output (`fe02e89`); code frozen before
+results (`80dafe9`). HYSPLIT v5.4.2 (installed 2026-10-27, `D:\Programs\HYSPLIT`) on NCEP/NCAR reanalysis (2.5°),
+72-h back-trajectories from Kandy every 6 h, 2019–2023, 500/1500/3000 m AGL, 3-D and isobaric modes (14,606 runs, 2
+failed: 2019-01-01 00 UTC, no Dec 2018 met). `scripts/hysplit_batch.py`, `hysplit_origin_check.py` →
+`hysplit/origin_check.json`; `hysplit_origin_q3b.py` → `origin_check_q3b.json`.
+
+- **Q1 (production marine flag, W2 isobaric ERA5 850 hPa vs HYSPLIT 3-D 1500 m; 7,292 arrivals):** agreement 81.7 %,
+  **κ 0.591 [0.536, 0.641] → "moderate"** by the spec rule (0.4–0.6); six sectors κ 0.576 [0.540, 0.609]. HYSPLIT calls
+  more arrivals marine (**37.8 % vs 28.4 %**). Attribution: W2 vs HYSPLIT isobaric κ 0.598, HYSPLIT isobaric vs 3-D
+  **0.845** → the disagreement is mostly the **met data** (ERA5 0.5° vs NCEP 2.5°), not vertical motion. Starting height
+  matters: 500 m κ 0.493, 3000 m 0.419.
+- **Q2 (F.93 C-H1 with HYSPLIT sectors): holds.** Continental 0.432 (n 97) vs marine 0.358 (n 1,423), p 1.6e-13
+  (F.93: 0.410 vs 0.365). By sector: IGP 0.467, Penin 0.416, BoB 0.393, local 0.392, other 0.346, SW 0.327 — the same
+  ordering, SW marine again the freshest.
+- **Q3 (does origin add day-to-day information beyond GEOS-CF at CEA?): no.** Fit 2019-01 → 2021-06 (608 d), held out
+  2022-10 → 2023-08 (250 d): MSE 58.5 → 59.5, paired +0.94 [−3.15, +5.56], r 0.346 → 0.355 → descriptive (as F.136).
+- **Q3b (run because Q1 was moderate; descriptive):** B construction (class level × within-class GEOS-CF modulation,
+  uncapped) built with each class: **daily B r 0.997 between classes**; held-out CEA anomaly r 0.348 (W2) vs 0.345
+  (HYSPLIT), paired squared error +0.18 [−0.19, +0.57].
+
+**Reading.** The class is method-dependent at the 20 % level, but B's day-to-day series is carried by GEOS-CF, and B's
+annual mean is locked, so the choice of trajectory model changes neither B's daily skill nor f. The class mainly moves
+the split between the marine floor and the continental level. **No model change.** The isobaric W2 sectors stay; the
+thesis may cite this as a robustness check ("a standard 3-D model on independent reanalysis reproduces the origin
+chemistry; the class agrees at κ 0.59 and B is insensitive to it").
