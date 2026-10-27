@@ -95,9 +95,25 @@ def terrain():
                 contours=lines, floor=floor)
 
 
+def terrain3d():
+    """the 100 m elevation grid for the 3-D stage (rows south -> north), integer metres"""
+    z = np.load(REPO / "data" / "processed" / "pinn_inputs" / "kandy_elev_grid_100m.npz")
+    E, LA, LO = z["elev"], z["lat_grid"], z["lon_grid"]
+    if LA[0, 0] > LA[-1, 0]:
+        E, LA, LO = E[::-1], LA[::-1], LO[::-1]
+    E = np.nan_to_num(E, nan=float(np.nanmin(E)))
+    return dict(source="100 m DEM (SRTM-derived, kandy_elev_grid_100m)", n=int(E.shape[0]),
+                lat0=float(LA.min()), lat1=float(LA.max()), lon0=float(LO.min()), lon1=float(LO.max()),
+                zmin=float(E.min()), zmax=float(E.max()), elev=[int(round(v)) for v in E.ravel()])
+
+
 def main():
+    import sys
     b = bbox()
     OUT.mkdir(parents=True, exist_ok=True)
+    write("terrain3d.json", terrain3d())
+    if "--only-terrain3d" in sys.argv:
+        return
     write("terrain.json", terrain())
     src = dict(bbox=b, built=time.strftime("%Y-%m-%d"))
     src["ntl"] = night_lights(b)
