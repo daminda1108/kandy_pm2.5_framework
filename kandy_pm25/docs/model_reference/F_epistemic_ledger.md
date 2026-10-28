@@ -7130,3 +7130,30 @@ annual mean is locked, so the choice of trajectory model changes neither B's dai
 the split between the marine floor and the continental level. **No model change.** The isobaric W2 sectors stay; the
 thesis may cite this as a robustness check ("a standard 3-D model on independent reanalysis reproduces the origin
 chemistry; the class agrees at κ 0.59 and B is insensitive to it").
+
+## F.157 — 🟢 a measured weekly cycle at the CEA station: Sunday mornings 21 % cleaner than weekday mornings; the delivered field shows about half of that (2026-10-28, descriptive)
+
+`scripts/webapp_activity_profile.py` → `kandy_webapp/data/static/activity.json` (built for the explorer redesign v2,
+`docs/webapp_redesign_v2_plan_2026-10-27.md`). CEA Kandy hourly PM2.5, 2019–2023, local time (gotcha #106): 973 days,
+21,525 hours, 38 calendar months with both Sundays and weekdays. Sunday ÷ weekday mean, paired within month; median of
+monthly ratios, 95 % bootstrap over months:
+
+| hours (local) | Sunday ÷ weekday |
+|---|---|
+| morning rush 06–09 | **0.788 [0.724, 0.830]** |
+| evening rush 17–20 | 0.888 [0.833, 1.019] |
+| midday 11–14 | 0.914 [0.815, 1.006] |
+| night 00–04 | 0.917 [0.753, 1.021] |
+| whole day | **0.913 [0.768, 0.951]** |
+
+The delivered field (`additive_v3` basin mean, 2019–2023, same pairing, no interval) gives Sunday ÷ weekday 0.918
+for the whole day, **0.910 at the morning rush** and 0.931 in the evening: its whole-day weekly cycle matches the
+station's, but its Sunday morning drop is under half the measured one (the anchor's training set has day-of-week
+harmonics, but not their interaction with the hour, so the rush-hour Sunday effect is not resolved).
+
+**Reading.** An independent measured confirmation of F.23: local activity sets the timing of the peaks, most
+strongly at the morning rush. Because about half the air is regional background, a 21 % drop in PM2.5 is a LOWER
+BOUND on the drop in local activity. Not a mass statement (F.66 stands: traffic 7.6 % of PM2.5 mass). **Use:** the
+explorer thins its traffic movers on Sundays by the per-hour ratio (`sunday_k`) and states the morning figure. **Say:**
+"at the station, Sunday mornings are about a fifth cleaner than weekday mornings." **Open:** whether to add a
+rush-hour × Sunday term to the sharpening (not a deliverable change now).
