@@ -96,5 +96,63 @@ def main() -> None:
     write("meta.json", dict(grid=m["grid"], landmarks=m["landmarks"], episodes=m["episodes"], scale=m["scale"]))
 
 
+KAPPAS = (0.0, 0.15, 0.30, 0.45)      # the confinement envelope tested in F.142 (production 0.15)
+EPS0 = 3.065                           # additive_v3 ventilated-hour floor (additive_v3_eps.json)
+
+
+def plausible() -> None:
+    """The family of spatial patterns the model cannot tell apart: kappa x {satellite surface, terrain only}.
+    Every variant keeps the same valley mean each hour (the T-lock), so they differ ONLY in where the air sits.
+    Writes plausible.json: per hour, each variant's 16x16 q50, the share of variants putting each cell above the
+    valley mean (agreement), and the range of each cell's departure from the mean (%)."""
+    S = np.load(DEC / "S_emit_kandy.npz"); Mz = np.load(DEC / "M_confinement_kandy.npz")
+    s, c, la = S["S_emit"].astype(float), Mz["c"].astype(float), S["lats"]
+    if la[0] > la[-1]:                                   # rows south -> north, as the payload
+        s, c = s[::-1], c[::-1]
+    s, c = s / s.mean(), c
+    H = float(Mz["H_ridge_m"])
+    g = pd.read_parquet(REPO / "data" / "processed" / "stage1_v3" / "inference_grid_2022_s12451.parquet",
+                        columns=["datetime_utc", "blh_m"])
+    blh = pd.Series(g.blh_m.to_numpy(), index=pd.to_datetime(g.datetime_utc).dt.tz_localize(None) + TZ)
+    day = json.loads((OUT / "day.json").read_text(encoding="utf-8"))
+    labels = [f"{'satellite' if src else 'terrain only'}, k={k:.2f}" for src in (1, 0) for k in KAPPAS]
+    out = []
+    for h in day["hours"]:
+        t = pd.Timestamp(h["t"])
+        b = float(blh.reindex([t], method="nearest", tolerance=pd.Timedelta("2h")).iloc[0])
+        w = min(1.0, max(0.0, (H - b) / H))
+        T, B = h["basin"], h["B"]
+        inc = T - B
+        cf, k0 = max(max(inc, 0), EPS0), min(inc, 0) - max(0, EPS0 - max(inc, 0))
+        V = []
+        for src in (1, 0):
+            for k in KAPPAS:
+                P = (s if src else np.ones_like(s)) * (1 + k * w * c)
+                P = P / P.mean()
+                V.append(B + cf * P + k0)
+        V = np.array(V)                                    # (8, 16, 16)
+        mean = V.reshape(len(V), -1).mean(axis=1)[:, None, None]
+        rel_all = (V / mean - 1) * 100
+        # terrain-only at kappa 0 is exactly flat ("no pattern at all"); it vetoes every verdict, so agreement is taken
+        # over the maps that HAVE a pattern and the flat case is stated separately on the page
+        rel = rel_all[[j for j in range(len(V)) if np.ptp(rel_all[j]) > 1e-9]]
+        out.append(dict(t=h["t"], blh=round(b), w=round(w, 2),
+                        variants=[[round(float(x), 2) for x in v.ravel()] for v in V],
+                        # share of maps putting the cell clearly above / below the average (±1 % counts as "at")
+                        up=[round(float(x), 3) for x in (rel > 1).mean(axis=0).ravel()],
+                        dn=[round(float(x), 3) for x in (rel < -1).mean(axis=0).ravel()],
+                        rel_lo=[round(float(x), 1) for x in rel.min(axis=0).ravel()],
+                        rel_hi=[round(float(x), 1) for x in rel.max(axis=0).ravel()]))
+    write("plausible.json", dict(labels=labels, production=1, flat=labels.index("terrain only, k=0.00"), hours=out))
+    night = [o for o in out if o["w"] > 0.5]; noon = [o for o in out if o["w"] == 0]
+    for name, grp in (("trapped hours", night), ("mixed hours", noon)):
+        if grp:
+            u = np.array([o["up"] for o in grp]); d = np.array([o["dn"] for o in grp])
+            lo = np.array([o["rel_lo"] for o in grp]); hi = np.array([o["rel_hi"] for o in grp])
+            print(f"  {name} (n={len(grp)}): all maps above {np.mean(u == 1):.2f}, all below {np.mean(d == 1):.2f}, "
+                  f"undecided {np.mean((u < 1) & (d < 1)):.2f}; departure range {lo.min():.0f}% .. {hi.max():.0f}%")
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    plausible() if "--plausible" in sys.argv else main()

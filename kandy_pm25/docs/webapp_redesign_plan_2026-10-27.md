@@ -123,6 +123,37 @@ rail, everything else in a slide-over drawer. *Risk:* closest to existing tools;
    Katugastota/Halloluwa, floor/ridge). When such data exist, the layer badge switches from indicative to measured
    for the places covered — a data change, not a redesign.
 
+## 6b. The "plausible maps" mechanism (mock-up A4, 2026-10-29)
+
+Mock-up `kandy_webapp/design/mockups/spatial.html` (screens `04_spatial_night_1440.png`, `05_spatial_midday_1440.png`);
+data `kandy_pm25/scripts/webapp_mockup_assets.py --plausible` → `assets/plausible.json`.
+
+**Idea.** The level and timing are anchored; the within-valley pattern `P = S_emit × M`, `M = 1 + κ·w(BLH)·c`, rests on
+two priors. So the page draws **the family of maps the model cannot tell apart** — κ ∈ {0, 0.15, 0.30, 0.45} (the F.142
+envelope) × {satellite surface, terrain only} — all with the **same valley mean every hour** (T-lock), and shows only
+what they agree on:
+
+- **certainty ladder** (How much ●●● · When ●●● · Where ●○○) on the main card;
+- **agreement overlay** on the terrain: amber where every patterned map is > +1 % above the average, green where every
+  one is < −1 % below, clear where they disagree; opacity also scales with the size of the departure (none below 3 %,
+  full from 13 %), so agreement on a trivial difference is not painted;
+- the **haze morphs slowly between the plausible maps** (1.4 s each) with a "map k of 8 · same valley average,
+  different where" counter, so instability is visible rather than described;
+- a **valley cross-section** (Hantana → Kandy → Katugastota) with the terrain profile and the mixed-layer top: before
+  sunrise (BLH 82 m) the air sits in the floor below the ridges; at midday (707 m) it mixes over them;
+- **place answers** in plain words with the range across maps: "worse than the average in every map", "likely
+  cleaner (no map puts it higher)", "can't tell: the maps disagree", or "about the valley average" (all within ±6 %).
+
+**Numbers (7 Dec 2022).** Trapped hours: departures −39 % … +22 %; 13 % of cells above in every patterned map, 7 %
+below, 80 % undecided. Mixed hours: −4 % … +6 %, i.e. effectively uniform. The terrain-only κ = 0 map is perfectly
+flat ("no pattern at all"); it is excluded from the agreement count and stated on the page as an honest possibility.
+
+**Limits, stated on the page or to add.** "Every map" means every map *in this envelope*: it does not include a second
+satellite surface (GHAP vs VanD fine-scale r 0.13) or street-scale variation (6a). A verdict at one trapped hour is
+not an annual ranking (annual town differences are inside the uncertainty, 6a). Before build: add GHAP as a source
+variant, compute agreement over all hours of a season so a place card can say how often the verdict holds, and keep
+the cross-section's haze colour from the production map only.
+
 ## 7. Build plan
 
 | phase | work | gate |
