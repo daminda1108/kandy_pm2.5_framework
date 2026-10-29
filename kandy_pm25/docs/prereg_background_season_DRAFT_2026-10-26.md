@@ -2,8 +2,8 @@
 
 **Status: DRAFT, 2026-10-26. Not lodged.** Lodging waits for the author's own reading (standing rule) and for the CEA R&D
 agreement to permit this use of the data (the agreement asks for written notice of any processing). Bracketed items are
-filled at lodging. *2026-10-29: §1 gains a background paragraph on F.162 and §8 its files; no hypothesis, construction
-or rule changed.*
+filled at lodging. *2026-10-29: §1 gains background paragraphs on F.162 and F.163 and §8 their files; no hypothesis,
+construction or rule changed.*
 
 ## 1. Background and what is already known
 
@@ -26,7 +26,14 @@ rules fixed before scoring. Daily r was 0.97, but the label/reference ratio fell
 0.29–0.32 in June–September, so the label's seasonal max/min was **2.25× [1.61, 3.14]** the reference's. If the FECT
 units behave alike, sharpening to their profile imports an instrument artefact into the season. That would explain why
 a season taken from B, which uses no low-cost data, does better. Caveats: one coastal sensor in marine monsoon air, not
-the FECT units; its level bias (0.60) does not transfer to Kandy (F.131). **F.162 changes nothing below.** The
+the FECT units; its level bias (0.60) does not transfer to Kandy (F.131).
+
+**At Kandy (F.163, added 2026-10-29; background only).** Against the CEA station, with rules fixed before scoring, the
+same label's ratio to the station in June–September is 0.66 [0.59, 0.83] of its November–March value at Akurana and
+0.21 [0.16, 0.42] at Hantana; the month-by-month pattern correlates 0.82 and 0.90 with Colombo's, and Akurana's
+seasonal swing is 1.32× the station's. The FECT units are not at the station, so a real seasonal change in the
+site-to-station difference cannot be ruled out, and every CEA day used had been seen before. **F.162 and F.163 change
+nothing below.** The
 hypotheses, constructions, data, power and decision rules are as written on 2026-10-26. A re-corrected low-cost label is
 not part of either construction; if one is ever used, it needs its own specification.
 
@@ -93,4 +100,5 @@ Spec of the exploratory test: `docs/spec_year_varying_season_2026-10-26.md`; exp
 `scripts/year_varying_season_2026_10_26.py`, `scripts/physics_plan_tests_2026_10_26.py`; confirmation script
 `scripts/confirm_background_season.py`; ledger F.152–F.155. Mechanism evidence (§1): ledger F.162, spec
 `docs/colombo_collocation_spec_2026-10-29.md`, script `scripts/colombo_collocation_check.py` (committed `750f494`
-before scoring).
+before scoring); ledger F.163, spec `docs/fect_cea_season_ratio_spec_2026-10-29.md` (committed `c4f7732` before
+scoring), script `scripts/fect_cea_season_ratio.py`.
