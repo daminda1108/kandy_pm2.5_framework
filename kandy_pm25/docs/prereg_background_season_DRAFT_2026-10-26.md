@@ -2,7 +2,8 @@
 
 **Status: DRAFT, 2026-10-26. Not lodged.** Lodging waits for the author's own reading (standing rule) and for the CEA R&D
 agreement to permit this use of the data (the agreement asks for written notice of any processing). Bracketed items are
-filled at lodging.
+filled at lodging. *2026-10-29: §1 gains a background paragraph on F.162 and §8 its files; no hypothesis, construction
+or rule changed.*
 
 ## 1. Background and what is already known
 
@@ -17,6 +18,17 @@ In an exploratory test whose specification was committed before scoring (F.155, 
 regional background B, which varies from year to year — beat the delivered field in 6 of 6 periods, 2019–2025
 (pooled level-free advantage +0.069 [+0.042, +0.099]). **Every CEA year used there had been looked at before the test
 was designed (F.152–F.154).** This registration asks whether the result holds on CEA data nobody has seen.
+
+**A candidate mechanism (F.162, added 2026-10-29; background only).** The FECT profile the delivered field is
+sharpened to is built from the production low-cost label (Barkjohn correction at a constant RH of 80 %). That same
+label was collocated with a reference beta-attenuation monitor (US Embassy Colombo) for 667 days in 2022–24, with
+rules fixed before scoring. Daily r was 0.97, but the label/reference ratio fell from 0.70–0.76 in November–March to
+0.29–0.32 in June–September, so the label's seasonal max/min was **2.25× [1.61, 3.14]** the reference's. If the FECT
+units behave alike, sharpening to their profile imports an instrument artefact into the season. That would explain why
+a season taken from B, which uses no low-cost data, does better. Caveats: one coastal sensor in marine monsoon air, not
+the FECT units; its level bias (0.60) does not transfer to Kandy (F.131). **F.162 changes nothing below.** The
+hypotheses, constructions, data, power and decision rules are as written on 2026-10-26. A re-corrected low-cost label is
+not part of either construction; if one is ever used, it needs its own specification.
 
 ## 2. Hypotheses
 
@@ -79,4 +91,6 @@ analysis are fixed, and both the registered and corrected results are reported.
 
 Spec of the exploratory test: `docs/spec_year_varying_season_2026-10-26.md`; exploratory scripts
 `scripts/year_varying_season_2026_10_26.py`, `scripts/physics_plan_tests_2026_10_26.py`; confirmation script
-`scripts/confirm_background_season.py`; ledger F.152–F.155.
+`scripts/confirm_background_season.py`; ledger F.152–F.155. Mechanism evidence (§1): ledger F.162, spec
+`docs/colombo_collocation_spec_2026-10-29.md`, script `scripts/colombo_collocation_check.py` (committed `750f494`
+before scoring).
