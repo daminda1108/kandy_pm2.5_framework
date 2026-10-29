@@ -84,7 +84,7 @@ def field_at(X, s, c, H, eps, k, cells):
     w = np.clip((H - X.blh.to_numpy()) / H, 0, 1)[:, None]
     P = s[None, :] * (1 + k * w * c[None, :])
     P = P / P.mean(axis=1, keepdims=True)
-    inc = (X.T - X.B).to_numpy()[:, None]
+    inc = (X["T"] - X["B"]).to_numpy()[:, None]          # X.T is the transpose (gotcha #88)
     q = X.B.to_numpy()[:, None] + np.maximum(np.maximum(inc, 0), eps) * P[:, cells] + np.minimum(inc, 0) \
         - np.maximum(0, eps - np.maximum(inc, 0))
     return np.maximum(q, 0.1), w[:, 0]
