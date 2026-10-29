@@ -125,6 +125,7 @@ entries cite no registration (exploratory).** Never type these counts; regenerat
 | T-lock | field = T(t) exactly (`test_conservation.py`) | F.129 |
 | pop-weighted exposure uplift | **+1.6–5.7 %** (5.7 % with the sourced, mode-mix-dependent in-vehicle factor 1.5; an assumed-pattern quantity) | F.148 |
 | spatial ceiling | pooled **ρ ≈ 0.2–0.28** | F.56–F.61 |
+| town-to-town contrast, monitors 3–10 km apart (11 valley cities) | **1.13 [1.09, 1.18]** (p90 1.35; 20 % of pairs > 1.25) vs Kandy field **1.03**: a size, never a direction — towns cannot be ranked | F.158 |
 | KOALA | *"about 24.5"*, a valley-FLOOR 2019 point, never the basin mean | Senarathna 2024 |
 | Kandy population | **98,828** MC residents (2012 census); **~389,000** weekday commuters (World Bank 2020); 422,314 = WorldPop 15 km domain | 2026-09-19 |
 | WHO 2021 24 h | IT-1 **75**, IT-2 **50**, AQG **15** | — |
