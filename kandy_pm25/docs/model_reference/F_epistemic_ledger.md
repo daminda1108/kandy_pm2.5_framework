@@ -7263,3 +7263,35 @@ ratio LARGER; it is smaller. **Say:** "Kandy's town station reads about twice th
 not the signature of air trapped on the valley floor, so the map's floor-to-ridge contrast is not sharpened."
 **What would settle it:** a second reference-grade (or humidity-corrected, collocated) instrument on a ridge, or two
 low-cost units collocated at CEA first and then split floor/ridge, with RH logged.
+
+## F.162 — 🟠 the production low-cost label, collocated with a reference BAM in Colombo: level low, seasonal swing ×2.2, nights over-read (2026-10-29, exploratory, rules fixed before the run)
+
+Spec `docs/colombo_collocation_spec_2026-10-29.md` and `scripts/colombo_collocation_check.py` committed `750f494` before
+scoring (the later edit to the downloader only adds retries on HTTP 5xx). PurpleAir 29677 "Gregorys_Road" (Colombo,
+2022–24, production QC) vs the **US Embassy Colombo BAM** via OpenAQ. **Gate:** reference 7802 is NOT a copy of the
+PurpleAir (hourly r 0.93, median |diff| 4.8–7.1). It is, however, an AirNow re-publication of the embassy record 8054
+(25,945 common hours: means 18.1 vs 18.1, monthly means equal to 0.1 µg/m³, hourly r 0.961, so likely the same
+monitor with different hourly processing or a timestamp offset; not checked further). So there is ONE reference
+instrument, and its distance from the PurpleAir is **0 or ~3 km** (AirNow and StateAir give different coordinates).
+667 qualifying days, 29 months; month-block bootstrap (1,000, seed 0).
+
+| rule (label = production `barkjohn_clim_rh`) | result | verdict |
+|---|---|---|
+| daily r | **0.970** | — |
+| R1 level ratio | **0.60 [0.51, 0.66]** (11.1 vs 18.6 µg/m³) | biased (low) |
+| R2 seasonal swing ratio | **2.25 [1.61, 3.14]**: monthly label/reference ratio 0.70–0.76 in Nov–Mar, **0.29–0.32 in Jun–Sep** | **inflates** |
+| R3 night/midday, label − reference | **+0.22 [+0.16, +0.28]** (1.12 vs 0.92) | night over-read confirmed |
+| hourly-RH Barkjohn variant | level 0.68, swing 1.80 [1.22, 2.19], night +0.07 [+0.02, +0.10] | same verdicts, smaller |
+| paper coefficients (F.147) | level 0.59, swing 2.28, night +0.22 | no material change |
+
+**Reading.** At low concentrations the constant-RH Barkjohn line (≈ 0.52·cf_1 − 1.1) crushes clean SW-monsoon months
+toward zero relative to a BAM, so a label built this way **roughly doubles the seasonal max/min ratio**. That is the
+same direction and similar size as the delivered field's seasonal defect (field 3.3–3.4× vs CEA 1.8–2.0×, F.152–F.154),
+and it gives a **mechanism** for F.155: the season sharpened to FECT inherits an instrument-correction artefact.
+R3 supports explanation (b) of F.161 and the F.150 split (low-cost nights above midday, reference nights below).
+**Not adopted / no production change.** Limits: one coastal sensor (marine SW-monsoon air), not the FECT units;
+R1's −40 % conflicts with corrected Akurana vs CEA −5 % (F.131), so the level verdict does not transfer to Kandy
+(CEA's instrument is undocumented; the hardware may differ); R2/R3 are ratios and do not depend on the level.
+**Consequence:** strengthens the case for the F.155 confirmation (stop sharpening the season to FECT); a locally fitted
+LCS correction (e.g. a Colombo-fitted slope/intercept with RH) is a candidate input to the F.155 rebuild's label
+design, to be specified before use. Outputs `data/processed/experiments/colombo_collocation_2026-10-29/`.

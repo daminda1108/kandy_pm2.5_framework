@@ -49,11 +49,12 @@ def get_month(s, sensor, m):
         for attempt in range(5):
             r = s.get(f"https://api.openaq.org/v3/sensors/{sensor}/hours",
                       params={"datetime_from": a, "datetime_to": b, "limit": 1000, "page": page}, timeout=90)
-            if r.status_code == 429:
+            if r.status_code == 429 or r.status_code >= 500:
                 time.sleep(30 * (attempt + 1)); continue
             r.raise_for_status(); break
         else:
-            raise SystemExit(f"failed sensor {sensor} {m}")
+            print(f"  giving up on sensor {sensor} {m} (HTTP {r.status_code}); month left uncached", flush=True)
+            return out
         res = r.json().get("results", [])
         out += res
         time.sleep(1.1)
