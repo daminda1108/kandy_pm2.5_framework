@@ -7214,3 +7214,23 @@ cities is the **size** of neighbourhood differences (F.158) and their **timing**
 the dirtier of two neighbouring towns about half the time, so we do not rank Kandy's towns." **What would change it:**
 local paired measurements — the KOALA 2019 multi-site archive, or two to four low-cost sensors run as town pairs after
 collocation with the CEA station — combined with the transferred size as a prior.
+
+## F.160 — 🔴 activity layers do not gauge the SIZE of a place's departure either (2026-10-29, exploratory, rules fixed before the run)
+
+User's idea: use roads, buildings, population and activity to gauge spatial variance (how far a place departs from the
+average) rather than direction (F.159). `scripts/activity_variance_transfer.py` (committed `c01907f` before running) →
+`modular/activity_variance_transfer.json`. Same 636 stations / 47 cities, target |log departure from city mean|,
+leave-one-city-out, city bootstrap.
+
+| model | pairwise accuracy (which station departs more) | median within-city Spearman |
+|---|---|---|
+| ridge on ~60 predictors | **0.503 [0.47, 0.53]** | 0.018 [−0.13, 0.12] |
+| activity intensity alone (pop, built-up, night lights, major + minor roads, 1 km) | 0.472 [0.44, 0.50] | −0.022 |
+
+**Verdict V2:** static activity layers predict neither direction (F.159) nor size of a station's departure. Busier
+places are not the ones that depart most. Together with F.128 (emissions from road centrality, dispersed over terrain,
+lowered agreement in ten cities) this closes the public-layer route for within-city structure at 1 km. **What could
+still work** needs data the layers do not contain: time-resolved local activity (traffic counts, bus-stand and market
+hours, festivals, household fuel by GN division) as hypotheses, and local measurement (KOALA 2019 archive; NBRO/CEA
+passive NO₂ surveys of 2010–11 and 2013–17; paired low-cost sensors) to test them. Activity maps may be shown as
+**activity**, labelled, never as pollution.
