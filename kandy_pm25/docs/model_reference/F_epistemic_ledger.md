@@ -7157,3 +7157,32 @@ BOUND on the drop in local activity. Not a mass statement (F.66 stands: traffic 
 explorer thins its traffic movers on Sundays by the per-hour ratio (`sunday_k`) and states the morning figure. **Say:**
 "at the station, Sunday mornings are about a fifth cleaner than weekday mornings." **Open:** whether to add a
 rush-hour × Sunday term to the sharpening (not a deliverable change now).
+
+## F.158 — 🟡 town-to-town contrast: neighbouring monitors in data-rich valleys differ by ~13 %; the Kandy field shows ~3 % and cannot say which town is higher (2026-10-29, descriptive)
+
+Question (user): not floor vs ridge, but Peradeniya vs Kandy, Halloluwa vs Katugastota. `scripts/valley_station_contrast.py`
+→ `decomp/valley_station_contrast.{csv,json}`. Every pair of reference monitors 3–10 km apart in the 11-city panel
+(`stage2/{city}_stage3_perstation.parquet`), compared on the hours both report (paired, gotcha #91); ratio of the dirtier
+mean to the cleaner; night = 00–05 and midday = 11–15 local solar time. Bootstrap over cities (4,000 draws).
+
+| | median pair ratio | 90th pct | pairs > 1.25 |
+|---|---:|---:|---:|
+| **11 valley cities, 401 pairs** | **1.13 [1.09, 1.18]** | 1.35 | **20 % [8, 38]** |
+| night / midday | 1.15 [1.10, 1.27] / 1.10 [1.08, 1.25] | | |
+| Kathmandu (235 pairs, closest analogue) | 1.12 | 1.30 | |
+| city medians | 1.03 (Yichang) … 1.24 (Bogotá); median of medians 1.11 | | |
+| **Kandy field, 2019–23 cell pairs 3–10 km** | **1.03** | 1.07 | **0 %** (max 1.135) |
+
+Distance barely matters inside 3–10 km (1.11 → 1.14): the contrast is local, not a smooth city-wide gradient. The order of
+a pair flips between night and midday in ~25 % of pairs. Model at the four towns (2019–23 means): Kandy 15.85, Peradeniya
+15.87 (ratio 1.00), Katugastota 15.78, Halloluwa 15.54 (1.016).
+
+**Reading.** Reference monitors are area-representative and floor-sited, i.e. close to the 1 km support, so 1.13 is the
+right yardstick for "two neighbourhoods". The delivered pattern compresses that contrast about four-fold and its town
+ordering is inside its own uncertainty (§6a of the redesign plan). Kandy's own surveys agree on direction and support
+(F.68–F.71: kerbside 85× → 8-h strata 2.0× → AQI > 50 over < 1 % of the KMC area, the bus-stand core). **Say:** "neighbouring
+towns in valleys like Kandy typically differ by about a tenth to a third in their long-run PM2.5; the model cannot tell
+which Kandy town is the higher one." **Do not** turn 1.13 into a per-town correction: it is a size, not a direction.
+**Webapp use:** the transferred spread may set the width of a town's range around the valley value, labelled as
+learned from other valleys. Caveats: no station elevation in the panel files (horizontal mix of floor sites); Bogotá
+and Mexico City are high basins rather than Kandy-like valleys (without them the pooled median is unchanged at 1.12).
