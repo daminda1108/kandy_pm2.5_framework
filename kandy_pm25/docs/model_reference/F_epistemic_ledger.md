@@ -7234,3 +7234,32 @@ still work** needs data the layers do not contain: time-resolved local activity 
 hours, festivals, household fuel by GN division) as hypotheses, and local measurement (KOALA 2019 archive; NBRO/CEA
 passive NO₂ surveys of 2010–11 and 2013–17; paired low-cost sensors) to test them. Activity maps may be shown as
 **activity**, labelled, never as pollution.
+
+## F.161 — 🔴 the town-floor vs ridge contrast is NOT a ventilation signal at the one pair Kandy has (2026-10-29, exploratory, rules fixed before the run)
+
+User observation: the Haze view looks nearly even across the valley, against the physics of containment. Kandy's own
+pair says the floor really is dirtier: on shared hours the CEA regulatory station (city centre, ~500 m) reads
+**1.94×** the FECT Hantana sensor (ridge slope, 738 m), while the delivered field puts the two cells **1.05×** apart.
+`scripts/floor_ridge_contrast_test.py` (committed `ae236ae` before running; bug fix only `X.T` → `X["T"]`, gotcha #88)
+asks whether that contrast moves with trapping (w = clip((H_ridge − BLH)/H_ridge, 0, 1), the model's own index) and,
+if so, fits the confinement strength k (production form, grid 0–0.38) with a free constant for siting.
+Fit 2020 (3,048 h); held out 2019, 2021, 2026 (1,789 h); day-block bootstrap.
+
+| | result |
+|---|---|
+| R1 trapped (w ≥ 0.5) − mixed (w = 0), log ratio, 2020 | **−0.76 [−0.92, −0.61]**: ratio 1.21× trapped vs **2.59× mixed** → **FAIL** |
+| hour of day (local), all years | ~1.3–1.5× at 00–03, rising to 2.3–2.6× at 05–06 and 14–16 |
+| held-out trapped − mixed | −0.15 (same sign) |
+| best k with siting constant | **0.00** (SSE rises monotonically with k); siting ratio 2.11× |
+| R2 / R3 | pass / pass, but moot after R1 |
+
+**Verdict (R1): the contrast is not ventilation-linked at this pair; the delivered field is NOT changed.** The contrast
+is real and large, but it is largest when the air is well mixed and smallest at night under a shallow layer — the
+opposite of cold-air pooling on the floor. Two explanations fit, and this pair cannot separate them: (a) **siting** —
+the station sits in town traffic whose daytime emissions the ridge never sees; (b) **instrument** — low-cost sensors
+over-read at night in humid air (Kandy nights ~95 % RH), lifting Hantana's nights; this matches the open F.150 split
+(low-cost nights above midday, CEA nights below). A ridge sensor above a nocturnal inversion would have made the night
+ratio LARGER; it is smaller. **Say:** "Kandy's town station reads about twice the ridge sensor, mostly by day; that is
+not the signature of air trapped on the valley floor, so the map's floor-to-ridge contrast is not sharpened."
+**What would settle it:** a second reference-grade (or humidity-corrected, collocated) instrument on a ridge, or two
+low-cost units collocated at CEA first and then split floor/ridge, with RH logged.
