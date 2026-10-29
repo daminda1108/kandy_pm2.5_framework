@@ -129,6 +129,7 @@ entries cite no registration (exploratory).** Never type these counts; regenerat
 | ordering / size of within-city departures from public layers (47 cities) | 3–10 km pair order **0.51 [0.47, 0.56]**; size of departure **0.50 [0.47, 0.53]**: coin flips | F.159, F.160 |
 | CEA town station vs Hantana ridge sensor | **1.94×** (field 1.05×) but **1.21× trapped vs 2.59× mixed**: not ventilation (siting or LCS night over-read); field unchanged | F.161 |
 | production LCS label vs US Embassy BAM, Colombo (collocated, 667 days) | daily r 0.97; level **0.60**; seasonal swing **×2.25 [1.61, 3.14]** (clean SW-monsoon months crushed); night/midday +0.22 → a mechanism for the seasonal defect; one coastal sensor, not FECT; no production change | F.162 |
+| production LCS label vs CEA AAQMS, Kandy (FECT units, seen days) | label/station ratio Jun–Sep ÷ Nov–Mar **0.66 [0.59, 0.83]** Akurana, 0.21 Hantana; monthly profile r 0.82/0.90 vs Colombo; Akurana swing ×1.32 → F.162's distortion appears at Kandy (sites not collocated; supporting only); no production change | F.163 |
 | KOALA | *"about 24.5"*, a valley-FLOOR 2019 point, never the basin mean | Senarathna 2024 |
 | Kandy population | **98,828** MC residents (2012 census); **~389,000** weekday commuters (World Bank 2020); 422,314 = WorldPop 15 km domain | 2026-09-19 |
 | WHO 2021 24 h | IT-1 **75**, IT-2 **50**, AQG **15** | — |

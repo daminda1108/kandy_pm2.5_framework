@@ -79,6 +79,8 @@ Ordered by expected gain per effort. Everything below "do not reopen" has a reco
    r 0.97. The label reads **0.60** of the BAM, and its seasonal swing is **2.25× [1.61, 3.14]** too large because clean
    SW-monsoon months are crushed. Nights are over-read (+0.22). The level does not transfer to Kandy (F.131 says −5 %
    at CEA), but the swing and night distortions give a mechanism for the seasonal defect and strengthen item 1.
+   **Kandy check (F.163):** the FECT/CEA ratio also falls in Jun–Sep (Akurana 0.66 [0.59, 0.83] of its Nov–Mar value;
+   Hantana 0.21), with a monthly shape matching Colombo (r 0.82/0.90). Not collocated, seen days: supporting only.
 
 **Do not reopen:** spatial-pattern learning without new data (six nulls; F.158–F.160); κ / confinement; hourly-RH
 label (F.143); washout (F.145); box ventilation (F.144); HYSPLIT class (F.156); a downscaling or deep model for P.

@@ -7295,3 +7295,33 @@ R1's −40 % conflicts with corrected Akurana vs CEA −5 % (F.131), so the leve
 **Consequence:** strengthens the case for the F.155 confirmation (stop sharpening the season to FECT); a locally fitted
 LCS correction (e.g. a Colombo-fitted slope/intercept with RH) is a candidate input to the F.155 rebuild's label
 design, to be specified before use. Outputs `data/processed/experiments/colombo_collocation_2026-10-29/`.
+
+## F.163 — 🟠 the label's seasonal distortion appears at Kandy too: FECT/CEA ratio falls in the SW monsoon at both units (2026-10-29, exploratory, rules fixed before the run)
+
+Spec `docs/fect_cea_season_ratio_spec_2026-10-29.md` (committed `c4f7732` before scoring); script
+`scripts/fect_cea_season_ratio.py`. Production label (`pm25_observed`, Barkjohn at constant RH 80) vs the CEA AAQMS,
+qualifying days ≥ 18 h in both, 2019–23; 90 % intervals from 1,000 year-month block resamples. **Supporting evidence
+only: every CEA day had been seen before (F.130–F.155).**
+
+| measure | Akurana (valley, primary) | Hantana (ridge slope) | Colombo BAM (F.162) |
+|---|---|---|---|
+| days (Jun–Sep / Nov–Mar) | 126 (34 / 64) | 214 (75 / 29) | 667 |
+| daily r · level ratio | 0.89 · 0.96 | 0.55 · 0.59 | 0.97 · 0.60 |
+| S1 ratio Jun–Sep ÷ Nov–Mar | **0.66 [0.59, 0.83]** | **0.21 [0.16, 0.42]** | 0.39 |
+| S2 monthly-ratio profile r vs Colombo (9 months) | 0.82 | 0.90 | — |
+| S3 swing ratio (label ÷ CEA) | 1.32 [1.06, 1.58] | 1.95 [1.19, 2.87] | 2.25 [1.61, 3.14] |
+| S4 night − midday log ratio | +0.65 | +0.45 | +0.22 |
+
+Verdict by the pre-set rule (upper bound < 0.90): **transfers** at both units. Akurana monthly ratios: Jan 1.08, Feb
+1.00, Apr 1.00, May 0.90, Jun 0.85, Aug 0.60, Sep 0.64, Oct 0.80, Dec 0.95.
+**Reading:** the label falls relative to the reference station in the SW monsoon at Kandy as in Colombo, and the
+month-by-month shape of the fall matches Colombo's. At Akurana, the record the anchor leans on, the label's seasonal
+swing is ~1.3× the station's. **Limits:** the FECT units are not at the station, so a real seasonal change in the
+site-to-station difference (monsoon mixing; Hantana sits on the ridge, daily r 0.55) cannot be separated from the
+instrument effect here; Colombo (F.162) is the only isolation of the instrument. S4 mixes the instrument with the real
+valley/ridge-vs-centre night difference and is not read as an instrument night bias (the delivered hour shape is
+already fitted to CEA, F.137). Akurana Nov–Mar is 64 days, not the spec's 63 (one day added by the positive-value
+filter order); immaterial.
+**Consequence:** none for production. It adds a local line to the mechanism behind F.152–F.155 (sharpening the season
+to FECT imports an inflated swing) and is consistent with the field's fixed 3.3× against CEA's 1.8–3.1×. Outputs
+`data/processed/experiments/fect_cea_season_ratio_2026-10-29/`.
