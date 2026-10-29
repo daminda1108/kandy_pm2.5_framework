@@ -7186,3 +7186,31 @@ which Kandy town is the higher one." **Do not** turn 1.13 into a per-town correc
 **Webapp use:** the transferred spread may set the width of a town's range around the valley value, labelled as
 learned from other valleys. Caveats: no station elevation in the panel files (horizontal mix of floor sites); Bogotá
 and Mexico City are high basins rather than Kandy-like valleys (without them the pooled median is unchanged at 1.12).
+
+## F.159 — 🔴 which of two neighbouring places is dirtier does NOT transfer from data-rich cities (coin flip within 10 km); a weak urban–rural order does beyond 10 km (2026-10-29, exploratory, rules fixed before the run)
+
+`scripts/pair_order_transfer.py` (committed `3860986` before running) → `modular/pair_order_transfer.json`,
+`pair_order_pairs.csv`. 636 stations in 47 cities (`lur_predictors.csv`), predictors standardised within city, target
+the station's log departure from its city mean, models fitted leave-one-CITY-out; score = share of station pairs whose
+order the model gets right; city-bootstrap 95 %.
+
+| pairs (held-out cities) | n | ridge, all predictors | 3 a-priori predictors | population 2.4 km |
+|---|---:|---|---|---|
+| **3–10 km** | 860 | **0.513 [0.467, 0.563]** | 0.541 [0.498, 0.585] | 0.535 [0.487, 0.582] |
+| 3–10 km, true contrast > 10 % | 509 | 0.521 [0.461, 0.586] | 0.583 [0.533, 0.634] | 0.576 [0.515, 0.636] |
+| 3–10 km, tropical + deep tropical | 479 | 0.524 [0.454, 0.595] | 0.564 [0.507, 0.622] | 0.566 [0.498, 0.640] |
+| 0–3 km | 234 | 0.498 | | 0.543 [0.493, 0.599] |
+| **10–20 km** | 1,040 | 0.584 | | **0.593 [0.545, 0.644]** |
+| 20–60 km | 1,575 | 0.581 | | 0.582 [0.530, 0.625] |
+
+Calibration (ridge, 3–10 km): a larger predicted gap does not raise accuracy (0.48 / 0.53 / 0.53 by tercile).
+**Verdict by rule R2: no transferable ordering at the town scale.** The three-predictor pass on > 10 % pairs holds in
+one subset only (R3: described, not adopted). Beyond 10 km a weak urban–rural order transfers (~0.58–0.59).
+
+**Reading.** This is the eighth independent route to the same wall (spatial ceiling ρ ≈ 0.2–0.28; learned pattern;
+EO embeddings; LUR F.61; dynamic transport; station-count curve F.124; F.158 size-only): what transfers from data-rich
+cities is the **size** of neighbourhood differences (F.158) and their **timing** (larger at night), not their
+**direction** at 3–10 km. Every pair of Kandy towns lies within 10 km. **Say:** "models learned in 47 other cities pick
+the dirtier of two neighbouring towns about half the time, so we do not rank Kandy's towns." **What would change it:**
+local paired measurements — the KOALA 2019 multi-site archive, or two to four low-cost sensors run as town pairs after
+collocation with the CEA station — combined with the transferred size as a prior.
