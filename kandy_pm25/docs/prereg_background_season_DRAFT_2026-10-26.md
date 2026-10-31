@@ -109,6 +109,10 @@ before the confirmation window):**
 with Holm's correction at one-sided 0.05.
 **Decision.** H1b supported → V4 adopted (it fixes the cause); otherwise H1 decides as in §6. Both supported → V4.
 **Power.** Not yet computed for V4; the F.155 resampling will be repeated on V4 (seen data) before lodging.
+**Built on seen dates (2026-10-31, F.169):** `scripts/build_v4_anchor_seen.py` (`a63acab`), control arm parity 1e-15.
+On 2022-10 → 2023-12 (seen): squared error V0 0.193 / V3 0.125 / V4 0.109; swing station 1.84, V4 1.95. Before
+lodging, a frozen confirmation version must compute V4 for the prospective window from the driver-anchored tier (the
+2024+ chain retrained on the corrected label), which does not exist yet.
 
 ## 7. Deviations
 
