@@ -7377,3 +7377,15 @@ scores it. **Reading:** day-to-day PM2.5 in Kandy is mostly regional air that th
 the extension's driver model does not. **Next (a build step, not done):** re-weight the extension tier's daily
 modulation (T and B) to the network anomaly where ≥ 3 towns report (fallback: current drivers), and drive "Now" from the
 live network. The network never uses the Kandy station, so the station stays an independent check of the timing.
+
+**F.163 addendum — built (2026-10-31).** `scripts/extension_network_timing.py` (new chain step after the tail
+correction and interval widening, before `kandy_extension_fields.py`; marks `net_factor`, refuses a second run) replaces
+the extension's within-month daily anomaly with b × N (b 0.49) on network days and renormalises each month, scaling T and
+B by the same daily factor (monthly means unchanged to 7e-15; coherence cap holds). Network days: 2024 0 (fewer than 3
+towns until mid-2025; 2024 reproduces the backup exactly, max |Δ| 0.0), 2025 198/366, 2026 190/202. Fields rebuilt
+(T-lock 0.000), v3 (eps0 3.065 unchanged), webapp re-exported (QA PASS 0.0010). Backup of the pre-network products:
+`decomp/backup_pre_network_2026-10-31/`. **At the CEA station (`kandy_cea_reference_check.py --extension`):** all 203
+days r 0.639 → **0.729**, RMSE 12.30 → 11.78 (level bias unchanged −39 %, F.162); by year 2024 0.746 (unchanged) ·
+2025 0.656 → 0.685 · 2026 0.540 → **0.754**. **Held-out days only (2025-10 →, 104 days):** daily r 0.518 → **0.725**,
+within-month anomaly r 0.198 → **0.731**, level-scaled RMSE 9.45 → **7.40** (station's own monthly climatology 8.2).
+"Now" tier NOT changed: it would need the public GitHub Action to query CEA's AirShare server hourly — the user decides.
