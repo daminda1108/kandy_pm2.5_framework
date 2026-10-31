@@ -7353,3 +7353,27 @@ post-restart station would carry the step into the map. **Ask CEA:** what change
 (instrument, calibration, inlet, siting)? **Say:** "against the newer satellite product, the 2024 level is ordinary;
 the CEA station has read about a third higher, relative to the satellite, since it restarted in late 2022."
 The remaining post-2023 weakness is day-to-day timing (no skill beyond season), the F.155 track.
+
+## F.163 — 🟢 the island air-quality network gives Kandy's 2024–26 map the day-to-day timing it lacks (2026-10-31, exploratory, rules fixed before the run)
+
+After 2023 the field has the station's season but no day-to-day skill beyond it (F.139, F.162). F.136 had found the
+Kandy station's within-month anomaly tracks regional IQAir towns (r 0.79) far better than GEOS-CF (0.54).
+`scripts/network_daily_timing_test.py` (committed `9d0e998` before running) → `decomp/network_daily_timing_test.json`.
+Scored LEVEL-FREE (within-month daily log anomaly at the CEA Kandy station), so the station's post-2022 step (F.162)
+cannot matter. Network index N = median of each town's own within-month anomaly over IQAir towns ≤ 150 km (Akkaraipattu,
+Anuradhapura, Chilaw, Ella, Rathnapura; not Kandy, not Colombo), ≥ 3 towns per day; N* = b·N, b fitted on the fit
+period. Fit 2024-10 → 2025-09 (25 days), held out 2025-10 → 2026-10 (95 days); 7-day block bootstrap.
+
+| held out | network N* | delivered field |
+|---|---|---|
+| anomaly r with the station | **0.79** | 0.18 |
+| mean squared error | **0.023** | 0.068 |
+| paired difference | **−0.045 [−0.081, −0.014]** → R1 ADOPT | |
+| by season (r) | DJF 0.93 · MAM 0.73 · JJA 0.66 | 0.77 · 0.15 · 0.30 |
+
+b = 0.49 (Kandy's anomaly is about half the towns' median); with b = 1 the error is 0.040 (still below the field's).
+Caveats: 25 fit days; 83 days lost to the ≥ 3-town rule (towns joined the network through 2024–25); one station
+scores it. **Reading:** day-to-day PM2.5 in Kandy is mostly regional air that the island network sees in real time;
+the extension's driver model does not. **Next (a build step, not done):** re-weight the extension tier's daily
+modulation (T and B) to the network anomaly where ≥ 3 towns report (fallback: current drivers), and drive "Now" from the
+live network. The network never uses the Kandy station, so the station stays an independent check of the timing.
