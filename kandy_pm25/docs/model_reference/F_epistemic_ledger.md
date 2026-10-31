@@ -7325,3 +7325,31 @@ filter order); immaterial.
 **Consequence:** none for production. It adds a local line to the mechanism behind F.152–F.155 (sharpening the season
 to FECT imports an inflated swing) and is consistent with the field's fixed 3.3× against CEA's 1.8–3.1×. Outputs
 `data/processed/experiments/fect_cea_season_ratio_2026-10-29/`.
+
+## F.162 — 🟡 the newer satellite level (V6.GL.03) does not see a post-2023 rise; the station/satellite ratio stepped up when the CEA station restarted in late 2022 (2026-10-31, exploratory, rules fixed before the run)
+
+Question: the 2024–26 extension reads ~40 % low against the CEA station, two thirds of its daily error being level; is
+the station's higher post-2023 level a real rise? `scripts/v6gl03_level_check.py` (rules committed `f7b8d48`,
+amendment 1 `6ba2254` before any value was read: HTTPS range reads; monthly values from the 0.1° files) read ACAG
+V6.GL.03 (1998–2024, recalibrated on newer ground data; `satpmdata` open bucket, us-east-1) for the Kandy window →
+`data/processed/v6gl03/`. q = log(CEA monthly mean / V6.GL.03 at the station cell), months with ≥ 10 valid days.
+
+| | result |
+|---|---|
+| R1: 2024 (Oct–Dec only, 3 months) vs same months 2019–23 | ratio **1.38 [0.56, 2.20]** → V1 by rule, but 3 months cannot decide |
+| R2: 2022-10 → 2023-07 (10 months) vs same months 2019–21 | ratio **1.36 [1.06, 1.77]**: the station rose relative to the satellite already after its restart |
+| V6.GL.03 basin annual 2019–24 | 19.6 / 19.1 / 19.2 / 20.7 / **16.0** / **19.0** (V6.GL.02.04: 19.7 / 19.0 / 17.0 / 18.7 / 20.9 / –) |
+| delivered 2024 extension mean vs β × V6.GL.03 2024 | **15.4 vs 15.2** (the extension's 2024 level already matches the new satellite) |
+| monthly r, CEA vs V6.GL.03 (0.1° cell) | 0.09 (the monthly satellite product barely tracks the station) |
+
+**Reading.** Neither satellite version shows a post-2023 rise: V6.GL.03 puts 2024 at an ordinary level (19.0) and
+the delivered extension already sits there (15.4 vs β × 19.0 = 15.2). The station/satellite ratio stepped up by ~1.36×
+when the station came back from its 2021-07 → 2022-10 shutdown and stays there (2024 point estimate 1.38). So most of
+the "−40 %" is the station reading higher after its restart, not the model falling behind a real rise — unless the
+rise is local and invisible to the satellite. The two satellite versions also disagree on 2021–23 (+13 %, +11 %,
+−24 %), so V6.GL.02.04's apparent 2022–23 rise, which made the F.132 held-out bias −1 %, is version-dependent.
+**Decision: no model change.** Adopting V6.GL.03 for 2024 would move it by about −1.6 %; anchoring 2025–26 to the
+post-restart station would carry the step into the map. **Ask CEA:** what changed at the October 2022 restart
+(instrument, calibration, inlet, siting)? **Say:** "against the newer satellite product, the 2024 level is ordinary;
+the CEA station has read about a third higher, relative to the satellite, since it restarted in late 2022."
+The remaining post-2023 weakness is day-to-day timing (no skill beyond season), the F.155 track.

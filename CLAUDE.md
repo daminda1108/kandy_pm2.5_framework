@@ -800,7 +800,7 @@ python src/comparison/publication_figures.py --all
 Forward list only; history in `memory/SESLOG.md`. The 2026-10-06 list is archived verbatim (`docs/claude_md_archive/CLAUDE_archived_blocks.md`, 2026-10-21). **Exams finished 2026-10-26.** Next arcs: ENSO MPhil (PGIS grant due **30 Oct**, in `#el nino`), FECT + IWMI outreach.
 
 ### 0. User actions (critical path)
-1. **CEA letter + R&D agreement** — draft in `kandy_pm25/docs/governance_drafts_2026-10-20.md`; disclose uses already made (β, daily cycle, interval). Blocks pushing and publication; CEA-dependent results are marked provisional. **Also ask (2026-10-22): the PM2.5 instrument/method, the units of the gas channels, the surveyed station coordinates, and the 04 LT ozone anomaly (calibration cycle?).**
+1. **CEA letter + R&D agreement** — draft in `kandy_pm25/docs/governance_drafts_2026-10-20.md`; disclose uses already made (β, daily cycle, interval). Blocks pushing and publication; CEA-dependent results are marked provisional. **Also ask (2026-10-22): the PM2.5 instrument/method, the units of the gas channels, the surveyed station coordinates, and the 04 LT ozone anomaly (calibration cycle?). Also (F.162, 2026-10-31): what changed at the October 2022 restart after the 2021-07 shutdown (instrument, calibration, inlet, siting)? The station/satellite ratio stepped up 1.36× then.**
 2. **AI-use statement** with a supervisor (same file); check Faculty policy.
 3. **Read the thesis end to end** (frozen 2026-10-21; rules in `CHANGELOG_thesis.md`). Submission ~November.
 4. **Push decision:** framework commits since 2026-10-20 are local only. **Webapp pushed live 2026-10-29** (redesign A, `c2d40e4`; user accepted the CEA-based text before the agreement); release repo untouched.
