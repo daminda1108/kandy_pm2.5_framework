@@ -20,7 +20,8 @@ Scoring, descriptive only: daily basin anchor at the CEA station (the pattern is
 means (>= 18 h). Periods: fit window 2019-01-01 -> 2021-06-30 and seen-held-out 2022-10-01 -> 2023-12-31. Metric as
 confirm_background_season.py H1: each series divided by its window mean, daily squared error; paired V0 - V4 and
 V3 - V4 with 95 % month-block intervals (4,000, seed 20261031); monthly max/min swing; daily r; within-month anomaly r.
-Out: data/processed/experiments/v4_anchor_2026-10-31/{result.json, T_{arm}.parquet}
+Out: data/processed/experiments/v4_anchor_2026-10-31/{result.json, T_{arm}.parquet, pre_weekly/ (T and B before the
+     weekly step, the extension tier's training target; added 2026-10-31 after the first run, outputs only)}
 """
 from __future__ import annotations
 
@@ -170,7 +171,14 @@ def main() -> int:
     T = {}
     for arm, frame, col, season in (("control", d, "label_control", True), ("v4", dv4, "label_v4", False)):
         models = fit(frame, col, feats)
-        T[arm] = weekly({y: build_T(models, feats, y, obs_h, obs_m, cea_r, season) for y in YEARS})
+        pre = {y: build_T(models, feats, y, obs_h, obs_m, cea_r, season) for y in YEARS}
+        T[arm] = weekly(pre)
+        for y, t in pre.items():                    # pre-weekly anchor + its background: the extension tier's target
+            (EXP / "pre_weekly").mkdir(exist_ok=True)
+            t.to_parquet(EXP / "pre_weekly" / f"T_kandy_hourly_{y}_{arm}.parquet", index=False)
+            b_annual = (1 - bv.FRAC_LOCAL_YEAR[y]) * float(vand.loc[y, "L_corrected"])
+            bv.build_B_v2(y, b_annual, T_override=t).to_parquet(
+                EXP / "pre_weekly" / f"B_background_hourly_{y}_v2_{arm}.parquet", index=False)
         print(f"  {arm} built", flush=True)
     B = {"control": {}, "v4": {}}
     for y in YEARS:
