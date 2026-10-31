@@ -7394,3 +7394,43 @@ days r 0.639 → **0.729**, RMSE 12.30 → 11.78 (level bias unchanged −39 %, 
 2025 0.656 → 0.685 · 2026 0.540 → **0.754**. **Held-out days only (2025-10 →, 104 days):** daily r 0.518 → **0.725**,
 within-month anomaly r 0.198 → **0.731**, level-scaled RMSE 9.45 → **7.40** (station's own monthly climatology 8.2).
 "Now" tier NOT changed: it would need the public GitHub Action to query CEA's AirShare server hourly — the user decides.
+
+## F.166 — 🟡 plan items 1a, 1b, 1d: three checks, no change (2026-10-31, exploratory, rules fixed before each run)
+
+Plan `docs/improvement_plan_2026-10-31.md`. **1a (interval after F.165):** `kandy_cea_interval_check.py` on the rebuilt
+2024–26 field: coverage 0.668 → **0.700**, misses almost all ABOVE the band (0.30), re-centred 0.843 → **0.857**: the
+band is centred low (the level step, F.164), not too narrow (gotcha #75); re-centred coverage inside the 0.85–0.92 window
+→ no refit. **1b (k per season × model level band, `binned_interval_widening_test.py`, committed before running):**
+held-out 2021-07 → 2023 coverage overall 0.871 → 0.859, above 35 µg/m³ 0.771 → **0.755**, JJA 0.711 → 0.795 → **R2,
+keep k = 1.55**. Episode misses are not a width problem: on those days the model is low. **1d (field + CAMS blend of
+within-month daily anomalies, `cams_stacking_test.py`, committed before running):** coefficients 0.81 / 0.32; held-out
+anomaly r 0.718 → 0.733, paired squared error −0.0036 [−0.0089, +0.0016] → **R2, no change**. Described only: adding
+GEOS-CF as a third input gives −0.0050 [−0.0101, −0.0001] (r 0.739) — a candidate for a future registered test, not
+adopted post hoc.
+
+## F.167 — 🟢 the weekly rhythm of the valley's own pollution, fitted to the CEA station and built in (2026-10-31, exploratory, rules fixed before the run)
+
+F.157 had measured Sunday mornings 21 % cleaner than weekday mornings at the station, with the field showing under half.
+`scripts/weekly_cycle_test.py` (committed before running): factors w by day type (workday / Saturday / **rest = Sunday or
+a Sri Lankan public holiday incl. the Full Moon Poya days**, `holidays` LK) × local band (night 22–05, morning 06–09,
+midday 10–16, evening 17–21), fitted at the station cell 2019-01 → 2021-06, curfews excluded; held out 2021-07 → 2023.
+
+| fitted w | night | morning | midday | evening |
+|---|---|---|---|---|
+| rest day | 1.097 | **0.873** | 0.912 | 0.944 |
+| Saturday | 1.052 | 0.981 | 1.082 | **1.107** |
+
+Held out: RMS log error of the field's day-type × band profile against the station's **0.118 → 0.062 (−47 %)**; paired
+daily squared error −0.0017 [−0.0046, +0.0014] (not worse) → **R1 ADOPT**. **Built** by `scripts/weekly_cycle_apply.py`
+(new chain step after sharpening and after `extension_network_timing.py`; marked `weekly_factor`, refuses a second run):
+T × w with B held fixed, so the change lands on the local increment; each band renormalised to its fit-period mean;
+hours with T50 ≤ 0.1 left unscaled; on network days (2025–26) the daily mean is kept as the network set it; the
+2024–26 background's coherence cap re-applied. A first implementation pushed the change through the increment with a
+factor g = 1 + (w − 1)·mean_T/mean_inc and produced per-hour factors up to 3.4 on small-increment hours; rejected for the
+form above (factors 0.90–1.15). Backups `decomp/backup_pre_weekly_2026-10-31/`.
+**Result:** annual means change ≤ 0.1 % (2019–23), f 0.5045 → 0.5051, eps0 3.065 → 3.069; T-lock 0.003; QA PASS 0.0010.
+Rest-day ÷ workday morning ratio in the delivered field **0.938 → 0.818** (station, Sundays: 0.788). At CEA: all-days
+daily r 0.598 → 0.600, held-out 2022–23 0.537 → 0.541, RMSE 8.62 → 8.58. Release port `scripts/weekly_cycle.py`
+(embedded factors; T parity with the framework 1e-14). Rest-day nights +10 % and Saturday evenings +11 % are fitted
+values, not explained (holiday-eve activity is a guess); quote the morning effect.
+**Say:** "Sunday and holiday mornings in the map are now about a fifth cleaner than workday mornings, as at the station."
