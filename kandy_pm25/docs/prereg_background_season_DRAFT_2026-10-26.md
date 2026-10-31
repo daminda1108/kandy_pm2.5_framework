@@ -89,6 +89,27 @@ usually shrink, so these are upper estimates.
   up to 18 months; no other change.
 - H2 and H3 never decide adoption; they are reported whatever they show.
 
+## 6a. DRAFT amendment A (2026-10-31) — a second arm with reference-equivalent labels (plan 3a/3b; for the user's read)
+
+**Why.** F.162/F.163 trace the season defect to the low-cost label itself; F.168 shows a correction fitted only on
+the Colombo BAM removes it out of fold (swing 2.25 → 1.06) and brings Akurana's swing to the Kandy station's (1.36 →
+0.99, seen data). V3 repairs the season downstream; V4 repairs it at its cause.
+
+**V4 construction (to be frozen in a script with a parity check before lodging, built and inspected only on dates
+before the confirmation window):**
+1. Label: `ref_eq = 15.59 + 0.541·cf_1 − 0.155·RH` (F.168 all-months fit, coefficients frozen), PurpleAir QC as in
+   `calibrate_fect.py`; **RH rule [user decision]:** proposed cap at 74 % (the Colombo 95th percentile); hours with no
+   RH dropped.
+2. T(t): the same lag-free LightGBM (features, hyper-parameters, conformal wrap unchanged) retrained on `ref_eq`.
+3. Sharpening: the CEA hour-of-day shape (F.137) and the weekly factors (F.167) kept; **seasonal sharpening to FECT
+   removed**. Level: β refitted by the F.132 rule (CEA 2019-01 → 2021-06) on the V4 anchor.
+4. Field: the frozen builders, unchanged.
+
+**Hypothesis H1b (co-primary [user decision]).** As H1, with V4 in place of V3. If co-primary, H1 and H1b are tested
+with Holm's correction at one-sided 0.05.
+**Decision.** H1b supported → V4 adopted (it fixes the cause); otherwise H1 decides as in §6. Both supported → V4.
+**Power.** Not yet computed for V4; the F.155 resampling will be repeated on V4 (seen data) before lodging.
+
 ## 7. Deviations
 
 Any change after lodging is written as a dated amendment before the confirmation data are analysed. Bugs found after
