@@ -796,6 +796,13 @@ python src/comparison/publication_figures.py --all
    agreement + email (no registration); WorldCover publishes no all-ocean tiles (404 = skip).
 
 
+118. **🔴 Re-running `kandy_driver_tier_build.py` silently erases the tail correction and the interval widening
+   (2026-10-31, F.170).** Both rewrite the driver tier's output in place and mark nothing, so the shipped 2024–26 tier lost
+   them after a rebuild by 2026-10-12 (0 h > 55 µg/m³, interval width 18 vs 29) and every gate passed. Found only by a
+   sandbox rerun of the documented chain with a parity gate. **Rule: after any driver-tier rebuild run both `--apply`
+   steps, then check hours > 55 and the interval width against the locked years; the steps should mark their output and
+   `kandy_extension_fields.py` should refuse an unmarked tier (gotcha #109 pattern).**
+
 ## Pending Tasks (updated 2026-10-27)
 
 Forward list only; history in `memory/SESLOG.md`. The 2026-10-06 list is archived verbatim (`docs/claude_md_archive/CLAUDE_archived_blocks.md`, 2026-10-21). **Exams finished 2026-10-26.** Next arcs: ENSO MPhil (PGIS grant due **30 Oct**, in `#el nino`), FECT + IWMI outreach.
