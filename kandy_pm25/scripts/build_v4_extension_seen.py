@@ -57,7 +57,9 @@ def sandbox(arm):
             shutil.copy2(src / f"B_background_hourly_{y}_v2.parquet", de / f"B_background_hourly_{y}_v2.parquet")
         else:
             src = EXP / "pre_weekly"
-            shutil.copy2(src / f"T_kandy_hourly_{y}_v4.parquet", ta / f"T_kandy_hourly_{y}.parquet")
+            t = pd.read_parquet(src / f"T_kandy_hourly_{y}_v4.parquet")
+            t["T_q05"] = t["T_q95"] = t.T_q50     # V4 built the median only; the steps scale q05/q95, nothing scores them
+            t.to_parquet(ta / f"T_kandy_hourly_{y}.parquet", index=False)
             shutil.copy2(src / f"B_background_hourly_{y}_v2_v4.parquet", de / f"B_background_hourly_{y}_v2.parquet")
     return S, ta, de, st, rp
 
