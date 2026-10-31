@@ -32,6 +32,13 @@ Rules (fixed before the run)
      how far beta would move) and the annual year-to-year correlation of each with the station.
   No model change in this script. Adopting V6.GL.03 means refitting beta and rebuilding the chain (gotcha #53), a
   separate decision for the user.
+AMENDMENT 1 (2026-10-31, before any value was read; method only, rules unchanged): s3fs is broken in this
+  environment, so files are read over HTTPS (bucket region us-east-1) by range requests. Each 0.01 deg file stores the
+  Kandy window inside one gzip chunk (1,750 x 2,000 cells, ~6 MB), so the 72 monthly 0.01 deg files would cost ~0.5 GB.
+  MONTHLY values therefore come from the 0.1 deg files (CNNPM25c0p10, ~1 MB each, read whole): station = the 0.1 deg
+  cell containing the station (no 3 x 3), basin = the 0.1 deg cells whose centres fall within the PINN box widened by
+  0.05 deg. R1/R2 compare a ratio over time at one fixed cell, so a consistent 11 km cell is sufficient. ANNUAL values
+  stay at 0.01 deg (6 files, range reads).
 Out: data/processed/v6gl03/v6gl03_level_check.json
 Usage: python scripts/v6gl03_level_check.py --pull   then   python scripts/v6gl03_level_check.py --score
 """
@@ -57,32 +64,43 @@ YEARS = range(2019, 2025)
 NB, SEED = 4000, 20261031
 
 
-def _window(ds, key):
-    """Basin mean over the PINN box and the 3 x 3 mean at the station, reading only the Kandy window."""
+def _window(ds, key, coarse=False):
+    """Basin mean over the PINN box and the station value, reading only the Kandy window.
+    Fine (0.01 deg): box cells and the 3 x 3 mean at the station. Coarse (0.1 deg): cells whose centres fall within
+    the box widened by 0.05 deg, and the single cell containing the station (amendment 1)."""
     lat, lon = ds["lat"][:], ds["lon"][:]
-    li = np.where((lat >= BB["lat_min"] - 0.02) & (lat <= BB["lat_max"] + 0.02))[0]
-    lj = np.where((lon >= BB["lon_min"] - 0.02) & (lon <= BB["lon_max"] + 0.02))[0]
+    pad = 0.06 if coarse else 0.02
+    li = np.where((lat >= BB["lat_min"] - pad) & (lat <= BB["lat_max"] + pad))[0]
+    lj = np.where((lon >= BB["lon_min"] - pad) & (lon <= BB["lon_max"] + pad))[0]
     sub = np.asarray(ds[key][li.min():li.max() + 1, lj.min():lj.max() + 1], float)
     sla, slo = lat[li.min():li.max() + 1], lon[lj.min():lj.max() + 1]
-    box = sub[np.ix_((sla >= BB["lat_min"]) & (sla <= BB["lat_max"]), (slo >= BB["lon_min"]) & (slo <= BB["lon_max"]))]
+    w = 0.05 if coarse else 0.0
+    box = sub[np.ix_((sla >= BB["lat_min"] - w) & (sla <= BB["lat_max"] + w),
+                     (slo >= BB["lon_min"] - w) & (slo <= BB["lon_max"] + w))]
     i, j = int(np.abs(sla - STATION[0]).argmin()), int(np.abs(slo - STATION[1]).argmin())
-    return float(np.nanmean(box)), float(np.nanmean(sub[i - 1:i + 2, j - 1:j + 2]))
+    stn = sub[i, j] if coarse else np.nanmean(sub[i - 1:i + 2, j - 1:j + 2])
+    return float(np.nanmean(box)), float(stn)
+
+
+BASE = "https://satpmdata.s3.us-east-1.amazonaws.com/V6GL03"
 
 
 def pull() -> None:
+    import fsspec
     import h5py
-    import s3fs
-    fs = s3fs.S3FileSystem(anon=True, client_kwargs={"region_name": "us-west-2"})
+    fs = fsspec.filesystem("http")
     OUT.mkdir(parents=True, exist_ok=True)
     for kind in ("Annual", "Monthly"):
         rows = []
+        coarse = kind == "Monthly"                       # amendment 1
         for y in YEARS:
             months = [None] if kind == "Annual" else range(1, 13)
             for m in months:
                 tag = f"{y}01-{y}12" if m is None else f"{y}{m:02d}-{y}{m:02d}"
-                key = f"satpmdata/V6GL03/CNNPM25/{kind}/AS/V6GL03.CNNPM25.AS.{tag}.nc"
-                with fs.open(key, "rb", block_size=2 ** 20) as fh, h5py.File(fh, "r") as ds:
-                    basin, stn = _window(ds, "PM25")
+                url = (f"{BASE}/CNNPM25c0p10/{kind}/AS/V6GL03.CNNPM25.0p10.AS.{tag}.nc" if coarse
+                       else f"{BASE}/CNNPM25/{kind}/AS/V6GL03.CNNPM25.AS.{tag}.nc")
+                with fs.open(url, "rb", block_size=2 ** 20) as fh, h5py.File(fh, "r") as ds:
+                    basin, stn = _window(ds, "PM25", coarse)
                 rows.append({"year": y, "month": m, "basin": basin, "station": stn})
                 print(kind, tag, round(basin, 2), round(stn, 2), flush=True)
         df = pd.DataFrame(rows)
