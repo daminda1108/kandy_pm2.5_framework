@@ -7500,3 +7500,44 @@ window can confirm it. **Consequence:** V4 is the arm to freeze in amendment A (
 co-primary status). No production change. Outputs `data/processed/experiments/v4_anchor_2026-10-31/`.
 **Say:** "On days already examined, the anchor retrained on reference-corrected labels matches the station's seasonal
 cycle; the prospective test is registered but not yet run."
+
+## F.170 — 🔴 the shipped 2024–26 extension has lost its tail correction and interval widening (found 2026-10-31 by a parity gate)
+
+Found by `scripts/build_v4_extension_seen.py`, which reruns the documented extension chain (gotcha #53) in a sandbox with
+the production scripts. Its control arm reproduces the shipped driver stage exactly (B identical, 0.0) and the shipped
+locked 2019–23 T after the weekly step exactly (0.0), but not the shipped 2024–26 T: the shipped files carry **neither
+`extension_tail_correction --apply` nor `extension_interval_widening --apply`** (their jsons are dated 2026-08-10 and
+2026-08-08; the driver tier has since been rebuilt from the current locked T).
+
+| 2024–26 T | hours > 55 µg/m³ | p99 | mean 90 % interval width |
+|---|---|---|---|
+| locked 2019–23 (per year) | 29 | 47.4 | 23.3 |
+| documented chain (sandbox) | 11–28 | 46–48 | 29–36 |
+| **shipped** (2024 / 2025; also the 2026-10-12 backup) | **0** | 39–41 | **17–18** |
+
+This is gotcha #76's defect returning silently: the tail correction and widening rewrite the driver tier's output, so
+any later `kandy_driver_tier_build.py` run erases them unless both are re-applied, and nothing marks or checks it.
+It was already present on 2026-10-12 (backup `backup_fect_diurnal_2026-10-12`). **Consequences:** the shipped
+2024–26 field and webapp under-state episodes and intervals; F.165's and F.166's 2024–26 numbers (network timing,
+interval check 1a) were computed on the un-corrected tier and should be re-run after the fix. **Not fixed yet**
+(production change; user decision). Fix: rebuild the extension chain from the driver tier, and make the tail and
+widening steps mark their output so `kandy_extension_fields.py` refuses an unmarked tier (gotcha #109 pattern).
+
+## F.171 — 🟡 V4 on the 2024–26 tier (seen dates): matches the station's season and beats the delivered construction, ties V3 (2026-10-31, exploratory, decides nothing)
+
+`scripts/build_v4_extension_seen.py`: the documented extension chain (driver tier → tail → widening → network timing →
+weekly) run on the V4 locked anchor (F.169) and on the production one (control), sandboxed. Gates reported, not
+refused, after F.170 (deviation recorded in the script; committed `92266c9` and the two follow-up commits before any
+V4 extension value was read). Daily basin T at CEA, F.169's metric:
+
+| window | days / months | squared error V0 / V3 / V4 | V0 − V4 | V3 − V4 | swing station / V0 / V3 / V4 |
+|---|---|---|---|---|---|
+| 2024 | 58 / 3 | 0.065 / 0.067 / 0.073 | −0.008 [−0.056, +0.026] | −0.005 [−0.032, +0.015] | 1.58 / 1.67 / 1.40 / 1.35 |
+| 2025-01 → 2026-10 | 145 / 11 | 0.110 / 0.053 / 0.060 | **+0.049 [+0.018, +0.092]** | −0.007 [−0.024, +0.003] | 2.25 / 3.33 / 1.87 / **2.20** |
+
+Annual means V4 vs control: 15.43 / 14.33 / 16.10 vs 15.67 / 14.62 / 16.68 (the level is not scored). Within-month
+anomaly r 0.67–0.69. **Reading:** on the extension the season fix holds against the delivered construction (V0) and V4
+gives the station's swing most closely, but V3 and V4 are not separable on 145 days. 2024 has 3 months of CEA data and
+says nothing. **Consequence for the registration:** the prospective window is scored on this tier, where V3 and V4
+look alike; co-primary H1/H1b with Holm costs power on a near-tie. No production change. Outputs
+`data/processed/experiments/v4_anchor_2026-10-31/{ext_control, ext_v4, extension_result.json}`.
