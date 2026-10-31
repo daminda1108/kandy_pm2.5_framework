@@ -7,7 +7,7 @@ correlates with regional IQAir towns at r 0.79, against 0.54 for GEOS-CF: day-to
 advected regional air (F.15). The CEA AirShare network (IQAir towns from 2024-06, data/external/cea/network_daily.csv)
 reports in real time, never uses the Kandy station, and so is an admissible driver for the map and for "Now".
 
-Scored quantity, LEVEL-FREE so the station's post-2022 step (F.162) cannot matter: the within-month daily anomaly
+Scored quantity, LEVEL-FREE so the station's post-2022 step (F.164) cannot matter: the within-month daily anomaly
   a(d) = log x(d) - mean of log x over the station's reporting days in that calendar month (same year),
 computed on the common day set. Station: CEA Kandy AAQMS daily means (hourly file, t_local, days with >= 18 h; plus the
 network file's Kandy rows for days the hourly file lacks).

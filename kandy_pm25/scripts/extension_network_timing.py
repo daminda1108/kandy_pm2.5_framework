@@ -1,7 +1,7 @@
 """extension_network_timing.py -- give the 2024-2026 extension tier the day-to-day timing of the island network
-(2026-10-31, adopts F.163).
+(2026-10-31, adopts F.165).
 
-F.163: on held-out days the within-month daily anomaly of the CEA IQAir towns within 150 km of Kandy (median of each
+F.165: on held-out days the within-month daily anomaly of the CEA IQAir towns within 150 km of Kandy (median of each
 town's own anomaly; >= 3 towns) tracks the Kandy station's anomaly at r 0.79, against 0.18 for the extension field;
 fitted slope b = 0.49 (network_daily_timing_test.json). This step replaces the extension's within-month DAILY anomaly
 with b x N on days the network covers. Everything else is kept:
@@ -51,7 +51,7 @@ def main() -> int:
     a = ap.parse_args()
     test = json.loads((DEC / "network_daily_timing_test.json").read_text(encoding="utf-8"))
     if not test["R1_held_sqerr_Nstar_minus_F"]["adopt"]:
-        raise SystemExit("F.163 rule did not adopt the network driver; refusing.")
+        raise SystemExit("F.165 rule did not adopt the network driver; refusing.")
     b = float(test["b_fit"])
     N, towns = NT.network_index()
     N = N.dropna(); N.index = pd.DatetimeIndex(N.index).normalize()
