@@ -7475,3 +7475,28 @@ depend on the RH treatment, because at Akurana's humidities the correction acts 
 design must fix an RH rule for saturated channels before use** (candidate: cap at the Colombo fit range, 74).
 Outputs `data/processed/experiments/reference_label_2026-10-31/result.json`.
 **Say:** "Corrected with a reference monitor in Colombo, the low-cost sensors' seasonal swing matches the Kandy station's."
+
+## F.169 — 🟢 V4 built on seen dates: the anchor retrained on the Colombo-corrected label, with no seasonal sharpening to FECT, matches the station's season and beats production and V3 (2026-10-31, exploratory, decides nothing)
+
+Plan 3b, amendment A of the background-season pre-registration DRAFT. Script `scripts/build_v4_anchor_seen.py`
+(choices in its docstring, committed `a63acab` before the run). Label F.168 C1 with the PurpleAir's own RH capped at 74
+(19,241 of 19,475 training rows have sensor RH); production features and LightGBM settings; production final hour shape
+and weekly factors; no month factor. **Parity gate passed:** the control arm reproduces production T (1e-15) and B
+(1e-14) in every year. Scores: daily basin anchor at the CEA station, each series ÷ its window mean (the F.155 H1
+metric), 95 % month-block intervals.
+
+| window | days | squared error V0 / V3 / **V4** | V0 − V4 | V3 − V4 | monthly swing obs / V0 / V3 / V4 | daily r V0 / V3 / V4 |
+|---|---|---|---|---|---|---|
+| 2019-01 → 2021-06 (fit years of β, F.137) | 608 | 0.211 / 0.131 / **0.131** | +0.080 [+0.041, +0.123] | 0.000 [−0.017, +0.018] | 3.45 / 4.10 / 2.73 / **3.22** | 0.61 / 0.72 / **0.73** |
+| 2022-10 → 2023-12 (seen, held out from β) | 250 | 0.193 / 0.125 / **0.109** | +0.084 [+0.033, +0.143] | +0.016 [+0.001, +0.030] | 1.84 / 3.50 / 1.90 / **1.95** | 0.54 / 0.64 / **0.69** |
+
+Within-month anomaly r is unchanged (0.67–0.72 in all arms): V4 fixes the season, not the day-to-day. f per year
+0.485–0.520 (control 0.491–0.525): the partition does not move.
+**Reading.** Correcting the label at its cause gives the station's seasonal swing in both windows (V3 under-shoots it in
+the fit years, 2.73 vs 3.45, because it flattens the increment's season by construction) and a lower error than V3 in
+2022–23. **Limits:** every CEA day here has been seen (F.130–F.168); the label coefficients come from Colombo, never
+from CEA, but the construction was chosen after F.152–F.163 had looked at these days. Only the registered prospective
+window can confirm it. **Consequence:** V4 is the arm to freeze in amendment A (user decisions pending: RH rule,
+co-primary status). No production change. Outputs `data/processed/experiments/v4_anchor_2026-10-31/`.
+**Say:** "On days already examined, the anchor retrained on reference-corrected labels matches the station's seasonal
+cycle; the prospective test is registered but not yet run."
