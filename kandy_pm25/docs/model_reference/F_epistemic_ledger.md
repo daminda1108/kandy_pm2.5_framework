@@ -7434,3 +7434,44 @@ daily r 0.598 → 0.600, held-out 2022–23 0.537 → 0.541, RMSE 8.62 → 8.58.
 (embedded factors; T parity with the framework 1e-14). Rest-day nights +10 % and Saturday evenings +11 % are fitted
 values, not explained (holiday-eve activity is a guess); quote the morning effect.
 **Say:** "Sunday and holiday mornings in the map are now about a fifth cleaner than workday mornings, as at the station."
+
+## F.168 — 🟢 a label correction fitted only on the Colombo BAM removes the low-cost label's seasonal and night distortion (2026-10-31, exploratory, rules fixed before the run)
+
+Plan item 3a (`docs/improvement_plan_2026-10-31.md`). Script `scripts/reference_equivalent_label_test.py`, rules in its
+docstring, committed `16afc2c` before the first run. PurpleAir 29677 vs the Colombo BAM (OpenAQ 7802, the F.162 gate's
+choice), 17,618 paired hours, 37 months; every month predicted by a fit that never saw it (leave-one-month-out);
+1,000 month-block resamples, 95 % intervals. Inputs cf_1 and hourly RH only (no hour-of-day term).
+
+| candidate (out-of-fold daily) | level-free error E | swing ratio R2 | night − midday R3 |
+|---|---|---|---|
+| C0 production (Barkjohn, RH fixed at 80) | 0.094 [0.063, 0.130] | 2.25 [1.61, 3.14] | +0.22 [+0.16, +0.28] |
+| **C1 linear: ref = 15.59 + 0.541 cf_1 − 0.155 RH** | **0.012 [0.009, 0.016]** | **1.06 [0.70, 1.21]** | **+0.03 [+0.00, +0.05]** |
+| C2 log-log + RH, RH² | 0.014 [0.012, 0.017] | 1.02 [0.66, 1.17] | +0.01 [−0.02, +0.05] |
+
+**Selected C1 (lowest E) → PASS** (swing not inflating; night interval within ±0.05). Coefficients above are the
+all-months fit. Level was not scored (the anchor is re-levelled to β × satellite, F.132).
+**Supporting only (CEA days seen before):** applied to the FECT raw records (QC fault mask; RH capped 98.9, missing RH
+→ 80), F.163's measures vs the CEA station:
+
+| unit | label | days | S1 Jun–Sep ÷ Nov–Mar | S3 swing ratio |
+|---|---|---|---|---|
+| Akurana | production | 281 | 0.62 [0.54, 0.69] | 1.36 [1.21, 1.67] |
+| Akurana | **C1** | 281 | **0.79 [0.65, 0.89]** | **0.99 [0.88, 1.31]** |
+| Hantana | production | 245 | 0.23 [0.16, 0.44] | 1.95 [1.32, 3.02] |
+| Hantana | C1 | 245 | 0.36 [0.31, 0.61] | 1.44 [0.85, 1.78] |
+
+(Day counts exceed F.163's because the raw QC'd records are used here, not the training frame's filtered label.)
+**Reading.** The production label's distortion is mostly the fixed-RH term: with hourly RH and locally fitted
+coefficients the Colombo swing and night biases vanish out of fold, and at Akurana the label's seasonal swing then
+matches the reference station's. Hantana keeps part of its seasonal fall (ridge site; real site-to-station difference
+cannot be separated, F.163).
+**Consequence:** C1 is the candidate label for the registered rebuild (3b); no production change. Limits: one coastal
+sensor and one reference. **The RH response is fitted on Colombo sensor RH 49–74 % (5th–95th percentile), while
+Akurana's RH channel reads ≥ 99 % in 58 % of hours (saturated) and Hantana's in 13 %**, so at Kandy the RH term is an
+extrapolation. Post-hoc sensitivity (descriptive, after the run): Akurana S3 1.00 [0.92, 1.24] with RH capped at 74,
+0.97 [0.84, 1.26] with saturated hours dropped (126 days); Hantana S3 1.11 under both. The Kandy swing result does not
+depend on the RH treatment, because at Akurana's humidities the correction acts mainly through its intercept
+(+0.2 to +4 against the production line's −1.1), lifting clean days, the low-end crush F.162 named. **The 3b label
+design must fix an RH rule for saturated channels before use** (candidate: cap at the Colombo fit range, 74).
+Outputs `data/processed/experiments/reference_label_2026-10-31/result.json`.
+**Say:** "Corrected with a reference monitor in Colombo, the low-cost sensors' seasonal swing matches the Kandy station's."
