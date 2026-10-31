@@ -9,8 +9,6 @@ Writes into kandy_webapp/data/static/:
                       plausible-map envelope (k in {0, 0.15, 0.30, 0.45} x {satellite, terrain only}; F.142) and the
                       production k; the browser builds the plausible maps for any hour from these and the hour's B, T,
                       BLH, with the same increment split and eps-floor as the delivered field
-  built.json          urban development: share of built-up land (ESA WorldCover 2021, 10 m, class 50) in each cell
-                      of the 3-D terrain grid (terrain3d.json, 150 x 150, rows south -> north), percent
 Usage: python scripts/webapp_a_static.py
 """
 from __future__ import annotations
@@ -63,26 +61,7 @@ def main() -> int:
         "H_ridge_m": float(M["H_ridge_m"]), "kappa_production": float(M["kappa"]),
         "kappas": [0.0, 0.15, 0.30, 0.45], "eps_floor": meta.get("eps_floor", 0),
         "source": "S_emit_kandy.npz, M_confinement_kandy.npz; envelope from F.142; scripts/webapp_a_static.py"})
-    built()
     return 0
-
-
-def built() -> None:
-    import rasterio
-    from rasterio.windows import from_bounds
-    T = json.loads((WEB / "static" / "terrain3d.json").read_text(encoding="utf-8"))
-    n = T["n"]
-    with rasterio.open(REPO / "data" / "raw" / "land_cover" / "esa_worldcover_2021_10m.tif") as d:
-        dl, db = (T["lon1"] - T["lon0"]) / (n - 1), (T["lat1"] - T["lat0"]) / (n - 1)
-        win = from_bounds(T["lon0"] - dl / 2, T["lat0"] - db / 2, T["lon1"] + dl / 2, T["lat1"] + db / 2, d.transform)
-        a = d.read(1, window=win, boundless=True, fill_value=0)
-    b = (a == 50).astype(float)                                  # 50 = built-up
-    rows = np.array_split(np.arange(b.shape[0]), n); cols = np.array_split(np.arange(b.shape[1]), n)
-    g = np.array([[b[np.ix_(r, c)].mean() for c in cols] for r in rows])[::-1]   # raster north-up -> rows south -> north
-    write(WEB / "static" / "built.json", {"n": n, "lat0": T["lat0"], "lat1": T["lat1"], "lon0": T["lon0"], "lon1": T["lon1"],
-          "pct": [int(round(100 * x)) for x in g.ravel()],
-          "source": "ESA WorldCover 2021 v200, 10 m, class 50 (built-up), share per cell of the terrain grid"})
-    print(f"  built-up: valley mean {100 * g.mean():.1f} %, max {100 * g.max():.0f} %")
 
 
 if __name__ == "__main__":
