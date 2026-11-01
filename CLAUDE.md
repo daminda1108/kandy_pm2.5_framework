@@ -801,7 +801,9 @@ python src/comparison/publication_figures.py --all
    them after a rebuild by 2026-10-12 (0 h > 55 µg/m³, interval width 18 vs 29) and every gate passed. Found only by a
    sandbox rerun of the documented chain with a parity gate. **Rule: after any driver-tier rebuild run both `--apply`
    steps, then check hours > 55 and the interval width against the locked years; the steps should mark their output and
-   `kandy_extension_fields.py` should refuse an unmarked tier (gotcha #109 pattern).**
+   `kandy_extension_fields.py` should refuse an unmarked tier (gotcha #109 pattern).** **Done 2026-11-01:** the steps write
+   `tail_factor` / `widen_k`, refuse a second run, and every later step (network timing, weekly, extension fields) refuses
+   a tier missing an earlier mark; to rebuild, rerun from `kandy_driver_tier_build.py` (F.170 addendum).
 
 ## Pending Tasks (updated 2026-10-27)
 

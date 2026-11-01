@@ -60,6 +60,9 @@ def main() -> int:
         tp, bp = STG / f"T_kandy_hourly_{y}_drv.parquet", DEC / f"B_background_hourly_{y}_v2_drv.parquet"
         T, B = pd.read_parquet(tp), pd.read_parquet(bp)
         assert (pd.to_datetime(T.datetime_utc) == pd.to_datetime(B.datetime_utc)).all(), f"{y}: T/B clocks differ"
+        missing = [c for c in ("tail_factor", "widen_k") if c not in T.columns]
+        if missing:                                   # gotcha #118: the tail and widening steps must have run
+            raise SystemExit(f"{y}: T lacks {missing}; run the chain from kandy_driver_tier_build (gotcha #53)")
         if "net_factor" in T.columns or "net_factor" in B.columns:
             if not a.force:
                 raise SystemExit(f"{y}: already carries net_factor; rerun the chain from its head or pass --force")

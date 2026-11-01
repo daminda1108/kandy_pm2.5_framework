@@ -7523,6 +7523,28 @@ interval check 1a) were computed on the un-corrected tier and should be re-run a
 (production change; user decision). Fix: rebuild the extension chain from the driver tier, and make the tail and
 widening steps mark their output so `kandy_extension_fields.py` refuses an unmarked tier (gotcha #109 pattern).
 
+**F.170 addendum — fixed (2026-11-01, user decision "Fix it now").** The documented chain was rerun in production from the
+driver tier: `kandy_driver_tier_build --years 2024 2025 2026` → `extension_tail_correction --apply` →
+`extension_interval_widening --apply` → `extension_network_timing` → `weekly_cycle_apply` → `build_additive_field_v2` →
+`kandy_extension_fields --years 2024 2025 2026` → `build_additive_field_v3` → `webapp_export` → `webapp_a_static`. The
+locked 2019–23 T and B were first restored to their pre-weekly state (`backup_pre_weekly_2026-10-31`), so every step ran
+once and in order. **Parity:** locked 2019–23 T, B and v3 field identical to the pre-fix shipped files (max |Δ| 0.0);
+2024–26 T (q05/q50/q95) and B identical to the sandbox control arm of F.171 (0.0). **Restored:** hours > 55 µg/m³
+0 → 35 / 28 / 36 (2024 / 2025 / 2026-to-July; locked 29/yr), p99 41.1 → 48.8 (2024; locked 47.4), anchor interval width
+17.9 → 29.4 (2024); annual means +0.25 µg/m³ (tail validation: corrected/truth mean 1.00, p99 1.01). Coherence cap
+holds (0 hours). T-lock 0.000; v3 eps0 3.069; webapp QA **PASS 0.0011**. Backup of the pre-fix products
+`decomp/backup_pre_ext_fix_2026-11-01/`. **Guards added (gotcha #118):** the tail step writes `tail_factor` and the
+widening step `widen_k`; each refuses a second run; network timing and weekly refuse a tier lacking the earlier marks;
+`kandy_extension_fields.py` refuses a T without all four marks (its default `--years` is now 2024–26).
+**Re-run of the F.165/F.166 extension checks:** at the CEA station, 2024–26 daily r 0.729 → 0.728, RMSE 11.78 → 11.62,
+level bias −39.2 → −38.4 %, within-month anomaly r 0.668 → 0.639; by year r 2024 0.734, 2025 0.687, 2026 0.744 — F.165's
+conclusion stands. Interval (F.166 1a): 2024–26 hourly coverage 0.700 → **0.877**, all misses above (0.123), re-centred
+0.928; JJA 0.639. **Side effect, recorded and not tuned:** the quantile-indexed tail factor also stretches the daily
+cycle at the station, morning-peak/midday 1.84 → **2.14** (station 1.52 on the same 2024–26 hours),
+night/midday 0.75 → 0.69 (station 0.74), shape r 0.973. Candidate follow-up: fit the tail factor by (month, hour) or
+re-apply the CEA hour shape after it — needs its own spec. Locked 2019–23 numbers unaffected; cams_stacking (1d) and
+1b scored only 2021–23 and are unaffected.
+
 ## F.171 — 🟡 V4 on the 2024–26 tier (seen dates): matches the station's season and beats the delivered construction, ties V3 (2026-10-31, exploratory, decides nothing)
 
 `scripts/build_v4_extension_seen.py`: the documented extension chain (driver tier → tail → widening → network timing →

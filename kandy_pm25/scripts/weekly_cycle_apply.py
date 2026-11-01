@@ -53,6 +53,10 @@ def main() -> int:
     frames = {}
     for y in list(LOCKED) + list(EXT):
         tp, bp, T, B = load(y)
+        if y in EXT:                                  # gotcha #118: the extension steps must already be in the file
+            missing = [c for c in ("tail_factor", "widen_k", "net_factor") if c not in T.columns]
+            if missing:
+                raise SystemExit(f"{y}: T lacks {missing}; run the chain from kandy_driver_tier_build (gotcha #53)")
         if "weekly_factor" in T.columns:
             if not force:
                 raise SystemExit(f"{y}: already carries weekly_factor; rerun the chain or pass --force")

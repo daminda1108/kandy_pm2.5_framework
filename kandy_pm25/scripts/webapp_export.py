@@ -256,7 +256,7 @@ CITIES = {
         integrity=("Research model. The annual level is the Van Donkelaar (ACAG V6) "
                    "satellite product scaled to the Central Environmental Authority's Kandy "
                    "monitoring station (fitted 2019 to mid-2021, checked on 2022-2023). The "
-                   "daily cycle is fitted to that station too; the seasonal swing is larger "
+                   "daily cycle and the weekly rhythm (quieter Sunday and holiday mornings) are fitted to that station too; the seasonal swing is larger "
                    "than the station's, and day to day the field does about as well as a "
                    "scaled reanalysis. The "
                    "fine within-city pattern is a satellite level surface times terrain "

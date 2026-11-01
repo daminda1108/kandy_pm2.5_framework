@@ -84,6 +84,9 @@ def build_year(year, clim, grid):
         print(f"  {year}: SKIP (missing {tf.name} or {bf.name})")
         return None
     T = pd.read_parquet(tf)
+    missing = [c for c in ("tail_factor", "widen_k", "net_factor", "weekly_factor") if c not in T.columns]
+    if missing:                                       # gotcha #118: a rebuilt driver tier that skipped a step
+        raise SystemExit(f"{year}: {tf.name} lacks {missing}; run the chain from kandy_driver_tier_build (gotcha #53)")
     T["t"] = pd.to_datetime(T.datetime_utc, utc=True)
     B = pd.read_parquet(bf)
     B["t"] = pd.to_datetime(B.datetime_utc, utc=True)
@@ -131,7 +134,7 @@ def build_year(year, clim, grid):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--years", nargs="+", type=int, default=[2024, 2025])
+    ap.add_argument("--years", nargs="+", type=int, default=[2024, 2025, 2026])
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     OUT.mkdir(parents=True, exist_ok=True)
