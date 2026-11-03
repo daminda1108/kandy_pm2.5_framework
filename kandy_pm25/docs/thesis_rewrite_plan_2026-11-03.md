@@ -14,7 +14,22 @@ Decided with the author on 2026-11-03, after the external thesis review (7/10) a
 | who writes | Claude edits the sources, the author reviews each built chapter |
 | where | new text goes in `#writing/theses/a/`; `#writing/pool/` stays untouched so thesis B remains frozen. A pool section that needs changing is copied into `theses/a/` and re-pointed in `thesis.md` |
 | freeze | lifted for this rewrite; `CHANGELOG_thesis.md` records it as one entry, not line by line |
-| deadline | fixed; date to be given by the author |
+| deadline | submission late November 2026; the author reviews first, then the supervisors |
+
+## Schedule (working back from ~28 Nov)
+
+| by | step | who |
+|---|---|---|
+| 3 Nov | title, abstract, Chapters 3 and 2 | done |
+| 6 Nov | Chapter 1 and Chapter 4 (conclusions, future work) | Claude |
+| 8 Nov | whole-thesis pass: precision and repetition, prose, declaration, appendix fixes, TOC; full build | Claude |
+| 8–11 Nov | author's read of the complete draft; Claude applies the comments | author, then Claude |
+| 12 Nov | draft to Dr Ranatunga and Dr Dehideniya | author |
+| 12–21 Nov | supervisor review (about a week; the PGIS grant is due 15 Nov in the same window) | supervisors |
+| 21–26 Nov | supervisor comments applied; final build; AI-use statement; reproduction check | both |
+| ~28 Nov | submission | author |
+
+If the CEA agreement is signed before submission, the "provisional" wording is updated; if not, it stays.
 
 ## Framing
 
