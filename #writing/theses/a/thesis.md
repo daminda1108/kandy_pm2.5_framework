@@ -83,33 +83,35 @@ Plan: kandy_pm25/docs/thesis_rescope_plan_2026-09-18.md
 
 {{include:pool/ch07_making_sure/11-s-exposure-weighting.md shift=1}}
 
+{{include:theses/a/cea_evaluation.md}}
+
+{{include:theses/a/rh_scenario.md}}
+
 {{include:theses/a/validation_results_lead.md}}
 
-{{include:pool/ch07_making_sure/08-s-checks-kandy-carry-weight.md shift=1}}
+{{include:theses/a/checks_kandy.md}}
 
 {{include:theses/a/kandy_daily_record.md}}
 
-{{include:theses/a/cea_reference.md}}
+{{include:theses/a/sensor_interval.md}}
 
 {{include:theses/a/local_fraction_measured.md}}
 
-{{include:pool/ch07_making_sure/07-s-model-across-ten-cities.md shift=1}}
+{{include:theses/a/transfer_lead.md}}
+
+{{include:theses/a/ten_cities.md shift=1}}
 
 {{include:theses/a/kandy_model_rung.md}}
-
-{{include:pool/ch07_making_sure/09-s-interval-calibration.md shift=1}}
-
-{{include:theses/a/rh_scenario.md}}
 
 {{include:pool/ch08_where_it_stops/00-ch-model-stops.md shift=1}}
 
 {{include:pool/ch08_where_it_stops/01-s-observation-sets-problem.md shift=1}}
 
-{{include:pool/ch08_where_it_stops/02-s-test-holds-support-fixed.md shift=1}}
+{{include:theses/a/support_fixed.md shift=1}}
 
 {{include:pool/ch08_where_it_stops/03-s-resolution-tested-refuted.md shift=1}}
 
-{{include:pool/ch08_where_it_stops/04-s-spatial-contrast-lost.md shift=1}}
+{{include:theses/a/contrast_lost.md shift=1}}
 
 {{include:theses/a/spatial_bridge.md}}
 

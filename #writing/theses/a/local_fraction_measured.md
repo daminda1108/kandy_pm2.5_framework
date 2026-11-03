@@ -32,8 +32,8 @@ while regional plumes that also carry the tracers change the slope, so it is an 
 directions, not an upper bound. Restricted to the station's record from October 2022, which was not used to fit the
 level, the same estimator gives {{claim:lfs.e2.co_p5_heldout.f}} ({{claim:lfs.e2.co_p5_heldout.lo}} to
 {{claim:lfs.e2.co_p5_heldout.hi}}) over {{claim:lfs.e2.heldout.months}} months, against
-{{claim:lfs.model.e2_heldout_cell}} for the model on the same hours; this check was added after the specification, at
-an external reviewer's suggestion.
+{{claim:lfs.model.e2_heldout_cell}} for the model on the same hours; this check was added after the specification and is
+exploratory.
 
 {{tbl:T3_local_fraction}}
 

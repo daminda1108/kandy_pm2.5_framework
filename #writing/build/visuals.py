@@ -203,9 +203,9 @@ VISUALS: dict[str, tuple[str, str]] = {
         "F11_uncertainty",
         "Interval calibration at the two Kandy low-cost sensors, which also trained the anchor, so "
         "this is an in-sample check. The misses lean to one side, and removing each sensor's own "
-        "median offset raises coverage. At the regulatory station, which the anchor was not trained "
-        "on, the interval as first delivered was too narrow on both sides and was widened; that "
-        "check is reported in the text."),
+        "median offset raises coverage. At the regulatory station the interval built from the "
+        "anchor's quantiles alone was too narrow on both sides, which is why the delivered interval "
+        "is widened ({{ref:s-interval-calibration}})."),
     "chemistry": (
         "F6_chemistry",
         "A chemical check on the decomposition's load-bearing assumption, using back-trajectory "

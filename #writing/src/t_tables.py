@@ -832,8 +832,8 @@ def t2_panels():
 def t9_1_next_v2():
     write("T9_1_next_v2", "Measurement priorities for Kandy, and the kind of evidence behind each",
           ["action", "what it would settle", "what ranks it, and of what kind"],
-          [["Continuous stations whose readings reach the estimate daily (CEA, NBRO, the university "
-            "network), of whatever kind are available",
+          [["Continuous stations whose readings reach the estimate daily (CEA, NBRO), of whatever kind "
+            "are available",
             "the daily city level",
             f"RE-ANALYSIS (post hoc): one station read daily {tok('v2.review.k.day1.median')} per cent, "
             f"two {tok('v2.review.k.day2.median')}; as a calibration only, "

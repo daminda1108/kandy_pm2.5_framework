@@ -3617,6 +3617,52 @@ def precip_ladder(c: Claims) -> None:
               n=p5["with_precip"]["n"], source=src, ledger="F.112",
               note="direction holds, magnitude roughly halves")
 
+def cea_late_2026_10_31(c: Claims) -> None:
+    """F.164: the station/satellite ratio after the station's late-2022 restart; F.167: the weekly rhythm built in."""
+    f = REPO / "data" / "processed" / "v6gl03" / "v6gl03_level_check.json"
+    if f.exists():
+        j = json.loads(f.read_text(encoding="utf-8"))["R2_2022_23_vs_2019_21"]
+        c.add("ceastep.ratio", round(j["ratio"], 2), stat="station/satellite ratio, 2022-10..2023 over 2019..2021 (V6.GL.03)",
+              n=j["months"], source=f.name, ledger="F.164")
+        c.add("ceastep.lo", round(j["ci95_ratio"][0], 2), stat="95% bootstrap, lower", n=j["months"], source=f.name, ledger="F.164")
+        c.add("ceastep.hi", round(j["ci95_ratio"][1], 2), stat="95% bootstrap, upper", n=j["months"], source=f.name, ledger="F.164")
+    f = DEC / "weekly_cycle_test.json"
+    if f.exists():
+        j = json.loads(f.read_text(encoding="utf-8"))
+        c.add("wk.held_rms_old", round(j["held_profile_rms_log"]["old"], 3), stat="held-out RMS log error, day-type x band profile, before",
+              n=j["hours"]["held"], source=f.name, ledger="F.167")
+        c.add("wk.held_rms_new", round(j["held_profile_rms_log"]["new"], 3), stat="held-out RMS log error, day-type x band profile, after",
+              n=j["hours"]["held"], source=f.name, ledger="F.167")
+        c.add("wk.rest_morning", round(j["w"]["rest|morning"], 2), stat="fitted rest-day/workday factor, morning band",
+              n=j["hours"]["fit"], source=f.name, ledger="F.167")
+    f = DEC / "weekly_cycle_apply.json"
+    if f.exists():
+        j = json.loads(f.read_text(encoding="utf-8"))["years"]
+        mx = max(abs(j[y]["annual_mean_change_pct"]) for y in ("2019", "2020", "2021", "2022", "2023"))
+        c.add("wk.annual_change_max", round(mx, 1), stat="largest |annual mean change| from the weekly step, 2019-2023 (%)",
+              n=5, source=f.name, ledger="F.167")
+    f = DEC / "year_varying_season_2026_10_26.json"
+    if f.exists():
+        j = json.loads(f.read_text(encoding="utf-8"))
+        P = j["periods"]
+        ho = P["P4_2022-10_2023-08"]
+        c.add("season.ho.obs_maxmin", round(ho["monthly_maxmin"]["obs"], 2), stat="station monthly max/min, held-out window",
+              n=ho["days"], source=f.name, ledger="F.155")
+        c.add("season.ho.field_maxmin", round(ho["monthly_maxmin"]["V0"], 2), stat="delivered field monthly max/min, held-out window",
+              n=ho["days"], source=f.name, ledger="F.155")
+        c.add("season.ho.v3_maxmin", round(ho["monthly_maxmin"]["V3"], 2), stat="background-season arm monthly max/min, held-out window",
+              n=ho["days"], source=f.name, ledger="F.155")
+        c.add("season.2019.obs_maxmin", round(P["P1_2019"]["monthly_maxmin"]["obs"], 2), stat="station monthly max/min, 2019",
+              n=P["P1_2019"]["days"], source=f.name, ledger="F.155")
+        v = j["pooled"]["V3"]
+        c.add("season.v3.adv", round(v["mean"], 3), stat="level-free daily squared-error advantage of V3 over the field, pooled six periods",
+              n=v["n"], source=f.name, ledger="F.155")
+        c.add("season.v3.adv_lo", round(v["ci95"][0], 3), stat="95% month-block bootstrap, lower", n=v["n"], source=f.name, ledger="F.155")
+        c.add("season.v3.adv_hi", round(v["ci95"][1], 3), stat="95% month-block bootstrap, upper", n=v["n"], source=f.name, ledger="F.155")
+        c.add("season.v3.periods", j["support"]["V3"]["periods_nonnegative"], stat="periods with a non-negative advantage",
+              n=6, source=f.name, ledger="F.155")
+
+
 def build() -> dict:
     d = _ladder()
     c = Claims()
@@ -3668,6 +3714,7 @@ def build() -> dict:
     cea_reference(c)
     seasonal_baseline(c)
     interval_background_checks(c)
+    cea_late_2026_10_31(c)
     improvement_2026_10_20(c)
     controlled_rh_kappa(c)
     audit_support_2026_10_21(c)
