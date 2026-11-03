@@ -20,7 +20,7 @@ PRES = W / "presentation"
 FIG = PRES / "figures"
 TH = W / "thesis"
 PAPER = REPO / "results" / "figures" / "paper2026"
-OUT = PRES / "S_20_005_presentation_v2.pptx"
+OUT = PRES / "S_20_005_presentation.pptx"
 
 INK = RGBColor(0x22, 0x22, 0x22)
 MUTED = RGBColor(0x59, 0x59, 0x59)
