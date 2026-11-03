@@ -28,13 +28,13 @@ influenced by a local authority. For Kandy, under the background and minimum-inc
 assumptions set out in {{ref:s-partition-constraint-rather-than}}, the constrained decomposition
 assigns about half of modelled concentration to the local increment and the remainder to the
 regional background. This fraction is a bound set by a non-negativity constraint on the local
-increment, not a value identified by data. It is a property of the decomposition, not a measurement of where material was emitted:
+increment; the data do not identify it. It is a property of the decomposition and does not measure where material was emitted:
 the increment is defined by spatial structure and timing, so it includes particulate mass formed
 inside the basin from any precursors and excludes regionally formed mass whatever its origin.
 
 That fraction is not directly comparable with the local shares reported by source apportionment,
 of about one quarter, and it does not show a larger scope for local action. It does not imply that eliminating every local source would remove about half the
 concentration, because the model contains no chemistry and
-part of the increment is formed in the atmosphere rather than emitted. The decomposition is a
-constrained split, not a source apportionment, and {{ref:s-partition-constraint-rather-than}}
+part of the increment is secondary aerosol formed in the atmosphere. The
+decomposition is a constrained split of concentration, and {{ref:s-partition-constraint-rather-than}}
 states in full what it does and does not support.

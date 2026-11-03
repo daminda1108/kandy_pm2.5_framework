@@ -46,5 +46,5 @@ negative, {{claim:v2.km.reco.unio.gK0_rmse.median}} per cent: the composition pr
 timing, and the two stations are what scale it.
 
 Two qualifications apply. The anchor in the panel cities used the composition prior and
-meteorology only, at daily resolution, not the full predictor set used at Kandy. And the test is
+meteorology only, at daily resolution; the full predictor set used at Kandy was not available there. And the test is
 exploratory: its design was fixed before scoring but was not registered.

@@ -46,8 +46,8 @@ The reason is worth more than the result. The registration expected
 {{claim:chem.mech.registered_n}} cities and the analysis scored {{claim:chem.mech.n}}, because
 **controlling for band removed the cities that carried no band**, which in the frame used at the
 time were exactly the cities of the Chinese national network. Those cities have since been assigned
-to their bands, so the exclusion reflects the frame of the time rather than a property of the
-network. The registered result stands as computed. The deviation is what makes the following table
+to their bands, so the exclusion reflects the frame used at the time and says nothing about the
+network itself. The registered result stands as computed. The deviation is what makes the following table
 possible, and the table is the finding:
 
 | group | cities | correlation of composition with the acquisition advantage |
@@ -58,11 +58,11 @@ possible, and the table is the finding:
 
 **A correlation of {{claim:chem.cluster.pooled.rho}} survives in neither group on its own.** It
 is produced entirely by the gap between two clusters that differ in network, instrument class and
-country as well as in chemistry. This is the confound of {{ref:s-three-confounds-pooled-numbers}} reappearing wearing a
-chemical variable's name, and the only reason it was caught is that the registered design
-controlled for band rather than pooling.
+country as well as in chemistry. This is the confound of {{ref:s-three-confounds-pooled-numbers}} appearing again, here in a
+chemical variable, and it was caught only because the registered design controlled for band
+instead of pooling the cities.
 
-Is the split chemically coherent species by species? The decomposition asserts that the
+A further check is whether the split is chemically coherent species by species. The decomposition asserts that the
 background is aged and the increment fresher. Chemistry orders the species without ambiguity:
 black carbon is emitted directly and has no secondary source, so it is the purest available
 tracer of fresh local material, while sulphate forms over hours to days and is the purest tracer
@@ -78,9 +78,9 @@ estimator that ranks material with no local source above the purest local tracer
 something other than local origin, and what it is measuring is episodic temporal variability:
 dust and sea salt arrive in transport events and are the most episodic species present.
 
-**The species prediction is therefore untested rather than refuted.** Reporting the reversal as a
-chemical result would be reporting an instrument failure as a finding. The controls were read after the run rather than declared before
-it, which is a weakness in the design and not a defence of it.
+**The species prediction is therefore untested; it has not been refuted.** The reversal reflects
+a failure of the estimator and is not reported as a chemical result. The controls were read after
+the run and had not been declared before it, which is a weakness in the design.
 
 What an intervention could remove. The third attempt is the one that works, and it repairs a
 claim {{ref:s-partition-constraint-rather-than}} withdraws. With the local fraction and the secondary share both known, the

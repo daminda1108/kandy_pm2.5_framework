@@ -1,7 +1,7 @@
 ## Summary of established results {#s-summary-established-results}
 
 The measurement establishes, on {{claim:v2.conf.n_cities}} cities registered before their data were
-retrieved, that the value of each observation stream can be measured rather than argued, and it
+retrieved, that the value of each observation stream can be measured directly, and it
 confirms the registered verdicts as constructed: the first two stations used as a recalibration
 help, four more add nothing to that recalibration, and a same-network background series read on the
 day helps more. Those verdicts survive a richer sensorless rung, three other learners and full station

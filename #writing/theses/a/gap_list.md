@@ -17,8 +17,8 @@ does ({{ref:s-cea-reference}}).
 *A separation of local from regional contributions.* The quantity most relevant to local policy
 is the division between what Kandy generates and what arrives from outside it, and no measurement
 at one point can separate the two. The monsoon result of Abeyratne and Ileperuma is suggestive,
-but it concerns gases rather than particulate mass and establishes a seasonal pattern rather than
-a partition.
+but it concerns gases, and what it establishes is a seasonal pattern in them; it does not
+partition particulate mass.
 
 *Current data.* The Kandy reference monitor that anchored one of the published calibrations
 [@Attanayake2025] is no longer operating, and a discontinued record cannot inform current

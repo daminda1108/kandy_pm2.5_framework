@@ -2,8 +2,8 @@
 
 An information budget is a statement of which observations a given tier of the model is allowed to
 use. The code that builds each tier checks itself against that statement, so a tier cannot reach a
-data source it is not entitled to. The restriction is enforced by the program rather than by the
-author remembering to honour it.
+data source it is not entitled to. The restriction is enforced by the program and does not depend on
+the author remembering it.
 
 {{dia:tiers}}
 
@@ -34,6 +34,6 @@ The sensorless tier as finally specified carries {{claim:bud0c.n_features}} pred
 {{claim:bud0c.n_geo_features}} are static geography. {{ref:s-dependence-estimator}} shows that this width is not
 incidental to the results. In the redesigned version of the ladder that the confirmation tests
 used, the same geographic predictors are computed at random points in each city's urban centre
-rather than averaged over its monitoring sites, because a predictor that a city without monitors
+instead of being averaged over its monitoring sites, because a predictor that a city without monitors
 cannot compute is not sensorless. The tier's prediction is the median over five learner seeds,
 and a station-day enters only if at least eighteen of its twenty-four hours are present.

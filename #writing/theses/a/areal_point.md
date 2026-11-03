@@ -23,10 +23,9 @@ above the cell mean, and this is also where a low-cost sensor's calibration erro
 is estimated from the local spatial variability of the field itself, so it grows in structured
 hours and shrinks when the basin is well mixed.
 
-This level of description is not decoration, and the clearest demonstration is a diagnosis it
-makes available. The interval is nominal at ninety per cent by construction and empirically
-checked here, which is the distinction that matters: conformal calibration earns its coverage
-under exchangeability [@Vovk2005; @Angelopoulos2023], and hourly air quality in a monsoon
+This level of description makes a diagnosis available. The interval is nominal at ninety per
+cent by construction and is checked empirically here. The distinction matters because conformal
+calibration guarantees coverage only under exchangeability [@Vovk2005; @Angelopoulos2023], and hourly air quality in a monsoon
 climate is not exchangeable, so the
 nominal level is a design target and the measured coverage is the evidence. Coverage is scored in
 two places with different meanings. At the two low-cost sensors, which calibrated the anchor, the

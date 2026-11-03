@@ -5,16 +5,16 @@ where it was built with only two anchor stations and scored against the stations
 ({{ref:s-borrowed-ground-truth}}). Three axes are
 scored separately: how well the model reproduces the seasonal cycle, how well it reproduces the
 daily cycle, and how far its annual level sits from the observed one. The figure below gives all
-three for every city, with the axes kept apart rather than combined into a single score. Reading
+three for every city, each axis in its own column. Reading
 across a row shows one city's profile; reading down a column shows how consistent the model is on
 that axis. The spread down the diurnal column is the result that matters most, and {{ref:s-checks-kandy-carry-weight}}
 returns to it.
 
 {{fig:scorecard}}
 
-Three axes are reported separately and never averaged, because averaging a skill percentile
-across metrics produces a meaningless middle, in which two opposite effects can cancel and make a
-model look representative.
+Three axes are reported separately and never averaged, because in an average of skill percentiles
+across metrics two opposite effects can cancel and make a model appear representative when it is
+not.
 
 Seasonal correlation runs {{claim:scorecard.seasonal_r_lo}} to {{claim:scorecard.seasonal_r_hi}}
 across the panel. That number means little on its own, because the composition prior carries a seasonal cycle and the
@@ -28,7 +28,7 @@ construction carries it across the city without degrading it and improves on the
 seasonal skill beyond what two stations already hold.
 
 Diurnal correlation runs {{claim:scorecard.diurnal_r_lo}} to {{claim:scorecard.diurnal_r_hi}}, a much wider range that
-is regime-dependent rather than random, and the same baselines tell the same story. The prior alone carries almost no
+depends systematically on the regime, and the same baselines tell the same story. The prior alone carries almost no
 daily cycle (median {{claim:sbd.prior.median}}), and the model improves on it in {{claim:sbd.above_prior}} cities by a
 median of {{claim:sbd.model_minus_prior}}. The anchor stations' own daily cycle reaches {{claim:sbd.anchors.median}},
 against the model's {{claim:sbd.model.median}}, with the model the better in {{claim:sbd.above_anchors}} cities; where
@@ -39,4 +39,4 @@ spatial rank is estimable at {{claim:scorecard.spatial_estimable}} of the ten ci
 median of {{claim:scorecard.spatial_rho_median}}.
 
 The best case, a city with a dense network scored at forty stations, is shown in
-{{ref:s-ten-city-showcase}} and labelled as the best case rather than as typical.
+{{ref:s-ten-city-showcase}} and is labelled there as the best case; it is not typical of the panel.

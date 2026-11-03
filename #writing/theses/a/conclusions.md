@@ -75,7 +75,7 @@ evidence supports and what it may be used for.
    several times what the same station is worth as a one-off calibration, the gain flattens after a
    few stations, and the kind of station makes no resolvable difference, a result from a post hoc
    re-analysis that needs a registered confirmation. A handful of stations fixes the level and the
-   daily sequence of a city mean, not a neighbourhood map. For Kandy this means the regulatory
+   daily sequence of a city mean but cannot provide a neighbourhood map. For Kandy this means the regulatory
    station's full record entering the estimate daily once a later test record exists, and a
    reference-grade instrument co-located with low-cost sensors to settle the level and the seasonal
    amplitude.

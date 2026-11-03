@@ -5,7 +5,7 @@ direct check. The regulatory agency's network carries low-cost units in {{claim:
 within 150 kilometres of Kandy outside the Colombo area, calibrated against the reference monitor
 they share a site with near Colombo ({{ref:s-local-fraction-measured}}). They report only from
 mid-2024, after the delivered years, so what can be scored is the construction of {{ref:s-regional-background}} applied to 2024
-and 2025, not the delivered series itself. Against the towns' daily median the constructed
+and 2025; the delivered series itself cannot be scored. Against the towns' daily median the constructed
 background correlates at {{claim:bgr.bmeth.r}} ({{claim:bgr.bmeth.r_lo}} to {{claim:bgr.bmeth.r_hi}},
 {{claim:bgr.bmeth.days}} days), and at {{claim:bgr.bmeth.anom}} ({{claim:bgr.bmeth.anom_lo}} to
 {{claim:bgr.bmeth.anom_hi}}) once each month's mean is removed, against {{claim:bgr.kst.anom}} for the

@@ -27,8 +27,8 @@ which is coarser than the cell the model reports on. Taken together the two resu
 usable band from both sides: finer than a cell is unrecoverable, and what remains informative is
 coarser than a cell.
 
-That is a change-of-support statement rather than a data-quality statement, and it has a
-consequence the field does not generally acknowledge. A one kilometre product cannot answer
+That is a statement about change of support; it does not concern data quality. It has a
+consequence that is not generally acknowledged in the literature. A one kilometre product cannot answer
 "which part of this cell is worst" for any city with this structure, however the product is
 built and however much data is used to build it. The approaches that do reach below the grid,
 street-scale dispersion modelling [@Cimorelli2005] and sub-grid downscaling of a chemistry
@@ -37,8 +37,8 @@ what a city in this position does not have.
 
 ### Three things called resolution, and which of them {{this:ch-model-stops}} measures {#s-three-things-called-resolution}
 
-The statement above is easy to over-read, and separating the concepts it touches shows what the
-evidence does and does not reach.
+Separating the concepts the statement above touches shows what the evidence does and does not
+reach.
 
 **The scale at which the atmosphere actually varies.** This is a property of the city. {{ref:s-two-decades-measurement}}
 establishes that it is fine and the variation is large, because a single instrument on a single
@@ -56,8 +56,7 @@ rises with the radius over which a predictor is averaged and peaks above the cel
 {{ref:s-six-negative-results-their}} bounds what a learned pattern adds over the best single predictor. Both are
 statements about a predictor set, not about the atmosphere.
 
-Read together the three give a conditional claim, not a universal one, and the condition is
-worth carrying: **given the globally available covariates that a city with no monitors can
+Read together the three give a conditional claim, and the condition is part of it: **given the globally available covariates that a city with no monitors can
 obtain, sub-kilometre structure cannot be placed, even though it exists and is large.** A
 campaign that measured the structure directly would not be bound by this
 [@Schneider2017; @Gressent2020; @Kamigauti2024], although {{ref:s-deliberate-siting-tested-dense}} finds that siting the

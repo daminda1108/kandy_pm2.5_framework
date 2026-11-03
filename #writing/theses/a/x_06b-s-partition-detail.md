@@ -44,7 +44,7 @@ production background exactly from the stored inputs; the reimplementation is qu
 window forms, which the production sweep does not cover.
 
 **The day boundary and the daily-minimum statistic matter most among the in-day choices.** A
-sensitivity analysis on the production path varied both. Taking the day in local time rather than
+sensitivity analysis on the production path varied both. Taking the day in local time instead of
 UTC raises the fraction by about a hundredth. Replacing the single lowest hour by a less extreme
 statistic (the second-lowest hour, the minimum of a three-hour running mean, or the tenth
 percentile of the day) lowers it by two to five hundredths, which is the size of the low bias of the
@@ -64,7 +64,7 @@ the text.
 The defensible statement is that **under the non-negativity constraint the local fraction lies between about
 {{claim:v2.f.cap_min}} and {{claim:v2.f.cap_max}}**, with {{claim:partition.f}} as the production
 value. It is a bound set by the
-constraint and by the diurnal amplitude of the anchor, not a value that physics has fixed. A reader
+constraint and by the diurnal amplitude of the anchor; physics does not fix its value. A reader
 who rejects the reasoning against windows longer than a day should read the upper end as
 {{claim:field.f_form_roll48}}.
 
@@ -80,7 +80,7 @@ the share of concentration removable by local emission control is larger than th
 implied. Three statements about the new number have to be kept apart, because the strongest reading
 is not supported.
 
-**It is a constrained decomposition, not an observed apportionment.** The constraint rules out
+**It is a constrained decomposition; it is not an observed apportionment.** The constraint rules out
 decompositions that are physically incoherent, given that local sources emit continuously. It
 does not measure how much material comes from where. Filter-based source apportionment
 [@Hopke2016] at Kandy resolves soil, aged sea salt, vehicular, biomass-burning and industrial
@@ -93,7 +93,7 @@ statistic.**
 Local increment is not the same as locally emitted primary material. The model has no
 chemistry, as {{ref:s-excluded-processes-known-limits}} states. Precursors emitted inside the basin can form particulate mass
 inside it, and material formed outside can arrive already aged. The increment is defined by
-spatial structure and timing rather than by origin, so it contains locally formed secondary
+spatial structure and timing, and origin plays no part in the definition, so it contains locally formed secondary
 aerosol and excludes regionally formed aerosol regardless of where the precursors came from.
 {{ref:s-independent-chemical-check}} supplies the one chemical consistency check the thesis has, made within a composition model, and it also refuted the simplest
 reading, that the local increment can be treated as fresh primary aerosol.

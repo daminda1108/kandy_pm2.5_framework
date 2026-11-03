@@ -9,7 +9,7 @@ require.
 
 The earliest study bears directly on the seasonal behaviour of the field. Abeyratne and
 Ileperuma measured sulphur dioxide, nitrogen dioxide and ozone at fixed sites and grouped the
-results by monsoon [@Abeyratne2006], finding the maximum in the north-east monsoon rather than
+results by monsoon [@Abeyratne2006], finding the maximum in the north-east monsoon and not in
 the south-west. Because Sri Lanka's main industrial and urban sources lie to the south-west of
 Kandy, a domestic-source explanation would predict the opposite ordering, and the result is
 consistent with long-range transport during the north-east monsoon. The measurement predates this

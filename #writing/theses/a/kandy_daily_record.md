@@ -23,8 +23,8 @@ when the published record shows high values at several stations across the islan
 represented in the model's inputs. The **day-to-day sequence** is weak: once each month's mean is
 removed, the daily correlation is {{claim:nbrod.anomaly_daily_r}}. Over all days the model's daily
 correlation, {{claim:nbrod.all.model_cell.r}}, is below that of the record's own monthly
-climatology, {{claim:nbrod.all.monthly_climatology_benchmark.r}}, a benchmark that flatters itself
-because it is computed from the record being scored.
+climatology, {{claim:nbrod.all.monthly_climatology_benchmark.r}}, a benchmark with an in-built
+advantage because it is computed from the record being scored.
 
 The split by whether the city's two low-cost sensors were reporting reproduces, at Kandy, the
 pattern found on the ladder ({{ref:s-kandy-model-rung}}). On the {{claim:nbrod.sensors_reported.model_cell.n}}

@@ -54,8 +54,8 @@ The power figures in the table rest on stated assumptions, set before any data e
 analysis (`campaign_power.py`, registered at the Open Science Framework, <https://osf.io/ad3py>). Every test uses a significance
 level of {{claim:camp.alpha}} and power of {{claim:camp.power}}. The within-cell ratio's precision assumes an
 hour-to-hour coefficient of variation of {{claim:camp.cv_site}} at a site, pooled over the
-{{claim:camp.n_pair_locations}} triplets over one week of hourly data; it is the hours averaged, not the number of sites, that make it
-precise. The drainage test is a one-sided sign test with the night as its unit. The rank test compares two
+{{claim:camp.n_pair_locations}} triplets over one week of hourly data; its precision comes from the number of hours averaged more than
+from the number of sites. The drainage test is a one-sided sign test with the night as its unit. The rank test compares two
 correlations that share the observations [@Steiger1980], against the built-up layer's {{claim:camp.benchmark_rho}},
 with the correlation between the two predictors assumed to lie between {{claim:camp.rpp_lo}} and {{claim:camp.rpp_hi}};
 the detectable gain is reported across that range because it cannot be known in advance.

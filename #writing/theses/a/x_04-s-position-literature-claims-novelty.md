@@ -1,9 +1,8 @@
 ## Position in the literature, and claims to novelty {#s-position-literature-claims-novelty}
 
 The question this thesis asks, what an observation is worth before it is bought, is old and has
-been asked well by several fields. Stating what they established is a precondition for claiming
-anything, and the honest position is that the central idea here is not new. What is new is
-narrower, and it is easier to defend once the boundary is drawn.
+been studied in several fields. The central idea here is not new, and what these fields
+established is set out first. What is new is narrower, and it is stated once that boundary is drawn.
 
 **Decision-theoretic value of information** formalised the question in the 1960s. The value of an
 observation is the reduction in expected loss from having it before deciding [@Howard1966]. This
@@ -42,8 +41,8 @@ multi-city panel.
 
 ### Novelty, separated by kind {#s-novelty-separated-kind}
 
-Four different things get called new in this sort of work and conflating them is how novelty
-claims fail under examination.
+Four different things can be called new in work of this kind, and they are treated separately
+here.
 
 **The idea is not new.** Measuring the value of an observation by withholding it, formalising
 that value decision-theoretically, and applying it to air quality networks have all been done,
@@ -52,24 +51,24 @@ otherwise.
 
 The application is close to new, and is the weaker half of the claim. Running the measurement
 in order to advise cities that cannot validate a model, and scoring it on a panel assembled to
-stand in for such cities rather than on the data-rich systems where observation impact is usually
+stand in for such cities instead of on the data-rich systems where observation impact is usually
 studied, is a use of the method this thesis has not found reported. That is a statement about a
 search of the literature and not a proof of absence.
 
 The implementation is new, and is the more defensible half. The tiers of {{ref:s-information-budget}} are nested
-so that withholding a stream reproduces the lower tier exactly rather than approximately, which
-follows from a conservation property of the decomposition, not from a training procedure.
+so that withholding a stream reproduces the lower tier exactly. This exactness follows from a
+conservation property of the decomposition and does not depend on any training procedure.
 Admissibility is asserted in code in both directions, so a tier can neither use a stream it is
 not entitled to nor silently fail to use one it is. {{ref:s-information-budget}} records what the absence of the
 second check cost, which is the argument for it.
 
 One empirical result is new as a finding, independently of the framework that produced it, and
-one methodological result is new as a lesson. The finding is that, for a daily city-mean
+one methodological result is new. The finding is that, for a daily city-mean
 estimate, the value of a station lies mainly in its reading entering the estimate each day:
 stations used only to recalibrate a sensorless estimate recover a small fraction of what the same
 stations recover when read daily, and stations of different kinds read the same way are worth
-about the same. The lesson is that a registered comparison can be run exactly as written and
-still compare unlike things. The registered ladder of this work compared rungs that used their
+about the same. The methodological result is that a registered comparison can be run exactly
+as written and still compare unlike things. The registered ladder of this work compared rungs that used their
 stations in different ways, and the ordering it found between a background series and the first
 local stations disappears when they are used alike ({{ref:s-like-for-like}}).
 Pre-registration fixes how a test is run; it does not check whether its arms differ only in the
@@ -77,7 +76,7 @@ factor under test. Two apparent results, an ordering of acquisition priorities t
 between latitude bands and a monitor-trained covariate deflating the value of the rung above it,
 did not survive averaging over station splits and pairing within city, and are not claimed.
 
-One further boundary belongs here because it is easy to overstate. Leakage from ground monitors
+One further boundary concerns a contribution that could be overstated. Leakage from ground monitors
 into satellite-derived products is a known hazard in this field, and careful work on model
 evaluation already addresses it, including through spatial cross-validation designed to stop
 nearby monitors inflating apparent skill [@Just2020]. What {{ref:s-effect-monitor-trained-covariate}} adds is not the

@@ -2,5 +2,4 @@
 
 {{ref:ch-prior-measurement-gap-leaves}} established that, apart from the regulatory station, Kandy has no continuous published record. {{This:ch-available-data-deliberate-constraint}} sets out what
 it does have, what was obtained from elsewhere, and what was requested and never arrived. The
-constraint that shapes everything after it is stated first, because it was a choice rather than
-an accident.
+constraint that shapes everything after it is stated first, because it was chosen deliberately.

@@ -33,13 +33,13 @@ traffic [@Crippa2020] and inversely with the product of wind speed and boundary-
 identical held-out stations in ten cities the dispersion step lowered rank agreement
 ({{ref:s-spatial-contrast-lost}}), so the delivered field no longer uses it. At the one Kandy site
 with an external record it matched the annual means more closely ({{ref:s-checks-kandy-carry-weight}}),
-which is noted rather than used to choose, because one site cannot outweigh a ten-city test.
+which is noted but did not decide the choice, because one site cannot outweigh a ten-city test.
 
 The two factors are proxies for **where** local material accumulates, not a source inventory. The
 particulate level is carried by *T*(*t*), which is constrained by total observed concentration from
 every source, so the pattern decides only how the local increment is spread. A source that does not
-follow the surface, such as domestic biomass burning on the rural fringe, is placed in the wrong cell
-rather than omitted ({{ref:s-excluded-processes-known-limits}}). In the ten analogue cities this
+follow the surface, such as domestic biomass burning on the rural fringe, is still counted but is placed in
+the wrong cell ({{ref:s-excluded-processes-known-limits}}). In the ten analogue cities this
 construction ranks withheld monitors with a median correlation of
 {{claim:scorecard.spatial_rho_median}}, of the same order as a free built-up land-cover layer
 ({{claim:r2b.rho_BU}}) on a different selection of stations.

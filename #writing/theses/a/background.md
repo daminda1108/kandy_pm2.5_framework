@@ -8,9 +8,8 @@ broadcast to every hour of the day. It is built in three steps.
 that anchors *T*(*t*). That fraction starts from source-apportionment studies of South
 Asian cities and of Kandy itself [@Seneviratne2017], which place the regional contribution at
 roughly three quarters. It is only a starting value: the constraint in the next step
-lowers the background wherever it is inconsistent with the hourly total, and it is that
-constraint, not the literature value, that sets the local fraction reported in
-{{ref:s-partition-constraint-rather-than}}.
+lowers the background wherever it is inconsistent with the hourly total, and the local fraction reported in
+{{ref:s-partition-constraint-rather-than}} is set by that constraint.
 
 **A daily series conditioned on air-mass origin.** Back-trajectories at 850 hPa classify each
 six-hourly arrival as marine or continental. Marine arrivals, which have crossed open ocean,

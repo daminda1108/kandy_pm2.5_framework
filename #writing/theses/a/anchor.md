@@ -30,7 +30,7 @@ withheld at a time [@Romano2019]. The nominal interval is ninety per cent.
 **A level from a satellite surface.** Each year the whole series is shifted by a constant so that
 its annual mean equals the annual mean of the van Donkelaar satellite-derived surface over the
 basin [@vanDonkelaar2021]. The shift moves the level and leaves the shape and the interval width
-unchanged. The target is the **area** mean of the surface, not the reading of a valley-floor
+unchanged. The target is the **area** mean of the surface. It is deliberately not the reading of a valley-floor
 monitor: forcing the basin mean to a valley-floor value over-predicts the ventilated ridge by about a
 factor of two, and {{ref:s-comparing-areal-model-point}} explains why a point on the valley floor is
 not an estimate of the area mean.

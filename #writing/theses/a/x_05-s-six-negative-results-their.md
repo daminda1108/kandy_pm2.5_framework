@@ -57,9 +57,8 @@ exactly as above.
 | the sixty existing predictors | {{claim:emb.rho_existing}} |
 | existing predictors and embeddings together | {{claim:emb.rho_combined}} |
 
-**That table is the trap this thesis has now fallen into three times, and it is shown because
-hiding it would be worse.** Read down the column, the embeddings post the highest median of
-anything tested. They appear to beat the best free raster and to beat the entire sixty-predictor
+**That table is misleading if read as a comparison of medians, and it is shown for that reason.**
+Read down the column, the embeddings have the highest median of anything tested. They appear to beat the best free raster and to beat the entire sixty-predictor
 set at once. Paired within city, which is the only comparison that answers the question, embeddings
 against the benchmark is {{claim:emb.e1.paired}}
 [{{claim:emb.e1.lo}}, {{claim:emb.e1.hi}}], and adding them to the existing predictors is
@@ -82,10 +81,10 @@ any part of this question deserves a further experiment it is that one.
 
 ### Seven further model families, tested {#s-seven-further-model-families}
 
-The registered test compared one learned family against one raster, and a reader is entitled to
-ask whether the conventional spatial toolkit would have done better. Land-use regression,
+The registered test compared one learned family against one raster, which leaves open whether the
+conventional spatial toolkit would have done better. Land-use regression,
 geostatistics, geographically weighted regression and mixed-effects models are the standard tools
-for this problem, and none of them was in the comparison. So all of them were run, on
+for this problem, and none of them was in the comparison. All of them were therefore run, on
 {{claim:tour.cities}} cities and {{claim:tour.stations}} stations with
 {{claim:lur.predictors}} predictors, each fitted with the target city entirely withheld and scored
 on the ranking of that city's stations.

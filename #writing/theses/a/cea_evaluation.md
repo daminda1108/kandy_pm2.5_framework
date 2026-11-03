@@ -157,10 +157,9 @@ and no annual mean moves by more than {{claim:wk.annual_change_max}} per cent.
 
 ### The interval {#s-interval-calibration}
 
-The interval is nominal at ninety per cent, not guaranteed at it: conformal calibration earns its
-coverage under exchangeability [@Vovk2005; @Angelopoulos2023], which strongly dependent environmental
-series do not satisfy, so the station provides an empirical check, not a confirmation of a
-theoretical property. Built from the anchor's conformal quantiles alone, the interval contained
+The interval is nominal at ninety per cent and its coverage is not guaranteed: conformal calibration
+guarantees coverage under exchangeability [@Vovk2005; @Angelopoulos2023], which strongly dependent
+environmental series do not satisfy, so the station provides an empirical check of coverage. Built from the anchor's conformal quantiles alone, the interval contained
 {{claim:ceaiv0.held.coverage}} per cent of the station's held-out hours. The misses fell on both
 sides, {{claim:ceaiv0.held.below}} per cent below and {{claim:ceaiv0.held.above}} per cent above,
 around a median offset of only {{claim:ceaiv0.held.offset}} micrograms per cubic metre, and removing

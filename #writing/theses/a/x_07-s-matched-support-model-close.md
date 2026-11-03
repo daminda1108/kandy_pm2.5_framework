@@ -20,7 +20,7 @@ construction, since on well-ventilated hours the local increment that carries th
 small, and it means the delivered field understates how much the air differs across the city
 from hour to hour.
 
-One mismatch remains and it is stated rather than allowed to flatter the agreement. The observed
+One mismatch remains, and it may make the agreement look better than it is. The observed
 figures are spreads across a city's **stations**; the model's is a spread across its **cells**.
 Matching the averaging window removes the larger part of the discrepancy; comparing an annual
 model contrast with observed values taken at mixed windows would overstate the agreement. The residual is a support difference that cannot be closed

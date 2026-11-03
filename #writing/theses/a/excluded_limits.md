@@ -6,13 +6,13 @@ of the delivered field. Secondary aerosol enters only through the background and
 
 It does not resolve vertical structure. The field is a single layer.
 
-Its spatial pattern is imposed rather than learned, and {{ref:s-six-negative-results-their}} reports what happened when that
+Its spatial pattern is imposed; it is not learned from data, and {{ref:s-six-negative-results-their}} reports what happened when that
 decision was finally subjected to a pre-registered test.
 
 And its emission proxy is a proxy. The surface sets only the shape of the local increment; the
 level is carried by *T*(*t*), which is pinned to total observed concentration from all sources.
-A source that is spatially decoupled from the road network is therefore misplaced rather than
-omitted, and {{ref:ch-model-stops}} gives the measured consequence at a city where that happens.
+A source that is spatially decoupled from the road network is therefore still counted but placed in the
+wrong cells, and {{ref:ch-model-stops}} gives the measured consequence at a city where that happens.
 
 ### Limits of the Kandy sensor record {#s-limits-kandy-sensor-record}
 
@@ -23,7 +23,7 @@ leaving out one month of one sensor at a time it reaches a coefficient of determ
 {{claim:v2.tanchor.lagfree.rmse}} micrograms per cubic metre and a coverage of
 {{claim:v2.tanchor.lagfree.cov90}} for its nominal ninety per cent interval before the conformal correction.
 A variant that also uses the concentrations measured in earlier hours reaches
-{{claim:v2.tanchor.lagged_blend.r2}}, but that variant is a short-range nowcaster rather than a
+{{claim:v2.tanchor.lagged_blend.r2}}, but that variant is a short-range nowcaster and cannot serve as a
 reconstruction, and simple persistence of the previous hour does better still, so its score is not
 evidence for *T*(*t*). Most of the anchor's skill lies in the daily and seasonal variation that the
 validation of the following chapter tests across cities.
@@ -32,7 +32,7 @@ Three further limits concern the low-cost sensor record that shapes *T*(*t*).
 
 **The humidity correction uses a constant relative humidity.** The sensors are corrected with the
 Barkjohn equation [@Barkjohn2021], whose humidity term was evaluated at a fixed relative humidity
-of eighty per cent rather than at the hourly value. Over-reading by an optical sensor follows the
+of eighty per cent instead of at the hourly value. Over-reading by an optical sensor follows the
 humidity cycle, which at Kandy is high at night and in the early morning and lowest in the
 afternoon, so a constant term leaves part of that cycle in the corrected record, and the
 sharpening step then imposes it on *T*(*t*). Recomputing the correction with hourly reanalysis

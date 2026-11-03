@@ -20,7 +20,7 @@ prediction and its outcome, including those that were refuted. Analyses added af
 as the re-analysis of {{ref:s-like-for-like}} and the deployed-model rung of
 {{ref:s-kandy-model-rung}}, are labelled as exploratory wherever they appear; the latter's design was
 committed to the version-control record before it was scored. Quantities and conclusions that changed while this
-document was prepared, and why, are recorded in the repository (`CHANGELOG_thesis.md`) rather than here. The registrations were made by the author, not
+document was prepared, and why, are recorded in the repository (`CHANGELOG_thesis.md`). The registrations were made by the author, not
 by an independent party, and many were lodged within a few weeks of one another, some after the code that would
 score them existed; what a registration guarantees here is that the hypotheses, estimators and pass conditions were
 fixed before the scores were seen, which the registration timestamps and the version-control record allow anyone to
@@ -41,8 +41,8 @@ environment: the test suite passes, every claim regenerates exactly from the sto
 and the dispersion benchmark of {{ref:s-spatial-contrast-lost}} regenerates exactly from raw
 monitoring and satellite inputs for the cities whose ingestion is packaged. That rerun found and
 fixed an uninstallable dependency pin and two untracked input files. It is not an independent
-reproduction: no one outside the project has yet re-run the chain, and this thesis claims a
-documented and partly re-executed workflow, not a demonstrated independent reproduction.
+reproduction: no one outside the project has yet re-run the chain, so this thesis claims only a
+documented and partly re-executed workflow.
 
 ## Data requested but not obtained {#s-data-requested-but-obtained}
 

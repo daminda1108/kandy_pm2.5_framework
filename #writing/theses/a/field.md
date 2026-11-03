@@ -31,8 +31,8 @@ lowest year is 2021, when activity was restricted for part of the year.
 
 All of the spatial structure lies in the local increment, the part of the concentration above the
 background (panel b). It is highest on the built-up valley floor and lowest over the higher ground
-to the south, which is the pattern the emission surface and the confinement term impose. Both are
-imposed rather than fitted to anything measured in Kandy, which is why the pattern is independent
+to the south, which is the pattern the emission surface and the confinement term impose. Neither is
+fitted to anything measured in Kandy, which is why the pattern is independent
 of the two local sensors and also why it has to be tested separately. Across the domain the
 annual mean of the full field, background included, varies by a factor of
 {{claim:kandy.annual_contrast}} between the tenth and ninetieth percentile cells and {{claim:kandy.contrast_maxmin}} between the lowest cell and the highest.
@@ -63,7 +63,7 @@ field the night is the daily minimum, as it is at the regulatory station: the ni
 {{claim:kandy.night_over_midday}} times the midday level (basin mean of the delivered field in 2023, night and midday
 windows as above), because the daily cycle was refitted to that station ({{ref:s-cea-reference}}). The two Kandy
 sensors' record as currently corrected has the opposite ordering, with the night above midday, and the anchor no
-longer follows it there; its agreement with that record in other respects is expected rather than earned, because
+longer follows it there; its agreement with that record in other respects is expected by construction, because
 the temporal anchor is calibrated to those sensors, and {{ref:s-checks-kandy-carry-weight}} explains why it cannot
 be counted as validation.
 
@@ -99,7 +99,7 @@ with regional transport but is not independent evidence of it. It is a model-inf
 episode. The episode falls in the north-east monsoon, the season in which published back-trajectory
 analysis of the national network traces high particulate concentrations to air arriving from eastern
 India and the Bay of Bengal [@Nirmani2025], but that analysis is seasonal and does not establish the
-origin of this particular event. If it was regional, an episode of this kind is, for a local
-authority, a warning to issue rather than an emission to control, and
+origin of this particular event. If it was regional, the appropriate response of a local
+authority to an episode of this kind is mainly a public warning, because controlling local emissions would not remove it, and
 recognising it on the day requires an observation that reaches the estimate on the day, whether
 from a station inside the basin or from a background station outside it.

@@ -22,9 +22,9 @@ deep tropics, is established. The deployed model's own position on the ladder is
 
 {{include:theses/a/x_03-s-information-budget.md}}
 
-{{include:pool/ch06_the_model/04-s-guarantees-enforced-mechanisms-discharged.md}}
+{{include:theses/a/x_04-s-guarantees-enforced-mechanisms-discharged.md}}
 
-{{include:pool/ch07_making_sure/02-s-marginal-predictive-value-each.md}}
+{{include:theses/a/x_02-s-marginal-predictive-value-each.md}}
 
 {{include:theses/a/x_13-s-registered-confirmation.md}}
 
@@ -53,20 +53,20 @@ deep tropics, is established. The deployed model's own position on the ladder is
 {{ref:ch-model-stops}} states that the field is not supported below the kilometre scale. {{This:a-app-spatial}}
 gives the tests behind that statement: six attempts to recover within-city structure, each with
 the effect it could and could not have detected, the model-family comparison that shows the limit
-belongs to the information rather than to one model, the siting experiment, the change of support
+lies in the information and holds for every model family tried, the siting experiment, the change of support
 that explains the limit, the comparison at a matched averaging window, the registered test of what
 additional stations buy for a map, and the result on the radius over which a predictor carries
 information.
 
 {{include:theses/a/x_05-s-six-negative-results-their.md}}
 
-{{include:pool/ch08_where_it_stops/05b-s-deliberate-siting-tested-dense.md}}
+{{include:theses/a/x_05b-s-deliberate-siting-tested-dense.md}}
 
 {{include:theses/a/x_06-s-reason-change-support.md}}
 
 {{include:theses/a/x_07-s-matched-support-model-close.md}}
 
-{{include:pool/ch08_where_it_stops/07b-s-what-stations-buy-map.md}}
+{{include:theses/a/x_07b-s-what-stations-buy-map.md}}
 
 {{include:pool/ch09_what_next/04-s-implications-radius-result.md}}
 
@@ -80,7 +80,7 @@ ten-city transfer.
 
 {{include:theses/a/x_06b-s-partition-detail.md}}
 
-{{include:pool/ch07_making_sure/09b-s-external-representativeness.md}}
+{{include:theses/a/x_09b-s-external-representativeness.md}}
 
 {{include:pool/ch07_making_sure/07c-s-ten-city-showcase.md}}
 
@@ -97,7 +97,7 @@ that could not be interpreted. No chemical measurement at Kandy is involved.
 
 {{include:pool/ch11_appendices/00-app-constants-configuration.md}}
 
-{{include:pool/ch11_appendices/01-app-registered-predictions-their-outcomes.md}}
+{{include:theses/a/x_01-app-registered-predictions-their-outcomes.md}}
 
 {{tbl:T7_5}}
 

@@ -32,8 +32,8 @@ stations, that it hardly depends on the kind of station, and that a neighbourhoo
 reach of a handful of stations at all. Those are the quantities a city choosing what to buy needs.
 
 It does not claim a validated neighbourhood-scale map of Kandy. {{ref:ch-model-stops}} shows that such a
-map cannot be supported at the resolution used, explains why the limit is one of definition
-rather than of data, and shows that a handful of monitoring stations would not supply one either.
+map cannot be supported at the resolution used, explains why the limit arises from definition
+and would not be removed by more data, and shows that a handful of monitoring stations would not supply one either.
 It does not claim that the model represents atmospheric chemistry, because it contains none, and
 the share of concentration it assigns to the local increment is a bound set by a constraint, not
 a source apportionment. It does not claim that the absolute concentration at Kandy is

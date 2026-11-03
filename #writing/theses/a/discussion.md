@@ -19,8 +19,8 @@ field misses the year 2022 almost entirely ({{ref:s-kandy-daily-record}}).
 
 The regulatory station shows where the seasonal cycle goes wrong. On its held-out record the ratio of
 the highest to the lowest monthly mean is {{claim:season.ho.obs_maxmin}} at the station and
-{{claim:season.ho.field_maxmin}} in the field, and that excess, not the day-to-day sequence, is most
-of the field's held-out error ({{ref:s-cea-daily}}). The cause lies in the construction. The anchor's
+{{claim:season.ho.field_maxmin}} in the field. That excess accounts for most of the field's
+held-out error, more than the day-to-day sequence does ({{ref:s-cea-daily}}). The cause lies in the construction. The anchor's
 seasonal swing is sharpened to the two low-cost sensors' climatology, which is fixed, whereas the
 station's swing changes from year to year, from {{claim:season.2019.obs_maxmin}} in 2019 to
 {{claim:season.ho.obs_maxmin}} in the held-out window. The sensors may also overstate it: a
@@ -42,8 +42,8 @@ factor fitted on the station's earlier hours, it contains {{claim:ceaiv.held.cov
 {{claim:ceaiv.held.daily.coverage}} per cent of held-out daily means, and {{claim:kandy.cov90}} per
 cent of the two sensors' hours, with those misses still leaning to one side
 ({{ref:s-interval-calibration}}). Across the ladder's cities, where no such widening was applied,
-the interval under-covers. One qualification applies to the amplitude of the daily cycle rather than its
-timing. The sensor record to which the temporal anchor is sharpened was converted with a constant
+the interval under-covers. One qualification applies to the amplitude of the daily cycle; its timing is
+unaffected. The sensor record to which the temporal anchor is sharpened was converted with a constant
 relative humidity, and repeating the conversion with hourly humidity reduces the ratio of the morning peak to the midday level in that record from {{claim:v2.rh.constant_rh80.peak_to_trough}} to
 {{claim:v2.rh.barkjohn_hourly_rh.peak_to_trough}}. Rebuilt from the training step with that conversion and scored against the regulatory station, the
 anchor's daily agreement worsens (correlation {{claim:rhx.hourly.daily_r}} against
@@ -101,8 +101,7 @@ relative to where people live, and inherits that limitation.
 
 **The partition sits between the two.** The decomposition assigns about half of the
 concentration to the local increment. That value is set by a non-negativity constraint on the
-increment, which caps how large the background can be, so it is a bound and not an
-identification; across the anchored years and every tested form of the constraint it stays close
+increment, which caps how large the background can be, so it is a bound; it does not identify the share; across the anchored years and every tested form of the constraint it stays close
 to half ({{ref:s-partition-constraint-rather-than}}). Two measurement-based diagnostics at the regulatory station test it without forming an identified
 interval: the urban excess over the cleanest regional town gives {{claim:lfs.e1min.f}}, a lower bound because every
 regional sensor is in a town, and a combustion-tracer intercept gives {{claim:lfs.e2.co_p5.f}}, an estimate with
@@ -110,7 +109,7 @@ biases in both directions ({{ref:s-local-fraction-measured}}). The model, at {{c
 cell, is broadly consistent with the second; the rule fixed before the comparison classes it as
 high against the first route, whose bias runs in the direction that would explain the gap. That is not comparable with source-apportionment shares,
 which classify mass by emitting source and not by spatial structure, and it does not establish
-how much of the increment is emitted locally rather than formed in the air, which is the question a composition measurement would answer
+how much of the increment is emitted locally and how much is formed in the air, which is the question a composition measurement would answer
 ({{ref:s-future-background}}).
 
 **What Kandy should measure next.** Each limit above points to the same need, local observation,
@@ -132,9 +131,9 @@ day differs from the first two stations read on the day by
 returns are small for a city mean, and a neighbourhood map is not within reach of a handful of
 stations at all. For Kandy this means continuously reporting stations whose readings enter the
 estimate daily. The national environmental authority's hourly record from 2019 is the nearest
-such source, and could enter the reconstruction day by day for the years it covers rather than
-serve once as a calibration; a regional background series from the National Building Research
-Organisation network is complementary to it, not ranked against it. A reference-grade instrument among the
+such source, and for the years it covers it could enter the reconstruction day by day instead of
+serving once as a calibration; a regional background series from the National Building Research
+Organisation network would complement it. A reference-grade instrument among the
 stations would add what no low-cost sensor can, by settling the level that the independent
 records leave open. The panel on which these values were measured is mostly temperate and mostly
 regulatory, whereas Kandy is tropical and monitored by one regulatory station and two low-cost sensors; nothing in the panel suggests that the value
@@ -159,8 +158,7 @@ a fresh pre-specified test.
 
 Read together, the field is an account of when Kandy's air is worse, through the day, the week and
 the year, on a level anchored to one regulatory station, with a seasonal swing that is too large and
-a spatial pattern that is imposed, not measured. That is less than a validated map, and the map should not be read
-as one: its differences between cells are a hypothesis to be tested, not a ranking of
-neighbourhoods. It is also more than Kandy has
-had, and each of its limits points to a specific measurement, set out in {{ref:ch-measure-next}}
+a spatial pattern that is imposed and unmeasured. It is not a validated map: its differences
+between cells are a hypothesis to be tested and do not rank neighbourhoods. It nevertheless adds to
+what was previously available for Kandy, and each of its limits points to a specific measurement, set out in {{ref:ch-measure-next}}
 and carried into the further work of {{ref:a-conclusions}}.

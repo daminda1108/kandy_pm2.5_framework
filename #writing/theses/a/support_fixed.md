@@ -18,7 +18,7 @@ isolate location as its only cause, and it does not validate any modelled PM2.5 
 
 The model returns exactly unity, for the unavoidable reason that it is being asked about one
 pixel twice. The observed ratio is larger than the model's entire dynamic range across Kandy. Read
-with the caveats above, that is evidence that variation inside a cell can be large, not a measured
+with the caveats above, that is evidence that variation inside a cell can be large. It does not measure a
 contrast attributable to location alone.
 
 Two further limitations apply. Of the survey's
@@ -27,5 +27,5 @@ at a common upper value and several more are binned, leaving only
 {{claim:spatial.transect_distinct_obs}} distinct observations, so the rank correlation across all
 sites is a weak test and {{this:ch-model-stops}} does not lean on it. And a second apparent pair in the
 survey, a school junction and its grounds, proves on inspection to carry a single coordinate for
-both sites, so the model's unit ratio there is an artefact of the question, not a result.
-That pair is excluded.
+both sites, so the model's unit ratio there is an artefact of the question, and that pair
+is excluded.

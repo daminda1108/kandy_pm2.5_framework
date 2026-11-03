@@ -19,7 +19,7 @@ towns reported, the Kandy station exceeds the median of the towns by a local sha
 which this route counts as regional, so both values are lower bounds on Kandy's local share.
 
 **Combustion-tracer intercept.** The regulatory station also measures carbon monoxide and nitrogen dioxide, which
-come mainly from local combustion. This route is a separate diagnostic rather than an independent validation: its
+come mainly from local combustion. This route is a separate diagnostic and cannot serve as an independent validation: its
 particulate record for January 2019 to June 2021 is the one that sets the field's level ({{ref:s-cea-reference}}),
 although the level factor corrects only the mean while this route uses the relation between particulate matter and
 the tracers. Within each month the particulate concentration was regressed on the tracer, and the

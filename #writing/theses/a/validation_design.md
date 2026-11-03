@@ -3,7 +3,7 @@
 Kandy has three local PM2.5 records and none of them is a spatially resolved reference field. The
 two low-cost sensors cannot serve as a check: the temporal anchor is trained on them, its interval
 is calibrated on them and its amplitude is sharpened to them ({{ref:s-temporal-anchor}}), so
-agreement with them measures the calibration, not the model. The regulatory station in the city
+agreement with them measures the calibration and says little about the model. The regulatory station in the city
 centre is used in two ways: its record to June 2021 sets the field's level, the shape of its
 daily and weekly cycles and the width of its interval, and its record from October 2022 to August
 2023, after a gap in operation, checks all of them ({{ref:s-cea-split}}). No local dataset can score the spatial pattern, because no
@@ -41,14 +41,14 @@ physical resemblance to Kandy, the feature the construction depends on. In each,
 model was built as at Kandy but given only what Kandy has: two anchor stations, the same free
 satellite and reanalysis inputs, and the same spatial factors. It was then scored against the
 stations withheld from it. One difference is deliberate and declared: in these cities the annual
-level is set by the two anchor stations rather than by the satellite surface, so the level score
+level is set by the two anchor stations and not by the satellite surface, so the level score
 here does not test the satellite level that Kandy uses. The third line below does.
 
 {{dia:protocol}}
 
 The reduction is what makes the test informative. Scoring a model that has seen thirty monitors
-measures a capability the target city will never possess, and reporting that number as though it
-described the target is the most common way this class of model is oversold. Three axes are
+measures a capability the target city does not possess, and reporting that number as though it
+described the target overstates the model's skill there. Three axes are
 scored separately and never combined: the seasonal cycle (the correlation of monthly means), the
 daily cycle (the correlation of the mean for each hour of the day) and the annual level. The
 pattern's rank against the withheld stations is scored as a fourth. These are climatological
@@ -61,13 +61,12 @@ information budget, and it uses many more cities than the second. A cross-city e
 described in full in {{ref:a-app-panel}}, defines a sequence of information budgets: a sensorless
 tier that uses only inputs available everywhere, then the same tier with a small number of local
 stations added, either as a calibration or read on the day. Each tier is scored in every city
-against monitors withheld from it, so the gain from each added stream is a measurement rather than
-an assertion. The thesis calls the sequence the **ladder** and each tier a **rung**. The registered
+against monitors withheld from it, so the gain from each added stream is measured. The thesis calls the sequence the **ladder** and each tier a **rung**. The registered
 confirmation of the ladder scored {{claim:v2.conf.n_cities}} cities that had played no part in its
 design, and Kandy contributes nothing to any of its panels.
 
-The ladder's own sensorless rung is a generic learner of the daily city mean, not the model
-deployed at Kandy. To make the ladder a validation of the deployed model, the model's temporal
+The ladder's own sensorless rung is a generic learner of the daily city mean and differs from the
+model deployed at Kandy. To make the ladder a validation of the deployed model, the model's temporal
 anchor was added to it as two further rungs. Only the anchor is needed, because the field's city
 mean is *T*(*t*) to within {{claim:gauge.drift_hi_pct}} per cent. The first rung runs the anchor's chain with no stations at all: the
 composition prior, shifted each year to the satellite level. The second runs it as deployed at
@@ -76,8 +75,8 @@ and amplitude correction but never read on the day being predicted. Both are sco
 days, the same withheld stations and the same random choices of stations as the ladder's own
 rungs, so the deployed model is placed directly against the generic sensorless learner, against
 the same two stations used only as a calibration of that learner, and against the same two stations
-read on the day. The design was fixed and committed before any of it was scored, and it is
-reported as exploratory rather than registered. One difference from Kandy is declared: in the
+read on the day. The design was fixed and committed before any of it was scored, but it was not
+registered, so it is reported as exploratory. One difference from Kandy is declared: in the
 panel cities the anchor uses the composition prior and reanalysis meteorology only, at daily
 resolution, because the remaining predictors of {{ref:s-temporal-anchor}} were not assembled for
 every city. Results are summarised as the median over cities of the per-city median over random
@@ -100,7 +99,7 @@ selected on network metadata with no terrain rule, and only four of the confirma
 tropical. No panel contains a valley-floor city in the deep tropics with only low-cost monitoring,
 and the analogue panel contains no coastal city. What transfers to Kandy is therefore a
 **procedure** shown to work in cities of the same physical kind, and **orderings** of information
-sources confirmed across many cities, not a number for Kandy's own error. A transfer of the ladder's
+sources confirmed across many cities. No number for Kandy's own error transfers. A transfer of the ladder's
 results within a matched group of deep-tropical cities does not survive averaging over random
 splits, so no band-specific ordering is carried to Kandy
 ({{ref:s-recommendation-inverts-tropics}}).

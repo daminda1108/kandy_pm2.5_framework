@@ -4,11 +4,11 @@
 stations, and stations three to six, enter only as a recalibration of the sensorless estimate, so a
 station's reading never reaches the prediction for the day it was taken. The background rung reads
 its stations on the day being predicted, and it summarises every remaining station in the pool
-rather than two. A comparison between those rungs therefore mixes three things: the kind of station,
+instead of two. A comparison between those rungs therefore mixes three things: the kind of station,
 the way its reading is used, and the number of stations it summarises. The registration fixed how
 each comparison would be run and the run followed it exactly, and every gate passed, because none of
 them asks whether the arms of a comparison differ only in the factor under test. A small probe on
-ten discovery cities suggested that the use, not the kind, was doing the work, and the re-analysis
+ten discovery cities suggested that the way a reading is used mattered more than the kind of station, and the re-analysis
 below was run to measure it.
 
 **Design.** The registered data were re-scored with four arms that differ only in which stations
@@ -57,7 +57,7 @@ their kind. Two outer stations summarised as a mean match the first two stations
 points); summarised as a tenth percentile they fall slightly short
 ({{claim:v2.review.full_loco.reco.BG2mL2s_rmse.median}}
 [{{claim:v2.review.full_loco.reco.BG2mL2s_rmse.lo}}, {{claim:v2.review.full_loco.reco.BG2mL2s_rmse.hi}}]),
-a difference of summary statistic rather than of station kind.
+a difference that comes from the summary statistic; the stations are of the same kind.
 A background that summarises all outer stations leads them by
 {{claim:v2.review.full_loco.reco.BGallmL2s_rmse.median}} points
 [{{claim:v2.review.full_loco.reco.BGallmL2s_rmse.lo}}, {{claim:v2.review.full_loco.reco.BGallmL2s_rmse.hi}}],

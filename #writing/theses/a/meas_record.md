@@ -16,11 +16,11 @@ on a typical weekday [@WorldBank2020KMTT], so that most of the people exposed to
 day do not live in it. It has complex terrain, one regulatory station whose method is not published,
 and two low-cost instruments of a class with known calibration difficulties [@Morawska2018]. Beyond these, the independent
 evidence consists of published annual and daily summaries, reviewed in
-{{ref:s-two-decades-measurement}}, rather than a continuous record.
+{{ref:s-two-decades-measurement}}; no continuous record is available.
 
 {{dia:refbyband}}
 
-This situation is common rather than exceptional. Among cities worldwide with ten or more
+This situation is common. Among cities worldwide with ten or more
 concurrent reference monitors, the deep tropical band has {{claim:census.deep_tropical}} and the
 temperate band has {{claim:census.temperate}}, a factor of
 {{claim:census.temperate_over_deep_tropical}}. The climatic regime in which a method requiring no

@@ -76,8 +76,8 @@ not claimed ({{ref:s-recommendation-inverts-tropics}}).
 
 ### What the background series is, and an independent donor network {#s-test-using-independent-donor}
 
-The background rung is built from the city's own network, so part of its value could be more of the
-same network rather than air arriving from outside the city. The question is answerable without new
+The background rung is built from the city's own network, so part of its value could come from more of the
+same network instead of from air arriving from outside the city. The question is answerable without new
 instruments. The background can be rebuilt from **a different city entirely**, thirty to three
 hundred kilometres away, whose monitors the target never sees, and passed through an identical chain
 so that only the background differs. Below thirty kilometres a donor is really the same urban area;

@@ -28,7 +28,7 @@ Plan: kandy_pm25/docs/thesis_rescope_plan_2026-09-18.md
 
 {{include:theses/a/health.md shift=1}}
 
-{{include:pool/ch02_why_not_kandy/04-s-question-ministry-actually-asks.md shift=1}}
+{{include:theses/a/x_04-s-question-ministry-actually-asks.md shift=1}}
 
 {{include:pool/ch03_what_is_known/00-ch-prior-measurement-gap-leaves.md shift=1}}
 
@@ -36,7 +36,7 @@ Plan: kandy_pm25/docs/thesis_rescope_plan_2026-09-18.md
 
 {{include:theses/a/gap_list.md shift=1}}
 
-{{include:pool/ch03_what_is_known/03-s-capabilities-limits-modelling.md shift=1}}
+{{include:theses/a/x_03-s-capabilities-limits-modelling.md shift=1}}
 
 {{include:theses/a/aims.md}}
 
@@ -48,15 +48,15 @@ Plan: kandy_pm25/docs/thesis_rescope_plan_2026-09-18.md
 
 {{include:theses/a/data_lead.md shift=1}}
 
-{{include:pool/ch04_what_there_was/01-s-deliberate-constraint-inputs.md shift=1}}
+{{include:theses/a/x_01-s-deliberate-constraint-inputs.md shift=1}}
 
 {{include:theses/a/data_streams.md shift=1}}
 
 {{include:pool/ch04_what_there_was/06-s-construction-follows.md shift=1}}
 
-{{include:pool/ch06_the_model/00-ch-model.md shift=1}}
+{{include:theses/a/x_00-ch-model.md shift=1}}
 
-{{include:pool/ch06_the_model/01-s-decomposition-conserves.md shift=1}}
+{{include:theses/a/x_01-s-decomposition-conserves.md shift=1}}
 
 
 {{include:theses/a/anchor.md shift=1}}
@@ -65,7 +65,7 @@ Plan: kandy_pm25/docs/thesis_rescope_plan_2026-09-18.md
 
 {{include:theses/a/pattern.md shift=1}}
 
-{{include:pool/ch06_the_model/01e-s-decomposition-assumptions.md shift=1}}
+{{include:theses/a/x_01e-s-decomposition-assumptions.md shift=1}}
 
 {{include:pool/ch06_the_model/05-s-two-correction-terms.md shift=1}}
 
@@ -105,9 +105,9 @@ Plan: kandy_pm25/docs/thesis_rescope_plan_2026-09-18.md
 
 {{include:theses/a/kandy_model_rung.md}}
 
-{{include:pool/ch08_where_it_stops/00-ch-model-stops.md shift=1}}
+{{include:theses/a/x_00-ch-model-stops.md shift=1}}
 
-{{include:pool/ch08_where_it_stops/01-s-observation-sets-problem.md shift=1}}
+{{include:theses/a/x_01-s-observation-sets-problem.md shift=1}}
 
 {{include:theses/a/support_fixed.md shift=1}}
 
@@ -117,11 +117,11 @@ Plan: kandy_pm25/docs/thesis_rescope_plan_2026-09-18.md
 
 {{include:theses/a/spatial_bridge.md}}
 
-{{include:pool/ch08_where_it_stops/08-s-spatial-results-support.md shift=1}}
+{{include:theses/a/x_08-s-spatial-results-support.md shift=1}}
 
-{{include:pool/ch09_what_next/00-ch-measure-next.md shift=1}}
+{{include:theses/a/x_00-ch-measure-next.md shift=1}}
 
-{{include:pool/ch09_what_next/01-s-measurement-priority-ordering.md shift=1}}
+{{include:theses/a/x_01-s-measurement-priority-ordering.md shift=1}}
 
 {{include:theses/a/discussion.md}}
 

@@ -50,4 +50,4 @@ For Kandy, the consequence is that no band-specific ordering of local stations a
 is available, and none is needed. The result that does transfer is the one that holds for every kind
 of station the panel contains: a reading used on the day is worth far more than a recalibration, so a
 station of either kind whose readings reach the estimate daily is the priority, and a local station
-and a regional background are complementary rather than ranked.
+and a regional background complement each other; neither ranks above the other.
