@@ -323,6 +323,7 @@ def hairline(slide, x1, y1, x2, y2, color=RGBColor(0xD5, 0xD9, 0xDD)):
     ln = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(x1), Inches(y1), Inches(x2), Inches(y2))
     ln.line.color.rgb = color
     ln.line.width = Pt(1)
+    ln.shadow.inherit = False          # the template theme adds a shadow to connectors
     return ln
 
 
@@ -409,52 +410,80 @@ for s_id in list(sld)[2:]:
     prs.part.drop_rel(s_id.rId)
     sld.remove(s_id)
 
-# 1 title slide
+# 1 title slide: the template's logo and programme header stay as they are; below them a left-aligned
+# hierarchy (title, subtitle, presenter, supervisors) and the Kandy photograph in a frame on the right
 s1 = prs.slides[0]
-for sh in s1.shapes:
+for sh in list(s1.shapes):
     t = sh.text_frame.text if sh.has_text_frame else ""
     if "topic" in t:
-        sh.text_frame.text = ("Hourly fine particulate matter in Kandy, 2019 to 2023: "
-                              "a satellite-anchored reconstruction tested against the city's regulatory monitor")
-        for p in sh.text_frame.paragraphs:
-            p.alignment = PP_ALIGN.CENTER
-            for r in p.runs:
-                r.font.size, r.font.bold, r.font.name = Pt(30), True, FONT
-        sh.left, sh.width, sh.top, sh.height = Inches(0.9), Inches(11.5), Inches(2.25), Inches(1.75)
+        tf = sh.text_frame
+        tf.clear()
+        tf.word_wrap = True
+        tf.vertical_anchor = MSO_ANCHOR.TOP
+        p = tf.paragraphs[0]
+        p.alignment = PP_ALIGN.LEFT
+        r = p.add_run()
+        r.text = "Hourly fine particulate matter in Kandy, 2019 to 2023"
+        r.font.size, r.font.bold, r.font.name, r.font.color.rgb = Pt(34), True, FONT, INK
+        para(tf, "A satellite-anchored reconstruction tested against the city's regulatory monitor",
+             21, False, MUTED, space_after=0)
+        sh.left, sh.top, sh.width, sh.height = Inches(0.85), Inches(2.5), Inches(7.6), Inches(1.9)
     elif "Presented by" in t:
-        runs = [r for p in sh.text_frame.paragraphs for r in p.runs]
-        for r in runs:
-            r.text = (r.text.replace("{type your name here}", "A. M. D. W. B. Alahakoon")
-                      .replace("S/20/XXX", "S/20/005"))
+        tf = sh.text_frame
+        tf.clear()
+        tf.vertical_anchor = MSO_ANCHOR.TOP
+        p = tf.paragraphs[0]
+        p.alignment = PP_ALIGN.LEFT
+        r = p.add_run()
+        r.text = "Presented by"
+        r.font.size, r.font.name, r.font.color.rgb = Pt(16), FONT, MUTED
+        para(tf, "A. M. D. W. B. Alahakoon", 24, True, INK, space_after=0)
+        para(tf, "Reg. No: S/20/005", 18, False, INK, space_after=0)
+        sh.left, sh.top, sh.width, sh.height = Inches(0.85), Inches(4.75), Inches(7.6), Inches(1.25)
     elif "Supervised by" in t:
-        for r in [r for p in sh.text_frame.paragraphs for r in p.runs]:
-            r.text = r.text.replace("{type the name of the supervisor}",
-                                    "Dr R. J. K. Udayana Ranatunga and Dr Mahasen Dehideniya")
+        tf = sh.text_frame
+        tf.clear()
+        p = tf.paragraphs[0]
+        p.alignment = PP_ALIGN.LEFT
+        r = p.add_run()
+        r.text = "Supervised by"
+        r.font.size, r.font.name, r.font.color.rgb = Pt(16), FONT, MUTED
+        para(tf, "Dr R. J. K. Udayana Ranatunga  ·  Dr Mahasen Dehideniya", 18, False, INK, space_after=0)
+        sh.left, sh.top, sh.width, sh.height = Inches(0.85), Inches(6.15), Inches(7.6), Inches(0.8)
+hairline(s1, 0.95, 4.55, 8.3, 4.55)
+_ph = PRES / "photos" / "kandy_lake_city_centre.jpg"
+_im = Image.open(_ph)
+_w, _h = 4.15, 4.25
+_iw, _ih = _im.size
+_nw = int(_ih * _w / _h)
+_crop = PRES / "photos" / "kandy_lake_city_centre_crop_title.jpg"
+_im.crop(((_iw - _nw) // 2, 0, (_iw - _nw) // 2 + _nw, _ih)).save(_crop, quality=90)
+s1.shapes.add_picture(str(_crop), Inches(8.85), Inches(2.5), Inches(_w), Inches(_h))
+text(s1, 8.85, 6.78, _w, 0.3, [("Kandy Lake and the city centre. Photo: McKay Savage, CC BY 2.0", 9, False, MUTED)],
+     name="Photo credit")
 
-# 2 outline
+# 2 outline: the template's OUTLINE heading; a numbered agenda in two columns, each item a link to its section
 s2 = prs.slides[1]
-for sh in s2.shapes:
-    if sh.has_text_frame and "Introduction" in sh.text_frame.text:
-        items = ["Introduction: Kandy and its air", "Aim", "Methodology", "Results: the reconstructed field",
-                 "Results: the test at the regulatory station", "The one-kilometre pattern",
-                 "What to measure next", "Conclusions and future work", "References"]
-        paras = sh.text_frame.paragraphs
-        for p, it in zip(paras, items):
-            if p.runs:
-                p.runs[0].text = it
-                for r in p.runs[1:]:
-                    r.text = ""
-        tmpl = paras[0]._p
-        for it in items[len(paras):]:
-            import copy
-            new = copy.deepcopy(tmpl)
-            sh.text_frame._txBody.append(new)
-            new_p = sh.text_frame.paragraphs[-1]
-            new_p.runs[0].text = it
-        for p in sh.text_frame.paragraphs:
-            for r in p.runs:
-                r.font.size = Pt(26)
-        sh.width = Inches(10.5)
+for sh in list(s2.shapes):
+    if sh.has_text_frame and ("Introduction" in sh.text_frame.text or sh.text_frame.text.strip() == ""):
+        if not sh.is_placeholder or "Introduction" in sh.text_frame.text:
+            sh._element.getparent().remove(sh._element)
+OUTLINE_LINKS = []
+agenda = [("Introduction", "Why Kandy?"), ("Aim of the study", "Aim of the study"),
+          ("Methodology", "Methodology: the model"), ("The reconstructed field", "The reconstructed field"),
+          ("The test at the regulatory station", "Level on held-out days"),
+          ("The one-kilometre pattern", "The one-kilometre pattern"), ("What Kandy should measure", "What Kandy should measure"),
+          ("Conclusions and future work", "Conclusions"), ("References", "References")]
+for i, (label, target) in enumerate(agenda):
+    col, row = divmod(i, 5)
+    x = 0.9 + col * 6.2
+    y = 1.95 + row * 0.98
+    nb = s2.shapes.add_textbox(Inches(x), Inches(y), Inches(0.9), Inches(0.8))
+    para(nb.text_frame, f"{i + 1:02d}", 28, True, ACCENT, first=True, space_after=0)
+    tb = text(s2, x + 0.95, y + 0.08, 4.9, 0.7, [(label, 22, False, INK)], name="Outline link")
+    OUTLINE_LINKS.append((tb, target))
+    if row < 4 and not (col == 1 and row == 3):
+        hairline(s2, x + 0.05, y + 0.86, x + 5.8, y + 0.86)
 
 n = 3
 
@@ -1102,6 +1131,8 @@ for i, (k, t, target) in enumerate(entries):
     c.click_action.target_slide = target
 text(INDEX, 4.85, 6.85, 8.0, 0.4, [("Click a group to jump to it; every backup slide links back here", 14, False, MUTED)])
 by_title = {sl.shapes.title.text_frame.text: sl for sl in prs.slides if sl.shapes.title is not None}
+for tb, it in OUTLINE_LINKS:
+    tb.click_action.target_slide = by_title[it]
 for tb, it in DIVIDER_LINKS:
     if it in by_title:
         tb.click_action.target_slide = by_title[it]
