@@ -64,8 +64,9 @@ difference between a point and a kilometre cell, which
 {{ref:s-external-identification-representativeness-error}} finds the model underestimates, so the
 interval is now sized for a point like the station and is conservative for the mean of a cell. In
 the extension years, whose level reads far below the station, coverage is
-{{claim:ceaiv.ext.coverage}} per cent, with most misses above the interval: a width factor does not
-repair a level error. The factor rests on one station in the city centre, and it is reported as such.
+{{claim:ceaiv.ext.coverage}} per cent, and {{claim:ceaiv.ext.recentred}} per cent once that level
+offset is removed; the misses fall above the interval. The extension's interval is wider than in the
+anchored years, so it covers the level error without removing it. The factor rests on one station in the city centre, and it is reported as such.
 
 The interval is also incomplete. Its width comes from the anchor's conformal quantiles and the
 spread of the local pattern, and the background enters through a fixed band. It omits the

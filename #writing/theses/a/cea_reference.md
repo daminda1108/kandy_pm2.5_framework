@@ -144,8 +144,10 @@ the high season, the extension, which inherits the re-anchored level, differs fr
 {{claim:ceaext.all.bias_pct}} per cent, reading low,
 with a daily correlation of {{claim:ceaext.all.r}} and {{claim:ceaext.monthly_r}} for monthly means;
 within the month the correlation is {{claim:ceaext.anomaly_daily_r}}. The station's own calendar
-climatology reaches {{claim:ceaext.bench.r}} over the same days, so the extension's day-to-day skill
-there is no better than the season. The station's hourly cycle over these years has the same shape
+climatology reaches {{claim:ceaext.bench.r}} over the same days, so the extension tracks the days
+better than the season alone. That skill comes from the island's monitoring network, whose daily
+signal now sets the extension's day-to-day timing, scaled on 25 of these station days; the
+comparison is therefore not fully independent. The station's hourly cycle over these years has the same shape
 as before, with a morning peak {{claim:ceaext.hourly.station.peak07_over_midday}} times midday and
 nights at {{claim:ceaext.hourly.station.night_over_midday}} of it; the extension exaggerates the
 morning peak ({{claim:ceaext.hourly.production.peak07_over_midday}}), while its nights, which
