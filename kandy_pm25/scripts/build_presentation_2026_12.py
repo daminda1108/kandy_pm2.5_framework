@@ -22,10 +22,11 @@ TH = W / "thesis"
 PAPER = REPO / "results" / "figures" / "paper2026"
 OUT = PRES / "S_20_005_presentation.pptx"
 
-INK = RGBColor(0x22, 0x22, 0x22)
-MUTED = RGBColor(0x59, 0x59, 0x59)
-ACCENT = RGBColor(0xC0, 0x39, 0x2B)
-CARD = RGBColor(0xF2, 0xF2, 0xF2)
+INK = RGBColor(0x1F, 0x2A, 0x33)
+MUTED = RGBColor(0x5B, 0x66, 0x70)
+ACCENT = RGBColor(0xC2, 0x57, 0x1A)
+CONTEXT = RGBColor(0x7A, 0x86, 0x90)
+CARD = RGBColor(0xF3, 0xF4, 0xF6)
 FONT = "Arial"
 
 REF = {
@@ -142,18 +143,11 @@ def title(slide, t):
         p.alignment = PP_ALIGN.CENTER
         for r in p.runs:
             r.font.size, r.font.name, r.font.color.rgb = Pt(48), FONT, INK
-    if SECTION:
-        kb = slide.shapes.add_textbox(Inches(0.67), Inches(0.16), Inches(12.0), Inches(0.36))
-        kb.name = "Section label"
-        tf = kb.text_frame
-        tf.margin_top = tf.margin_bottom = 0
-        para(tf, SECTION.upper(), 13, True, ACCENT, first=True, align=PP_ALIGN.CENTER, space_after=0)
-        tf.paragraphs[0].runs[0]._r.get_or_add_rPr().set("spc", "300")   # letter spacing
 
 
-def ref(slide, *keys):
+def ref(slide, *keys, x=0.3, w=8.3):
     t = "; ".join(REF[k] for k in keys)
-    tb = text(slide, 0.3, 6.88, 8.3, 0.55, [(t, 11, False, MUTED)], anchor=MSO_ANCHOR.BOTTOM, name="Reference")
+    tb = text(slide, x, 6.88, w, 0.55, [(t, 11, False, MUTED)], anchor=MSO_ANCHOR.BOTTOM, name="Reference")
     return tb
 
 
@@ -171,11 +165,13 @@ def pic(slide, path, x, y, w, h):
                                     Inches(pw), Inches(phh))
 
 
-def card(slide, x, y, w, h, big, label, big_size=40, label_size=20, big_color=ACCENT):
-    sh = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
-    sh.adjustments[0] = 0.04
-    sh.fill.solid()
-    sh.fill.fore_color.rgb = RGBColor(0xF3, 0xF4, 0xF6)
+def card(slide, x, y, w, h, big, label, big_size=40, label_size=20, big_color=ACCENT, boxed=False):
+    sh = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
+    if boxed:
+        sh.fill.solid()
+        sh.fill.fore_color.rgb = CARD
+    else:
+        sh.fill.background()
     sh.line.fill.background()
     sh.shadow.inherit = False
     tf = sh.text_frame
@@ -303,6 +299,97 @@ def _finish_bars(ch, series, size, number_format, horizontal):
     return ch
 
 
+# ── v4 design helpers (2026-11-03): assertion subtitle, plain numerals, half-page photographs ─────────
+def subtitle(slide, t, x=0.67, w=12.0, y=1.18, size=26):
+    """The slide's finding as a sentence under the title (assertion-evidence structure)."""
+    tb = text(slide, x, y, w, 0.65, [(t, size, False, RGBColor(0x3B, 0x46, 0x50))], name="Assertion")
+    tb.text_frame.paragraphs[0].alignment = PP_ALIGN.CENTER
+    return tb
+
+
+def stat(slide, x, y, w, big, label, big_size=40, label_size=19):
+    """A large numeral with a short caption: no box, no rule."""
+    tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(1.3))
+    tb.name = "Figure"
+    tf = tb.text_frame
+    tf.word_wrap = True
+    para(tf, big, big_size, True, ACCENT, first=True, align=PP_ALIGN.CENTER, space_after=2)
+    para(tf, label, label_size, False, MUTED, align=PP_ALIGN.CENTER, space_after=0)
+    return tb
+
+
+def hairline(slide, x1, y1, x2, y2, color=RGBColor(0xD5, 0xD9, 0xDD)):
+    from pptx.enum.shapes import MSO_CONNECTOR
+    ln = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(x1), Inches(y1), Inches(x2), Inches(y2))
+    ln.line.color.rgb = color
+    ln.line.width = Pt(1)
+    return ln
+
+
+def stat_row(slide, y, items, x0=0.7, width=11.9, big_size=44, label_size=20, h=2.4):
+    """Equal columns of numerals, separated by thin vertical rules."""
+    k = len(items)
+    cw = width / k
+    for i, (big, lab) in enumerate(items):
+        stat(slide, x0 + i * cw + 0.15, y, cw - 0.3, big, lab, big_size, label_size)
+        if i:
+            hairline(slide, x0 + i * cw, y + 0.1, x0 + i * cw, y + h)
+
+
+def labelled(slide, x, y, w, items, size=20, gap=1.12):
+    """Short bold label in the accent colour, then one plain line: a list without bullets."""
+    for i, (lab, body) in enumerate(items):
+        tb = slide.shapes.add_textbox(Inches(x), Inches(y + i * gap), Inches(w), Inches(gap - 0.05))
+        tf = tb.text_frame
+        tf.word_wrap = True
+        para(tf, lab, size, True, ACCENT, first=True, space_after=1)
+        para(tf, body, size, False, INK, space_after=0)
+
+
+def numbered(slide, y, items, gap=0.98, size=22):
+    """Numbered findings: accent numeral, sentence with its second half in bold; rules between rows."""
+    for i, (a, b) in enumerate(items):
+        yy = y + i * gap
+        nb = slide.shapes.add_textbox(Inches(0.8), Inches(yy), Inches(0.8), Inches(gap - 0.1))
+        para(nb.text_frame, str(i + 1), 34, True, ACCENT, first=True, align=PP_ALIGN.CENTER, space_after=0)
+        tb = slide.shapes.add_textbox(Inches(1.75), Inches(yy + 0.05), Inches(10.8), Inches(gap - 0.1))
+        tf = tb.text_frame
+        tf.word_wrap = True
+        p = tf.paragraphs[0]
+        for txt, bold in ((a + " ", False), (b, True)):
+            r = p.add_run()
+            r.text = txt
+            r.font.name, r.font.size, r.font.bold, r.font.color.rgb = FONT, Pt(size), bold, INK
+        if i < len(items) - 1:
+            hairline(slide, 1.75, yy + gap - 0.08, 12.5, yy + gap - 0.08)
+
+
+def photo_left(slide, path, w, credit):
+    """Half-page photograph on the left, cropped to fill the slide height; credit set on the photo."""
+    im = Image.open(path)
+    target = w / 7.5
+    iw, ih = im.size
+    if iw / ih > target:
+        nw = int(ih * target)
+        box = ((iw - nw) // 2, 0, (iw - nw) // 2 + nw, ih)
+    else:
+        nh = int(iw / target)
+        box = (0, (ih - nh) // 2, iw, (ih - nh) // 2 + nh)
+    out = PRES / "photos" / (Path(path).stem + f"_crop_{int(w * 10)}.jpg")
+    im.crop(box).save(out, quality=90)
+    pc = slide.shapes.add_picture(str(out), 0, 0, Inches(w), Inches(7.5))
+    sp = slide.shapes._spTree
+    sp.remove(pc._element)
+    sp.insert(2, pc._element)               # behind everything else on the slide
+    cb = text(slide, 0.15, 7.08, w - 0.3, 0.35, [(credit, 10, False, RGBColor(0xFF, 0xFF, 0xFF))], name="Photo credit")
+    return pc
+
+
+def column_title(slide, x, w, top=0.35):
+    tp = slide.shapes.title
+    tp.left, tp.top, tp.width, tp.height = Inches(x), Inches(top), Inches(w), Inches(1.0)
+
+
 def set_runs(shape, texts):
     """Replace the text of a template shape run by run, keeping its formatting."""
     runs = [r for p in shape.text_frame.paragraphs for r in p.runs]
@@ -372,170 +459,154 @@ for sh in s2.shapes:
 n = 3
 
 
-def new(t):
+def new(t, sub=None):
     global n
     s = prs.slides.add_slide(LAY["TITLE_ONLY"])
     title(s, t)
+    if sub:
+        tp = s.shapes.title
+        tp.left, tp.top, tp.width, tp.height = Inches(0.67), Inches(0.12), Inches(12.0), Inches(1.05)
+        subtitle(s, sub)
     num(s, n)
     n += 1
     return s
 
 
-# 3 why Kandy
-SECTION = "Introduction"
+# 3 why Kandy: half-page photograph, the facts in large numerals
+PHOTO_KANDY = PRES / "photos" / "kandy_lake_city_centre.jpg"
+PHOTO_MODIS = PRES / "photos" / "sri_lanka_modis_2025-02-22.jpg"
 s = new("Why Kandy?")
-pic(s, TH / "diagrams" / "D11_valley.png", 0.4, 1.65, 7.4, 4.9)
-bullets(s, 8.0, 1.8, 4.9, 4.8, [
-    "Valley city in the central highlands, ridges up to about 850 m above the floor",
-    "98,828 residents (2012 census); about 389,000 weekday commuters",
-    "One regulatory monitor and two low-cost sensors",
-    "No hourly picture of the city's air"], size=21)
-ref(s, "census", "wb")
+photo_left(s, PHOTO_KANDY, 5.9, "Photo: McKay Savage, CC BY 2.0, Wikimedia Commons")
+column_title(s, 6.3, 6.6)
+subtitle(s, "A valley city with one regulatory monitor", x=6.3, w=6.6, size=24)
+for i, (big, lab) in enumerate([("98,828", "residents, 2012 census"),
+                                ("≈ 389,000", "weekday commuters"),
+                                ("1 + 2", "regulatory monitor and low-cost sensors")]):
+    stat(s, 6.3, 2.15 + i * 1.32, 6.6, big, lab, big_size=40, label_size=19)
+text(s, 6.3, 6.15, 6.6, 0.5, [("No hourly picture of the city's air", 20, True, INK)]).text_frame.paragraphs[0].alignment = PP_ALIGN.CENTER
+ref(s, "census", "wb", x=6.3, w=4.6)
 
 # 4 aim
-SECTION = "Aim"
-s = new("Aim of the study")
-for i, (k, t) in enumerate([
-        ("1", "Reconstruct hourly basin-mean PM2.5 for 2019 to 2023 from free satellite, reanalysis and geographic data"),
+s = new("Aim of the study", sub="Three questions, in the order this talk answers them")
+cols = [("1", "Reconstruct hourly basin-mean PM2.5 for 2019 to 2023 from free satellite, reanalysis and geographic data"),
         ("2", "Test it against the regulatory station on days held out from its construction"),
-        ("3", "Find the measurements that would most improve it")]):
-    x = 0.7 + i * 4.1
-    card(s, x, 2.0, 3.8, 3.9, k, t, big_size=54, label_size=22)
+        ("3", "Find the measurements that would most improve it")]
+stat_row(s, 2.35, cols, big_size=66, label_size=22, h=3.6)
 
 # 5 model
-SECTION = "Methodology"
-s = new("Methodology: the model")
-pic(s, TH / "diagrams" / "D2_decomposition.png", 0.4, 1.6, 8.4, 4.6)
-bullets(s, 9.0, 1.8, 4.0, 4.8, [
-    "PM = regional background + local increment × spatial pattern",
-    "Temporal anchor: gradient-boosted trees on free predictors, trained on the two sensors",
-    "Level from a satellite surface; city mean fixed by construction"], size=20)
+s = new("Methodology: the model", sub="A regional background plus a local increment; the city mean is fixed")
+pic(s, TH / "diagrams" / "D2_decomposition.png", 0.4, 2.0, 8.5, 4.6)
+labelled(s, 9.2, 2.15, 3.9, [("Background", "uniform across the basin, from regional composition"),
+                             ("Local increment", "carries all spatial structure"),
+                             ("Temporal anchor", "gradient-boosted trees on free predictors, trained on the two sensors")])
 ref(s, "vand", "geoscf", "lgbm")
 
 # 6 which data does what (timeline)
-s = new("Which data does what")
+s = new("Which data does what", sub="The station's later record was never used to build the model: it is the test")
 years = list(range(2018, 2025))
-X0, X1, YT = 3.6, 12.6, 1.75
+X0, X1, YT = 3.6, 12.6, 2.05
 sc = (X1 - X0) / (2024 - 2018)
 xp = lambda yr: X0 + (yr - 2018) * sc
 for yr in years:
     text(s, xp(yr) - 0.4, YT, 0.8, 0.4, [(str(yr), 16, False, MUTED)]).text_frame.paragraphs[0].alignment = PP_ALIGN.CENTER
 rows = [
-    ("Two low-cost sensors", [(2018.0, 2024.0, "train the anchor; seasonal swing", INK)]),
-    ("Satellite surface", [(2019.0, 2024.0, "annual level, every year", INK)]),
-    ("CEA station: fitting", [(2019.0, 2021.5, "level, daily and weekly cycle, interval", INK)]),
+    ("Two low-cost sensors", [(2018.0, 2024.0, "train the model; seasonal swing", CONTEXT)]),
+    ("Satellite surface", [(2019.0, 2024.0, "annual level, every year", CONTEXT)]),
+    ("CEA station: fitting", [(2019.0, 2021.5, "level, daily and weekly cycle, interval", CONTEXT)]),
     ("CEA station: test", [(2022.75, 2023.6, "", ACCENT)]),
 ]
-for i, (lab, bars) in enumerate(rows):
-    y = 2.35 + i * 1.05
-    text(s, 0.4, y + 0.05, 3.1, 0.7, [(lab, 20, True, INK)])
-    for a, b, t, col in bars:
-        bx = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(xp(a)), Inches(y), Inches((b - a) * sc), Inches(0.75))
-        bx.adjustments[0] = 0.2
+for i, (lab, segs) in enumerate(rows):
+    y = 2.6 + i * 0.95
+    text(s, 0.4, y + 0.08, 3.1, 0.6, [(lab, 20, True, INK)])
+    for a, b, t, col in segs:
+        bx = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(xp(a)), Inches(y), Inches((b - a) * sc), Inches(0.66))
         bx.fill.solid()
-        bx.fill.fore_color.rgb = col if col == ACCENT else RGBColor(0x5D, 0x6D, 0x7E)
+        bx.fill.fore_color.rgb = col
         bx.line.fill.background()
         tf = bx.text_frame
         tf.word_wrap = True
         tf.vertical_anchor = MSO_ANCHOR.MIDDLE
-        para(tf, t, 18, True, RGBColor(0xFF, 0xFF, 0xFF), first=True, align=PP_ALIGN.CENTER, space_after=0)
-lb = text(s, xp(2020.6), 2.35 + 3 * 1.05 + 0.08, xp(2022.7) - xp(2020.6), 0.6, [("held out: 250 days", 20, True, ACCENT)])
+        para(tf, t, 17, False, RGBColor(0xFF, 0xFF, 0xFF), first=True, align=PP_ALIGN.CENTER, space_after=0)
+lb = text(s, xp(2020.4), 2.6 + 3 * 0.95 + 0.1, xp(2022.65) - xp(2020.4), 0.5, [("held out: 250 days", 20, True, ACCENT)])
 lb.text_frame.paragraphs[0].alignment = PP_ALIGN.RIGHT
-text(s, 0.4, 6.4, 12.4, 0.5, [("The station's record from Oct 2022 to Aug 2023 was not used for any fitting", 20, False, INK)])
 ref(s, "cea")
 
 # 7 field
-SECTION = "Results  ·  the field"
-s = new("The reconstructed field")
-pic(s, PAPER / "F_field.png", 0.3, 1.6, 8.6, 4.4)
-card(s, 9.2, 1.7, 3.8, 2.0, "13.6 to 16.8", "µg/m³, annual basin mean")
-card(s, 9.2, 3.95, 3.8, 2.0, "≥ 2.4 ×", "WHO annual guideline, every year")
-text(s, 0.5, 6.1, 12.3, 0.7, [("About half of the concentration is the local increment (0.51); the station measures 0.36 to 0.53", 20, False, INK)])
+s = new("The reconstructed field", sub="Every year exceeds the WHO guideline at least 2.4-fold")
+pic(s, PAPER / "F_field.png", 0.3, 2.0, 8.7, 4.6)
+for i, (big, lab) in enumerate([("13.6 to 16.8", "µg/m³, annual basin mean"),
+                                ("≥ 2.4 ×", "the WHO annual guideline"),
+                                ("0.51", "local share; the station measures 0.36 to 0.53")]):
+    stat(s, 9.2, 2.05 + i * 1.5, 3.9, big, lab, big_size=34, label_size=18)
 ref(s, "who", "vand")
 
 # 8 level held out
-SECTION = "Results  ·  test at the regulatory station"
-s = new("Level on held-out days")
-card(s, 0.7, 1.9, 3.8, 2.4, "−1 %", "pooled, 250 days (95 % interval −21 to +21)")
-card(s, 4.75, 1.9, 3.8, 2.4, "−21 % / +9 %", "2022 / 2023: single years are uncertain")
-card(s, 8.8, 1.9, 3.8, 2.4, "1.36 ×", "station step after its late-2022 restart, relative to the satellite")
-bullets(s, 0.9, 4.65, 11.6, 2.0, [
-    "Level factor 0.80 fitted on Jan 2019 to Jun 2021 (satellite level read about a quarter high)",
-    "The test window starts after a restart: CEA has been asked what changed"], size=21)
+s = new("Level on held-out days", sub="Right on average; single years are uncertain by up to a fifth")
+stat_row(s, 2.3, [("−1 %", "pooled over 250 days (95 % interval −21 to +21)"),
+                  ("−21 · +9 %", "2022 · 2023 separately"),
+                  ("1.36 ×", "station step after its 2022 restart, relative to the satellite")],
+         big_size=44, label_size=20, h=2.3)
+text(s, 0.9, 5.05, 11.6, 1.3, [("Level factor 0.80 fitted on January 2019 to June 2021, when the satellite level read about a quarter high.", 20, False, INK),
+                               ("The test window begins after a restart; CEA has been asked what changed.", 20, False, INK)])
 ref(s, "cea", "vand")
 
 # 9 day to day
-s = new("Day-to-day agreement")
-pic(s, FIG / "P1_heldout_daily.png", 0.3, 1.55, 8.9, 4.9)
-card(s, 9.45, 1.7, 3.6, 1.55, "0.54 vs 0.57", "daily r: field vs scaled CAMS", big_size=30)
-card(s, 9.45, 3.4, 3.6, 1.55, "0.75 vs 0.53", "r within the month", big_size=30)
-text(s, 9.45, 5.1, 3.6, 1.5, [("By squared error: no skill beyond the season", 20, True, INK)])
+s = new("Day-to-day agreement", sub="Day to day, the reconstruction matches a scaled reanalysis")
+pic(s, FIG / "P1_heldout_daily.png", 0.3, 1.95, 8.9, 4.75)
+stat(s, 9.4, 2.05, 3.7, "0.54 vs 0.57", "daily r: reconstruction vs scaled CAMS", big_size=30, label_size=18)
+stat(s, 9.4, 3.55, 3.7, "0.75 vs 0.53", "r within the month", big_size=30, label_size=18)
+text(s, 9.4, 5.15, 3.7, 1.3, [("By squared error, no skill beyond the season", 19, True, INK)]).text_frame.paragraphs[0].alignment = PP_ALIGN.CENTER
 ref(s, "cea", "cams")
 
 # 10 seasons
-s = new("The main error: the seasons")
-pic(s, FIG / "P2_heldout_monthly.png", 0.3, 1.55, 8.9, 4.9)
-card(s, 9.45, 1.7, 3.6, 1.7, "3.40 vs 1.84", "highest / lowest month: field vs station", big_size=30)
-bullets(s, 9.45, 3.6, 3.65, 3.0, [
-    "Seasonal swing fixed by the low-cost sensors",
-    "Season from the background: 1.83 (exploratory)"], size=20)
+s = new("The main error: the seasons", sub="The field's seasonal swing is 3.4; the station's is 1.8")
+pic(s, FIG / "P2_heldout_monthly.png", 0.3, 1.95, 8.9, 4.75)
+stat(s, 9.4, 2.05, 3.7, "3.40 vs 1.84", "highest over lowest month", big_size=32, label_size=18)
+text(s, 9.4, 3.75, 3.7, 2.6, [("The swing comes from the two low-cost sensors.", 19, False, INK),
+                              ("Carried by the regional background, it falls to 1.83 (exploratory).", 19, False, INK)])
 ref(s, "cea", "barkjohn")
 
 # 11 daily cycle and interval
-s = new("Daily cycle and uncertainty")
-pic(s, FIG / "P3_diurnal.png", 0.3, 1.55, 8.9, 4.9)
-card(s, 9.45, 1.6, 3.6, 1.55, "0.77 vs 0.69", "night / 14:00, field vs station", big_size=30)
-card(s, 9.45, 3.25, 3.6, 1.55, "87 %", "90 % interval, held-out hours", big_size=30)
-card(s, 9.45, 4.9, 3.6, 1.55, "72 % / 77 %", "monsoon / above 35 µg/m³", big_size=30)
+s = new("Daily cycle and uncertainty", sub="The daily cycle holds; the interval is too narrow on polluted hours")
+pic(s, FIG / "P3_diurnal.png", 0.3, 1.95, 8.9, 4.75)
+for i, (big, lab) in enumerate([("0.77 vs 0.69", "night over 14:00"), ("87 %", "of held-out hours inside the 90 % interval"),
+                                ("72 % · 77 %", "monsoon · above 35 µg/m³")]):
+    stat(s, 9.4, 2.0 + i * 1.5, 3.7, big, lab, big_size=30, label_size=17)
 ref(s, "cea", "conformal")
 
 # 12 the 1 km pattern
-SECTION = "Results  ·  the spatial pattern"
-s = new("The one-kilometre pattern")
+s = new("The one-kilometre pattern", sub="Most variation is inside a cell; the pattern adds nothing detectable")
 crop = crop_left(PAPER / "F5_withinpixel.png", 0.46, PRES / "figures" / "P4_withinpixel_left.png")
-pic(s, crop, 0.6, 1.6, 5.4, 4.9)
-bullets(s, 6.5, 1.9, 6.4, 4.6, [
-    "Most variation lies inside a 1 km cell, not between cells",
-    "At the station the pattern adds nothing detectable",
-    "Ten monitored cities: rank agreement 0.39, the same as a free built-up layer",
-    "The map is a hypothesis to test, not a ranking of neighbourhoods"], size=21)
+pic(s, crop, 0.6, 1.95, 5.3, 4.75)
+labelled(s, 6.5, 2.2, 6.4, [("Inside a cell", "spread 1.27 against 1.05 between cells"),
+                            ("At the station", "the pattern adds nothing detectable"),
+                            ("Ten monitored cities", "rank agreement 0.39, the same as a free built-up layer"),
+                            ("So", "the map is a hypothesis to test, not a ranking of neighbourhoods")])
 
 # 13 what to measure
-SECTION = "Implications"
-s = new("What Kandy should measure")
-bars_chart(s, 0.4, 1.5, 8.2, 5.1, ["1", "2", "5", "8"],
-     [("Read every day", [42.1, 53.3, 58.4, 60.9], INK), ("Used to calibrate only", [10.7, 11.0, 11.5, 11.5], RGBColor(0x5D, 0x6D, 0x7E))],
-     "Reduction in daily error (%) by number of stations, 86 cities", size=16, number_format="0")
-card(s, 8.8, 1.7, 4.2, 1.9, "53 % vs 11 %", "two stations read daily vs used only to calibrate", big_size=32)
-bullets(s, 8.8, 3.9, 4.3, 2.8, [
-    "Stations whose readings enter the estimate every day",
-    "A reference instrument beside low-cost sensors"], size=20)
+s = new("What Kandy should measure", sub="A station read every day is worth about five times one used to calibrate")
+bars_chart(s, 0.4, 1.95, 8.2, 4.75, ["1", "2", "5", "8"],
+           [("Read every day", [42.1, 53.3, 58.4, 60.9], INK), ("Used to calibrate only", [10.7, 11.0, 11.5, 11.5], CONTEXT)],
+           "Cut in daily error (%), 86 cities", size=16, number_format="0")
+stat(s, 8.9, 2.05, 4.2, "53 % vs 11 %", "two stations, read daily vs calibration", big_size=32, label_size=18)
+text(s, 8.9, 3.75, 4.2, 2.6, [("For Kandy: stations whose readings enter the estimate every day,", 19, False, INK),
+                              ("and a reference instrument beside low-cost sensors.", 19, False, INK)])
 
 # 14 conclusions
-SECTION = "Conclusions"
 s = new("Conclusions")
-bullets(s, 0.9, 1.65, 11.6, 3.3, [
-    "Kandy's annual PM2.5 exceeds the WHO guideline every year, by at least 2.4 times",
-    "Against held-out station days: right on average and in timing, wrong in seasonal amplitude",
-    "Day to day it matches scaled reanalysis, better within the month",
-    "The one-kilometre pattern is a hypothesis, not a measurement",
-    "The most valuable measurement: stations read every day"], size=22)
-card(s, 0.9, 5.0, 3.6, 1.55, "≥ 2.4 ×", "WHO guideline", big_size=32)
-card(s, 4.85, 5.0, 3.6, 1.55, "3.40 vs 1.84", "seasonal swing, field vs station", big_size=32)
-card(s, 8.8, 5.0, 3.6, 1.55, "53 % vs 11 %", "read daily vs calibration", big_size=32)
+numbered(s, 1.75, [("Kandy's annual PM2.5 exceeds the WHO guideline every year,", "by at least 2.4 times"),
+                   ("Against held-out station days, the reconstruction is right on average and in timing,", "and wrong in seasonal amplitude"),
+                   ("Day to day it matches a scaled reanalysis,", "and does better within the month"),
+                   ("The one-kilometre pattern is a hypothesis,", "not a measurement"),
+                   ("The most valuable new measurement is", "a station read every day")])
 
 # 15 future work
-s = new("Future work")
-for i, (k, t) in enumerate([
-        ("CEA", "Full record under the agreement; what changed at the 2022 restart"),
-        ("Season", "Registered test of a season carried by the background"),
-        ("Sensors", "Low-cost sensors collocated with the reference across two monsoons"),
-        ("Map", "Earlier multi-site records, then a network sited to test the pattern")]):
-    x = 0.55 + (i % 2) * 6.2
-    y = 1.8 + (i // 2) * 2.45
-    card(s, x, y, 5.95, 2.2, k, t, big_size=30, label_size=21)
+s = new("Future work", sub="Test the reconstruction before enlarging it")
+numbered(s, 2.15, [("CEA record:", "the full record under the agreement, and what changed at the 2022 restart"),
+                   ("Season:", "a registered test of a season carried by the regional background"),
+                   ("Sensors:", "low-cost sensors collocated with the reference across two monsoons"),
+                   ("Map:", "earlier multi-site records, then a network sited to test the pattern")], gap=1.1)
 
-SECTION = "References"
 REFS_FIRST_POS = len(prs.slides) + 1
 # reference list slides (checked 2026-11-03)
 per = 9
@@ -550,15 +621,17 @@ for k in range(0, len(REFLIST), per):
         pPr.set("marL", str(int(Inches(0.35))))
         pPr.set("indent", str(-int(Inches(0.35))))
 
-SECTION = ""
-# 16 thank you
+# 16 thank you: the photograph again, as a bookend
 s = prs.slides.add_slide(LAY["TITLE_ONLY"])
 title(s, "Thank you")
 num(s, n)
+photo_left(s, PHOTO_KANDY, 5.9, "Photo: McKay Savage, CC BY 2.0, Wikimedia Commons")
 tp = s.shapes.title
-tp.left, tp.top, tp.width, tp.height = Inches(0.67), Inches(2.4), Inches(12.0), Inches(1.4)
-text(s, 0.9, 4.2, 11.5, 1.2, [("Data: Central Environmental Authority (AirShare), FECT low-cost sensors via PurpleAir, "
-                               "NASA GEOS-CF, ECMWF ERA5 and CAMS, van Donkelaar satellite surface", 20, False, MUTED)]).text_frame.paragraphs[0].alignment = PP_ALIGN.CENTER
+tp.left, tp.top, tp.width, tp.height = Inches(6.3), Inches(2.3), Inches(6.6), Inches(1.3)
+subtitle(s, "Questions are welcome", x=6.3, w=6.6, y=3.6, size=26)
+t = text(s, 6.5, 4.8, 6.2, 1.4, [("Data: Central Environmental Authority (AirShare); FECT low-cost sensors via PurpleAir; "
+                                   "NASA GEOS-CF; ECMWF ERA5 and CAMS; van Donkelaar satellite surface", 16, False, MUTED)])
+t.text_frame.paragraphs[0].alignment = PP_ALIGN.CENTER
 n += 1
 
 # ══ SUPPORTING MATERIAL FOR QUESTIONS (after the talk) ══
@@ -566,17 +639,17 @@ import json
 import pandas as pd
 
 DEC = REPO / "data" / "processed" / "decomp"
-GREY = RGBColor(0x5D, 0x6D, 0x7E)
+GREY = CONTEXT
 BACKUP = {}                      # group letter -> divider slide
-SECTION = "Supporting material"
-INDEX = new("Supporting material for questions")
+DIVIDER_LINKS = []               # (text box, slide title) pairs, linked once every slide exists
+INDEX = new("Supporting material")
 BACKUP_FIRST = len(prs.slides)   # 1-based position of the index slide
 
 GROUPS = [
     ("A", "A. Data and method", ["What earlier studies found", "Earlier Kandy studies in detail", "Data sources",
                                   "Methods and their sources", "What the data products report", "What the method papers established",
                                   "The temporal anchor", "Calibrating the low-cost sensors",
-                                  "The local and regional parts"]),
+                                  "The local and regional parts", "The Kandy valley"]),
     ("B", "B. The test at the regulatory station", ["Why not simply use the station?", "The level factor",
                                                     "The station's 2022 restart", "Against simpler estimates",
                                                     "The seasonal swing, period by period", "2019 month by month",
@@ -597,9 +670,13 @@ def divider(key):
     k, t, items = next(g for g in GROUPS if g[0] == key)
     global SECTION
     SECTION = "Supporting material  ·  " + t
-    s = new(t)
+    s = new(t.split(". ", 1)[1])
     BACKUP[key] = s
-    bullets(s, 1.2, 1.8, 11.0, 4.9, items, size=22)
+    big = s.shapes.add_textbox(Inches(0.6), Inches(1.6), Inches(3.4), Inches(4.6))
+    para(big.text_frame, k, 200, True, RGBColor(0xE4, 0xE7, 0xEA), first=True, align=PP_ALIGN.CENTER, space_after=0)
+    for i, it in enumerate(items):
+        tb = text(s, 4.6, 1.75 + i * (4.9 / max(len(items), 6)), 8.3, 0.5, [(it, 20, False, INK)], name="Section link")
+        DIVIDER_LINKS.append((tb, it))
     return s
 
 
@@ -730,6 +807,13 @@ table(s, 8.0, 1.7, [3.2, 1.8], [
 ], size=17, head_size=18, row_h=0.55)
 text(s, 8.0, 5.7, 5.0, 1.0, [("A property of the decomposition, not a source apportionment", 18, True, INK)])
 ref(s, "lenschow", "seneviratne")
+
+s = new("The Kandy valley")
+pic(s, TH / "diagrams" / "D11_valley.png", 0.4, 1.5, 8.6, 5.1)
+labelled(s, 9.3, 1.8, 3.8, [("Relief", "about 850 m from the valley floor to the Hantana range"),
+                            ("Sensors", "Akurana north of the city (~460 m); Hantana on the southern slope (~738 m)"),
+                            ("Model domain", "15 by 15 km at 1 km")], size=18, gap=1.45)
+ref(s, "srtm")
 
 # ── B. the test at the regulatory station ──
 divider("B")
@@ -1004,15 +1088,25 @@ bullets(s, 0.8, 1.7, 7.0, 5.0, [
     "Code, data sources and steps recorded for an independent rerun"], size=20)
 card(s, 8.3, 2.4, 4.5, 2.6, "3,247", "values regenerated and checked at every build", big_size=44)
 
-# index slide: one clickable card per group; every backup slide gets a link back to the index
-for i, (k, t, items) in enumerate(GROUPS):
-    x = 0.55 + (i % 4) * 3.12
-    y = 1.75 + (i // 4) * 2.55
-    c = card(INDEX, x, y, 2.95, 2.3, k, t.split(". ", 1)[1], big_size=34, label_size=18)
-    c.click_action.target_slide = BACKUP[k]
-c = card(INDEX, 0.55 + 3 * 3.12, 1.75 + 2.55, 2.95, 2.3, "Ref.", "Reference list (end of the talk)", big_size=34, label_size=18)
-c.click_action.target_slide = list(prs.slides)[REFS_FIRST_POS - 1]
-text(INDEX, 0.55, 6.5, 12.2, 0.4, [("Click a group to jump to it; every backup slide links back here", 16, False, MUTED)])
+# index slide: satellite photograph, then one clickable box per group; every backup slide links back here
+photo_left(INDEX, PHOTO_MODIS, 4.4, "Image: NASA MODIS, 22 Feb 2025, public domain")
+column_title(INDEX, 4.7, 8.4, top=0.3)
+for p_ in INDEX.shapes.title.text_frame.paragraphs:
+    for r_ in p_.runs:
+        r_.font.size = Pt(40)
+entries = [(k, t.split(". ", 1)[1], BACKUP[k]) for k, t, _ in GROUPS] + [("Ref.", "Reference list", list(prs.slides)[REFS_FIRST_POS - 1])]
+for i, (k, t, target) in enumerate(entries):
+    x = 4.85 + (i % 2) * 4.1
+    y = 1.55 + (i // 2) * 1.3
+    c = card(INDEX, x, y, 3.9, 1.12, k, t, big_size=24, label_size=17, boxed=True)
+    c.click_action.target_slide = target
+text(INDEX, 4.85, 6.85, 8.0, 0.4, [("Click a group to jump to it; every backup slide links back here", 14, False, MUTED)])
+by_title = {sl.shapes.title.text_frame.text: sl for sl in prs.slides if sl.shapes.title is not None}
+for tb, it in DIVIDER_LINKS:
+    if it in by_title:
+        tb.click_action.target_slide = by_title[it]
+        for r_ in tb.text_frame.paragraphs[0].runs:
+            r_.font.underline = True
 for sl in list(prs.slides)[BACKUP_FIRST:]:
     tb = text(sl, 11.6, 0.15, 1.6, 0.4, [("◀ Index", 14, False, MUTED)], name="Back to index")
     tb.text_frame.paragraphs[0].alignment = PP_ALIGN.RIGHT

@@ -138,9 +138,7 @@ Thank you. I'm happy to take questions.
 
 ## Question and answer: where to find the backup slide
 
-Slides 16 to 18 are the reference list (show them for a moment, or leave them up while questions start). Slide 20 is
-the index of the supporting material: click a group to jump to it, and use "◀ Index" at the top right of any backup
-slide to return. In slide-show mode you can also type a slide number and press Enter.
+Slides 16 to 18 are the reference list. Slide 20 is the index of the supporting material: click a group to jump to it; each section opener lists its slides as links; and "◀ Index" at the top right of any backup slide returns to the index. In slide-show mode you can also type a slide number and press Enter.
 
 | If they ask about... | Short answer | Slide |
 |---|---|---|
@@ -151,28 +149,29 @@ slide to return. In slide-show mode you can also type a slide number and press E
 | how good the model is on its own | hourly R² 0.33; daily r 0.52 and 0.62 on a withheld sensor | 28 |
 | whether the low-cost sensors are right | corrected Akurana within 5 % of CEA, r 0.89; the excess was in the satellite level | 29 |
 | why the local fraction is about half | a constraint on the decomposition; 0.45 to 0.52 across choices; measured 0.36 to 0.53 | 30 |
-| why not just use the CEA station | it is used to mid-2021; its later record is the only test; one point with a gap | 32 |
-| how the level was corrected | factor 0.80 (0.70 to 0.92); single years 0.74 to 1.03; WHO exceedance holds | 33 |
-| the 2022 restart / is the test fair | station 1.36 times higher relative to the satellite after the restart; asked CEA | 34 |
-| whether the model beats simple methods | no by squared error; about equal to scaled CAMS; better within the month | 35 |
-| the seasonal error | station swing varies by year, field's is fixed; background season better in 6 of 6 | 36 |
-| does the literature agree on the season | 2019: station lowest in December, as Senarathna 2024 found; highest Mar-Apr, as Seneviratne 2017 | 37 |
-| how the daily cycle was fixed | refitted to the station under a rule set beforehand; shape r 0.71 to 0.98 | 38 |
-| weekends and holidays | rest-day mornings 0.87 of a working day; Senarathna also found Sundays lowest | 39, 46 |
-| the uncertainty interval | 68.7 % before widening, 87.1 % after; 71.9 % in Jun-Aug, 77.1 % above 35 | 40 |
-| pollution episodes | Dec 2022: timing caught, peak under-estimated (46 vs 67) | 41 |
-| the humidity correction | hourly-humidity version is worse at CEA, so the constant one is kept | 42 |
-| 2024 onwards | r 0.73 but level 38 % low; not used in the thesis | 43 |
-| other Kandy records | NBRO daily r 0.40, level −26 to −30 %; records disagree with each other | 45 |
-| how your results compare with published work | daily, weekly, seasonal, level and sources side by side | 46 |
-| standards | above WHO 5 every year; within the Sri Lanka annual 25 | 47 |
-| does the method work elsewhere | ten cities: cycles as good as the stations' own; spatial rank 0.39 = free layer | 48 |
-| why not a neighbourhood map | most variation is inside a 1 km cell (1.27 vs 1.05) | 50 |
-| the terrain confinement | changes the map, not the station agreement (r 0.54 at every setting) | 51 |
-| why dispersion was removed | lowered rank agreement 0.37 to 0.27 across ten cities | 52 |
-| health / exposure | +1.6 % to +5.7 % above the area mean; no death toll reported | 53 |
-| how many stations Kandy needs | daily-read stations: 42 % at one, 53 % at two, little gain after five | 55 |
-| local vs regional stations | used the same way they are worth about the same (post hoc) | 56 |
-| weaknesses | slide 58 lists them | 58 |
-| can the numbers be trusted / reproduced | every number regenerated from result files at each build | 59 |
-| a reference | slides 16 to 18 | 16 |
+| the terrain and the sensor sites | about 850 m of relief; Akurana ~460 m, Hantana ~738 m | 31 |
+| why not just use the CEA station | it is used to mid-2021; its later record is the only test; one point with a gap | 33 |
+| how the level was corrected | factor 0.80 (0.70 to 0.92); single years 0.74 to 1.03; WHO exceedance holds | 34 |
+| the 2022 restart / is the test fair | station 1.36 times higher relative to the satellite after the restart; asked CEA | 35 |
+| whether the model beats simple methods | no by squared error; about equal to scaled CAMS; better within the month | 36 |
+| the seasonal error | station swing varies by year, field's is fixed; background season better in 6 of 6 | 37 |
+| does the literature agree on the season | 2019: station lowest in December (Senarathna 2024); highest Mar-Apr (Seneviratne 2017) | 38 |
+| how the daily cycle was fixed | refitted to the station under a rule set beforehand; shape r 0.71 to 0.98 | 39 |
+| weekends and holidays | rest-day mornings 0.87 of a working day; Senarathna also found Sundays lowest | 40, 47 |
+| the uncertainty interval | 68.7 % before widening, 87.1 % after; 71.9 % in Jun-Aug, 77.1 % above 35 | 41 |
+| pollution episodes | Dec 2022: timing caught, peak under-estimated (46 vs 67) | 42 |
+| the humidity correction | hourly-humidity version is worse at CEA, so the constant one is kept | 43 |
+| 2024 onwards | r 0.73 but level 38 % low; not used in the thesis | 44 |
+| other Kandy records | NBRO daily r 0.40, level −26 to −30 %; records disagree with each other | 46 |
+| how your results compare with published work | daily, weekly, seasonal, level and sources side by side | 47 |
+| standards | above WHO 5 every year; within the Sri Lanka annual 25 | 48 |
+| does the method work elsewhere | ten cities: cycles as good as the stations' own; spatial rank 0.39 = free layer | 49 |
+| why not a neighbourhood map | most variation is inside a 1 km cell (1.27 vs 1.05) | 51 |
+| the terrain confinement | changes the map, not the station agreement (r 0.54 at every setting) | 52 |
+| why dispersion was removed | lowered rank agreement 0.37 to 0.27 across ten cities | 53 |
+| health / exposure | +1.6 % to +5.7 % above the area mean; no death toll reported | 54 |
+| how many stations Kandy needs | daily-read stations: 42 % at one, 53 % at two, little gain after five | 56 |
+| local vs regional stations | used the same way they are worth about the same (post hoc) | 57 |
+| weaknesses | the limitations slide lists them | 59 |
+| can the numbers be trusted / reproduced | every number regenerated from result files at each build | 60 |
+| a reference | the list at the end of the talk | 16 |

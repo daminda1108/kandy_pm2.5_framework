@@ -1,0 +1,4 @@
+photos/*_crop_*.jpg
+photos/meta.json
+photos/urls.txt
+render_out/
