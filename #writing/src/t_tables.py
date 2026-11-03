@@ -72,14 +72,14 @@ def t3_1_literature():
              "particulate mass; no PM measurement"],
             ["Elangasinghe and Shanthini 2008 [@Elangasinghe2008]", "PM10, roadside",
              "25 sites, 3 h each, 2004 to 2006",
-             "110 at a garden entrance to about 4 ug/m3 300 m inside it; R2 0.82 against traffic "
+             "110 at a garden entrance to about 4 µg m⁻³ 300 m inside it; R2 0.82 against traffic "
              "at 20 roadside sites",
              "ambient concentration; sites chosen for contrast, not representativeness"],
             # A row "Premasiri 2010, PM10 and PM2.5, 5 fixed sites" was removed 2026-09-19: the
             # paper it named is a Colombo study (Fort and Colombo 7, around 2000), not Kandy.
             ["Wickramasinghe 2011 [@Wickramasinghe2011]", "PM10 and bound PAHs",
              "20 sites, 8 h each, 2008 to 2009",
-             "PM10 of 55 to 221 ug/m3, a spread of about 4 times across sites",
+             "PM10 of 55 to 221 µg m⁻³, a spread of about 4 times across sites",
              "sub-daily variation; daytime 8 h samples only"],
             ["Seneviratne 2017 [@Seneviratne2017]", "PM2.5 composition and sources",
              "Katugastota, positive matrix factorisation",
@@ -99,7 +99,7 @@ def t3_1_literature():
              "the reference monitor is in Colombo, not Kandy"],
             ["Nirmani 2025 [@Nirmani2025]", "PM2.5, daily",
              "NBRO record, 360 days per year, 2021 and 2022",
-             "annual means of 19.6 and 22.7 ug/m3",
+             "annual means of 19.6 and 22.7 µg m⁻³",
              "meteorology was model output (Open-Meteo), not station observations"],
             ["Attanayake 2025 [@Attanayake2025]", "PM2.5, machine learning",
              "24 low-cost sensors island wide, calibrated against reference monitors in Colombo and "
@@ -581,8 +581,8 @@ def t4_ledger():
             f"order of a free built-up layer ({tok('r2b.rho_BU')}); the dispersion step lowered it and was removed",
             "a hypothesis to test, not a ranking of neighbourhoods"],
            ["Regional and local partition",
-            f"specification-dependent: {tok('partition.f')} at baseline, {tok('v2.f.cap_min')} to "
-            f"{tok('v2.f.cap_max')} across cap choices, {tok('field.f_form_roll48')} with a 48-hour window",
+            f"specification-dependent: {tok('partition.f2')} at baseline, {tok('v2.f.cap_min2')} to "
+            f"{tok('v2.f.cap_max2')} across cap choices, {tok('field.f_form_roll48_2')} with a 48-hour window",
             "a property of the decomposition, not a source apportionment; measured at the city centre "
             f"urban-increment lower bound {tok('lfs.e1min.f')}, tracer estimate {tok('lfs.e2.co_p5.f')} (not an upper bound); "
             "model consistent with the latter, may be high"],
@@ -667,7 +667,7 @@ def ta_ladder_status():
            ["Stations read daily against calibration only", "post hoc re-analysis",
             "daily use has demonstrated value in the panel"],
            ["Leave one network out", "post hoc", "the sensorless rung was flattered slightly"],
-           ["Deep-tropical reversal", "retracted", "not distinguishable from zero across splits"],
+           ["Deep-tropical reversal", "single draw; does not hold", "not distinguishable from zero across splits"],
            ["Deployed model as a rung", "exploratory; design committed before scoring, not registered",
             "conditional on whether the anchor stations reported"]],
           note="No post hoc result is presented as a registered confirmation anywhere in this thesis.")

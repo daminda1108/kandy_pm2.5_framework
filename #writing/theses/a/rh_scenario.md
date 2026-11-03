@@ -43,7 +43,7 @@ the constant-humidity correction is kept.
 
 The choice moves the local fraction from {{claim:rhx.const.f}} to {{claim:rhx.hourly.f}}, by three
 to four hundredths in every year. That shift is about half the spread across the cap's
-specification ({{claim:v2.f.cap_min}} to {{claim:v2.f.cap_max}}) and takes the fraction above the top
+specification ({{claim:v2.f.cap_min2}} to {{claim:v2.f.cap_max2}}) and takes the fraction above the top
 of that range, because the coherence cap reads each day's lowest
 hour and the hourly correction lowers the nights. On the station's held-out hours the hourly rebuild
 gives nights at {{claim:rhx.hourly.night_midday}} of midday and a morning peak

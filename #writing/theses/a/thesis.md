@@ -79,7 +79,7 @@ Plan: kandy_pm25/docs/thesis_rescope_plan_2026-09-18.md
 
 {{include:theses/a/results_lead.md}}
 
-{{include:pool/kandy/field.md}}
+{{include:theses/a/field.md}}
 
 {{include:pool/ch07_making_sure/11-s-exposure-weighting.md shift=1}}
 

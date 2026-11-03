@@ -2,9 +2,9 @@
 
 {{ref:ch-kandy-setting-record-stakes}} names health as one of the two stakes of this work, so the
 question of how many deaths the delivered field implies has to be addressed. {{This:app-attributable-burden-projection}} sets out
-how that estimate would be made and why this thesis does not report one. An earlier draft did report
-a number, with an interval; it was withdrawn because neither the number nor its interval could be
-defended, and a figure of the form "N deaths per year" is quotable in a way its caveats are not.
+how that estimate would be made and why this thesis does not report one: neither a number nor its
+interval could be defended with the present evidence, and a figure of the form "N deaths per year"
+is quotable in a way its caveats are not.
 
 **The method.** The population-weighted exposure of {{ref:s-exposure-weighting}} would be passed
 through the Global Exposure Mortality Model for non-communicable disease and lower respiratory
@@ -30,7 +30,7 @@ The uncertainty cannot yet be propagated. A defensible interval would carry the 
 response function's parameters, of the mortality baseline, of the population weighting and of the
 concentration field itself, including the level question and the omissions of the delivered
 interval set out in {{ref:s-interval-calibration}}. Passing only the bounds of the field's nominal
-interval through the central response function, as the withdrawn draft did, leaves out most of it.
+interval through the central response function leaves out most of it.
 
 **What a defensible estimate requires.** Age-specific baseline mortality by cause; a concentration
 level checked against a reference instrument at Kandy; Monte Carlo propagation of the response

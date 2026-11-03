@@ -26,11 +26,9 @@ The decomposition described in {{ref:ch-model}} is designed for this purpose. It
 regional background from a local increment, of which only the increment can be
 influenced by a local authority. For Kandy, under the background and minimum-increment
 assumptions set out in {{ref:s-partition-constraint-rather-than}}, the constrained decomposition
-assigns {{claim:partition.f}} of modelled concentration to the local increment and the remainder
-to the regional background. This fraction is a bound set by a non-negativity constraint on the
-local increment rather than a value identified by data, and it ranges from
-{{claim:v2.f.cap_min}} to {{claim:v2.f.cap_max}} across reasonable forms of that constraint. It is
-a property of the decomposition, not a measurement of where material was emitted:
+assigns about half of modelled concentration to the local increment and the remainder to the
+regional background. This fraction is a bound set by a non-negativity constraint on the local
+increment, not a value identified by data. It is a property of the decomposition, not a measurement of where material was emitted:
 the increment is defined by spatial structure and timing, so it includes particulate mass formed
 inside the basin from any precursors and excludes regionally formed mass whatever its origin.
 

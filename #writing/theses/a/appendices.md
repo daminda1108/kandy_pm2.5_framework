@@ -18,33 +18,33 @@ deep tropics, is established. The deployed model's own position on the ladder is
 
 {{tbl:T4_3}}
 
-{{include:pool/ch03_what_is_known/04-s-position-literature-claims-novelty.md}}
+{{include:theses/a/x_04-s-position-literature-claims-novelty.md}}
 
-{{include:pool/ch06_the_model/03-s-information-budget.md}}
+{{include:theses/a/x_03-s-information-budget.md}}
 
 {{include:pool/ch06_the_model/04-s-guarantees-enforced-mechanisms-discharged.md}}
 
 {{include:pool/ch07_making_sure/02-s-marginal-predictive-value-each.md}}
 
-{{include:pool/ch07_making_sure/13-s-registered-confirmation.md}}
+{{include:theses/a/x_13-s-registered-confirmation.md}}
 
 {{include:pool/ch07_making_sure/14-s-registered-robustness.md}}
 
 {{include:pool/ch07_making_sure/04-s-dependence-estimator.md}}
 
-{{include:pool/ch07_making_sure/15-s-like-for-like.md}}
+{{include:theses/a/x_15-s-like-for-like.md}}
 
 {{include:pool/ch07_making_sure/16-s-station-count-daily.md}}
 
 {{include:pool/ch07_making_sure/17-s-leave-one-network-out.md}}
 
-{{include:pool/ch07_making_sure/03-s-recommendation-inverts-tropics.md}}
+{{include:theses/a/x_03-s-recommendation-inverts-tropics.md}}
 
-{{include:pool/ch07_making_sure/06-s-three-confounds-pooled-numbers.md}}
+{{include:theses/a/x_06-s-three-confounds-pooled-numbers.md}}
 
 {{include:pool/ch07_making_sure/05-s-effect-monitor-trained-covariate.md}}
 
-{{include:pool/ch07_making_sure/12-s-summary-established-results.md}}
+{{include:theses/a/x_12-s-summary-established-results.md}}
 
 {{tbl:TA_ladder_status}}
 
@@ -58,13 +58,13 @@ that explains the limit, the comparison at a matched averaging window, the regis
 additional stations buy for a map, and the result on the radius over which a predictor carries
 information.
 
-{{include:pool/ch08_where_it_stops/05-s-six-negative-results-their.md}}
+{{include:theses/a/x_05-s-six-negative-results-their.md}}
 
 {{include:pool/ch08_where_it_stops/05b-s-deliberate-siting-tested-dense.md}}
 
-{{include:pool/ch08_where_it_stops/06-s-reason-change-support.md}}
+{{include:theses/a/x_06-s-reason-change-support.md}}
 
-{{include:pool/ch08_where_it_stops/07-s-matched-support-model-close.md}}
+{{include:theses/a/x_07-s-matched-support-model-close.md}}
 
 {{include:pool/ch08_where_it_stops/07b-s-what-stations-buy-map.md}}
 
@@ -78,7 +78,7 @@ supporting detail: the partition's sensitivity to each choice in the constraint,
 identification of the error made in comparing a cell with a point, and the best case of the
 ten-city transfer.
 
-{{include:pool/ch06_the_model/06b-s-partition-detail.md}}
+{{include:theses/a/x_06b-s-partition-detail.md}}
 
 {{include:pool/ch07_making_sure/09b-s-external-representativeness.md}}
 
@@ -91,7 +91,7 @@ the local increment are made of. {{This:a-app-chemistry}} checks that assumption
 against a composition model, bounds the locally emitted primary contribution, and records the test
 that could not be interpreted. No chemical measurement at Kandy is involved.
 
-{{include:pool/ch07_making_sure/10-s-independent-chemical-check.md}}
+{{include:theses/a/x_10-s-independent-chemical-check.md}}
 
 {{include:theses/a/app_reproducibility.md}}
 

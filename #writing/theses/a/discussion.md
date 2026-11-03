@@ -99,15 +99,11 @@ ranked neighbourhoods usefully ({{ref:s-spatial-results-support}}). The populati
 exposure of {{ref:s-exposure-weighting}} depends on where the pattern puts the concentration
 relative to where people live, and inherits that limitation.
 
-**The partition sits between the two.** The decomposition assigns {{claim:partition.f}} of the
+**The partition sits between the two.** The decomposition assigns about half of the
 concentration to the local increment. That value is set by a non-negativity constraint on the
-increment, which caps how large the background can be, and it is therefore a bound rather than an
-identification: it moves from {{claim:partition.f_lo}} to {{claim:partition.f_hi}} across the
-anchored years, from {{claim:v2.f.cap_min}} to {{claim:v2.f.cap_max}} across the choice of day
-boundary and of the statistic used for the daily minimum, and reaches
-{{claim:field.f_form_roll48}} under a 48-hour background window
-({{ref:s-partition-constraint-rather-than}}). Under every one of these choices the local fraction
-is close to half. Two measurement-based diagnostics at the regulatory station test it without forming an identified
+increment, which caps how large the background can be, so it is a bound and not an
+identification; across the anchored years and every tested form of the constraint it stays close
+to half ({{ref:s-partition-constraint-rather-than}}). Two measurement-based diagnostics at the regulatory station test it without forming an identified
 interval: the urban excess over the cleanest regional town gives {{claim:lfs.e1min.f}}, a lower bound because every
 regional sensor is in a town, and a combustion-tracer intercept gives {{claim:lfs.e2.co_p5.f}}, an estimate with
 biases in both directions ({{ref:s-local-fraction-measured}}). The model, at {{claim:lfs.model.e2_cell}} for that

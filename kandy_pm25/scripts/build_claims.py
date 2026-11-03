@@ -507,6 +507,10 @@ def s2(c: Claims) -> None:
     c.add("s2.cell_mean_drift", g("max_cell_mean_drift"), stat="max abs", n=256,
           source="s2_within_pixel.csv", ledger="F.91",
           note="S2c: P1 survives one level down, exactly")
+    _d = float(g("max_cell_mean_drift"))
+    _m, _e = f"{_d:.1e}".split("e")
+    c.add("s2.cell_mean_drift_fmt", f"{_m} × 10^{int(_e)}^", stat="max abs, formatted for print (pandoc superscript)",
+          n=256, source="s2_within_pixel.csv", ledger="F.91")
 
 
 def chemistry(c: Claims) -> None:
@@ -609,6 +613,11 @@ def partition(c: Claims) -> None:
           n=len(d["anchored_years"]), source="decomp/kandy_partition_v2.json", ledger="F.43")
     c.add("partition.f_hi", round(float(hi), 3), stat="max over anchored years",
           n=len(d["anchored_years"]), source="decomp/kandy_partition_v2.json", ledger="F.43")
+    # two-decimal versions for thesis A (2026-11-03 review: three decimals on a fraction whose
+    # specification sensitivity spans about +-0.07 is false precision); rounded from the raw values
+    for tag, v in (("partition.f2", d["f_anchored_mean"]), ("partition.f_lo2", lo), ("partition.f_hi2", hi)):
+        c.add(tag, f"{float(v):.2f}", stat="two-decimal display of " + tag[:-1], n=len(d["anchored_years"]),
+              source="decomp/kandy_partition_v2.json", ledger="F.43")
     # per-year values (seventh review: a single year's B and f must not be quoted as the multi-year mean)
     py = {r["year"]: r for r in json.loads(p.read_text(encoding="utf-8"))["per_year"]}
     yrs = d["anchored_years"]
@@ -1621,6 +1630,8 @@ def field_diagnostics(c: Claims) -> None:
           stat="local fraction with a 48-hour rolling minimum instead of a calendar day", n=5,
           source="decomp/kandy_field_diagnostics.csv", ledger="F.43",
           note="the most sensitive constraint form tried, and the honest upper end")
+    c.add("field.f_form_roll48_2", f"{float(d['f_form_roll48']):.2f}", stat="two-decimal display of field.f_form_roll48",
+          n=5, source="decomp/kandy_field_diagnostics.csv", ledger="F.43")
 
     # Contrast by averaging window, so §5.7 compares like with like.
     c.add("field.contrast_monthly", d["contrast_monthly"],
@@ -3222,6 +3233,10 @@ def registered_v2(c: Claims) -> None:
               n=len(d), source=p.name, ledger="F.124")
         c.add("v2.f.cap_max", float(d.max()), stat="highest 2019-2023 mean f across cap day/statistic choices",
               n=len(d), source=p.name, ledger="F.124")
+        c.add("v2.f.cap_min2", f"{float(d.min()):.2f}", stat="two-decimal display of v2.f.cap_min", n=len(d),
+              source=p.name, ledger="F.124")
+        c.add("v2.f.cap_max2", f"{float(d.max()):.2f}", stat="two-decimal display of v2.f.cap_max", n=len(d),
+              source=p.name, ledger="F.124")
     p = REPO / "data" / "processed" / "decomp" / "rh_sensitivity.csv"
     if p.exists():
         d = pd.read_csv(p).set_index("variant")

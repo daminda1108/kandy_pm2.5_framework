@@ -51,6 +51,6 @@ from above. The model gives {{claim:lfs.model.e2_cell}} at the station's cell on
 {{claim:lfs.model.ext_cell}} on the urban-increment days: it is broadly consistent with the tracer estimate, and the
 urban-increment comparison indicates that it may be high. Under the
 rule fixed in advance, the model is classed as high against the urban-increment route; that route's known bias runs in
-the direction that would explain the gap, and the tracer route agrees with the model. The basin value of {{claim:partition.f}} is therefore
+the direction that would explain the gap, and the tracer route agrees with the model. The basin value of {{claim:partition.f2}} is therefore
 plausible but not established, and may be somewhat high. An exact value would need a
 reference monitor at a clean rural site upwind of Kandy, which no public network provides.

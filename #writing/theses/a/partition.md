@@ -37,13 +37,13 @@ The local fraction is the increment's share of the modelled total, computed for 
 *f* = 1 − ⟨*B*⟩/⟨*T*⟩, where ⟨·⟩ is the mean over that year's hours, and then averaged over the
 anchored years. It is a ratio of annual means, not a mean of hourly ratios, and the same definition
 is used wherever a local fraction is reported in this thesis. Across the anchored years it is
-**{{claim:partition.f}}**, ranging {{claim:partition.f_lo}} to {{claim:partition.f_hi}}.
+**{{claim:partition.f2}}**, ranging {{claim:partition.f_lo2}} to {{claim:partition.f_hi2}}.
 
 **This is a property of the decomposition, not a measured share.** Under the baseline
-specification the local increment accounts for {{claim:partition.f}} of the modelled
-concentration. The fraction ranges from {{claim:v2.f.cap_min}} to {{claim:v2.f.cap_max}} under the
+specification the local increment accounts for {{claim:partition.f2}} of the modelled
+concentration. The fraction ranges from {{claim:v2.f.cap_min2}} to {{claim:v2.f.cap_max2}} under the
 tested choices of day boundary (local or UTC) and daily-floor statistic (the single lowest hour or
-a robust low statistic), and reaches {{claim:field.f_form_roll48}} when the background is
+a robust low statistic), and reaches {{claim:field.f_form_roll48_2}} when the background is
 estimated over a 48-hour window. These values describe the sensitivity of the result to how the
 decomposition is specified; they are not a confidence interval for the true locally emitted
 fraction of PM2.5. It is also a function of the anchor's daily amplitude, because the cap

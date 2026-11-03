@@ -19,7 +19,7 @@ that a reader of earlier drafts or presentations can see what replaced what.
 | clusters in the discovery panel | 29 | twenty-eight | a city counted in two clusters; the cluster widening of the intervals was recomputed |
 | reference against low-cost cities in the discovery panel | 20 and 27 | thirty-one and sixteen | the Chinese national network had been classed as low-cost |
 | precipitation registration | 3 held and 2 refuted | 1 held, 3 refuted, 1 not adjudicable | the verdicts were recomputed as paired comparisons |
-| local fraction | fixed by physics | {{claim:v2.f.cap_min}} to {{claim:v2.f.cap_max}}, a bound under the constraint | the constraint ran on UTC days and on the single lowest hour, both choices the fraction depends on |
+| local fraction | fixed by physics | {{claim:v2.f.cap_min2}} to {{claim:v2.f.cap_max2}}, a bound under the constraint | the constraint ran on UTC days and on the single lowest hour, both choices the fraction depends on |
 | siting interval of the spatial learning curve | 0.00 to 0.00 | {{claim:v2.curve.reg.x5_e3_k3.lo}} to {{claim:v2.curve.reg.x5_e3_k3.hi}} at three stations | the summary pooled estimators that cannot differ at a site; the verdict is unchanged |
 | cities where kriging beats the built-up layer | 15 of 23 | {{claim:v2.curve.full.holm_crossing}} of 23 | a correction for multiple comparisons, which the first reading omitted |
 | annual level of the field | the satellite area mean | the satellite mean times {{claim:ceabeta.beta}}, fitted to the regulatory station | the regulatory record placed the satellite level {{claim:cea.sat.all.bias_pct}} per cent above the station; the factor was fitted on 2019 to mid-2021 and checked on later years |

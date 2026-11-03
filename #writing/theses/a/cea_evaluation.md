@@ -145,7 +145,7 @@ the delivered anchor's night (the mean of the hours beginning 00 to 04 local tim
 monsoon scored better on hourly error ({{claim:dcs.ceas.held.hourly_rmse}}) but had been named in
 advance as a sensitivity and was not adopted. The seasonal cycle is still set by the low-cost sensors.
 Because the background reads each day's lowest hour, lower nights lower the background, and the
-local fraction rises from {{claim:dcs.fect.f}} to {{claim:partition.f}} with this step.
+local fraction rises from {{claim:dcs.fect.f}} to {{claim:partition.f2}} with this step.
 
 The week has a rhythm of its own. Sundays, public holidays (including the monthly Poya day) and
 Saturdays differ from working days most in the morning, when traffic and commuting set the
