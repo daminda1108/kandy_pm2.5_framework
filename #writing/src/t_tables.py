@@ -539,28 +539,32 @@ def t4_ledger():
     write("T4_ledger", "What each part of the reconstruction can be used for",
           ["model quantity", "evidential status", "permitted interpretation"],
           [["Seasonal behaviour",
-            f"supported in the ten analogue cities (seasonal correlation {tok('scorecard.seasonal_r_lo')} to "
-            f"{tok('scorecard.seasonal_r_hi')}), but no better than the two anchor stations' own climatology "
-            f"(median {tok('sb.anchors.median')})",
-            "broad seasonal comparisons, subject to the limits of transfer"],
+            f"timing supported in the ten analogue cities (seasonal correlation {tok('scorecard.seasonal_r_lo')} to "
+            f"{tok('scorecard.seasonal_r_hi')}), no better than the two anchor stations' own climatology "
+            f"(median {tok('sb.anchors.median')}); amplitude too large at the regulatory station: highest over "
+            f"lowest monthly mean {tok('season.ho.field_maxmin')} modelled against {tok('season.ho.obs_maxmin')} "
+            f"observed on held-out days",
+            "which months are worse; not the size of the seasonal contrast"],
            ["Day-to-day sequence",
-            f"conditionally supported: daily correlation {tok(km_r + 'K2_r.median')} where the anchor stations "
-            f"observed the period, {tok(km_p + 'K2_r.median')} where they did not; at Kandy "
-            f"{tok('nbrod.sensors_reported.model_cell.r')} and {tok('nbrod.sensors_absent.model_cell.r')} against "
-            f"the national record; {tok('cea.del.all.r')} daily against the regulatory station, "
-            f"{tok('cea.del.anomaly_daily_r')} within the month",
-            "better supported on days the sensors reported; weak on other days"],
-           ["Shape of the daily cycle",
-            f"timing supported by the regulatory station; shape refitted to it on 2019 to mid-2021. Held-out "
-            f"hours: night over midday {tok('cea.hourlyho.station.night_over_midday')} observed, "
-            f"{tok('cea.hourlyho.production.night_over_midday')} modelled ({tok('cea.hourlyho.before_f137.night_over_midday')} "
-            f"before the refit); morning peak over midday {tok('cea.hourlyho.station.peak07_over_midday')} observed, "
-            f"{tok('cea.hourlyho.production.peak07_over_midday')} modelled",
+            f"held out at the regulatory station: daily correlation {tok('ceabase.field.r')} against "
+            f"{tok('ceabase.cams.r')} for scaled reanalysis, {tok('ceabase.field.anom_r')} within the month; no "
+            f"squared-error skill beyond the season. On the ladder {tok(km_r + 'K2_r.median')} where the anchor "
+            f"stations observed the period, {tok(km_p + 'K2_r.median')} where they did not",
+            "comparable to scaled reanalysis; better within the month; weak on days the sensors missed"],
+           ["Daily and weekly cycles",
+            f"timing supported by the regulatory station; both fitted to it on 2019 to mid-2021. Held-out "
+            f"hours: night over 14:00 {tok('cea.hourlyho.station.night_over_midday')} observed, "
+            f"{tok('cea.hourlyho.production.night_over_midday')} modelled; 07:00 over 14:00 "
+            f"{tok('cea.hourlyho.station.peak07_over_midday')} observed, "
+            f"{tok('cea.hourlyho.production.peak07_over_midday')} modelled; day-type profile error "
+            f"{tok('wk.held_rms_old')} to {tok('wk.held_rms_new')} with the weekly step",
             "usable at the city centre; one station sets the shape"],
            ["Absolute level",
             f"anchored to one regulatory station: the satellite level read {tok('cea.sat.all.bias_pct')} per cent "
             f"high; re-anchored on 2019 to mid-2021, {tok('ceasplit.bias_re')} per cent on held-out days "
-            f"({tok('ceasplit.bias_re.lo')} to {tok('ceasplit.bias_re.hi')}, {tok('ceasplit.months')} months); "
+            f"({tok('ceasplit.bias_re.lo')} to {tok('ceasplit.bias_re.hi')}, {tok('ceasplit.months')} months, "
+            f"after a restart across which the station steps up {tok('ceastep.ratio')} times relative to the "
+            f"newer satellite release); "
             f"{tok('ceasplit.ext_bias')} per cent after 2023; across the ladder's cities the satellite-anchored "
             f"chain sits above the withheld mean by {tok(km_r + 'K2_bias.median')} per cent in reconstruction and "
             f"{tok(km_p + 'K2_bias.median')} per cent prospectively",

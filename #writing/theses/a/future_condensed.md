@@ -15,8 +15,10 @@ redesign. The programme has four phases, in this order, and the author intends t
 Before any new money is spent, the existing evidence is made fully auditable. The regulatory authority's metadata and
 quality-control records for the Kandy station (method, inlet height, siting, audits, data flags) and its underlying
 record are to be obtained through the formal agreement ({{ref:s-data-requested-but-obtained}}) and compared with the
-public values used here, including the higher readings after 2023 that the extension tier misses
-({{ref:s-cea-reference}}). A single register records which observations calibrate the model and which only check it:
+public values used here. Two questions come first: what changed at the station's restart in late
+2022, after which it reads about a third higher relative to the satellite surface
+({{ref:s-cea-split}}), and whether the higher readings after 2023 that the extension misses are the
+same step ({{ref:s-cea-extension}}). A single register records which observations calibrate the model and which only check it:
 the two low-cost sensors train and sharpen the temporal anchor, the regulatory record to mid-2021 sets the level, its
 later record and the regional sensors check it, and the ten analogue cities check the construction. If the authority's
 station can serve as the reference for Phase 2, the largest cost of the network costed below, a reference instrument
@@ -105,6 +107,17 @@ than by latitude, and include dense tropical networks, because whether the panel
 Kandy may depend on a variable the panels do not span ({{ref:s-recommendation-inverts-tropics}}); the low-cost sensors'
 own error structure, the other candidate, is what Phase 2 measures.
 
+**The seasonal amplitude.** The field's seasonal swing, fixed by the two low-cost sensors, is the
+largest part of its held-out error, and a season carried by the background removed most of it in an
+exploratory test on years already seen ({{ref:a-discussion}}). That construction, together with a
+label correction for the low-cost record fitted only on a reference monitor elsewhere and the removal
+of the sensors' seasonal sharpening, should be registered before scoring and confirmed on the full
+regulatory record received under the agreement; only then should the delivered field be rebuilt.
+
+**An existing spatial record.** The archives of earlier multi-site low-cost deployments in Kandy, if
+they can be obtained, are the only existing records that could test the spatial pattern at more than
+one point, and they should be sought before any new network is designed.
+
 **The temporal model.** The coherence cap should be evaluated on local days with a robust daily floor; the panel
 version of the anchor should be scored with its full predictor set; and a second reanalysis family and precipitation in
 the forecast drivers would remove two structural dependencies. A transport calculation that beats the undispersed
@@ -116,6 +129,6 @@ the free built-up layer is the benchmark it would have to beat.
 outside the project has yet re-run the chain from the source datasets.
 
 **What would not help.** A larger model; a finer grid, because the variation lives inside the cell
-({{ref:s-implications-radius-result}}); and more stations for a neighbourhood map at the counts a city like Kandy could
+({{ref:s-reason-change-support}}); and more stations for a neighbourhood map at the counts a city like Kandy could
 afford, or stations sited deliberately across land-use contrast ({{ref:s-what-stations-buy-map}},
 {{ref:s-deliberate-siting-tested-dense}}).
