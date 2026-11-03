@@ -24,17 +24,17 @@ Plan: kandy_pm25/docs/thesis_rescope_plan_2026-09-18.md
 
 {{include:pool/ch02_why_not_kandy/01-s-city-hole.md shift=1}}
 
-{{include:pool/ch02_why_not_kandy/02-s-existing-measurement-record.md shift=1}}
+{{include:theses/a/meas_record.md shift=1}}
 
-{{include:pool/ch02_why_not_kandy/03-s-health-policy-stakes.md shift=1}}
+{{include:theses/a/health.md shift=1}}
 
 {{include:pool/ch02_why_not_kandy/04-s-question-ministry-actually-asks.md shift=1}}
 
 {{include:pool/ch03_what_is_known/00-ch-prior-measurement-gap-leaves.md shift=1}}
 
-{{include:pool/ch03_what_is_known/01-s-two-decades-measurement.md shift=1}}
+{{include:theses/a/two_decades.md shift=1}}
 
-{{include:pool/ch03_what_is_known/02-s-gap-stated-list.md shift=1}}
+{{include:theses/a/gap_list.md shift=1}}
 
 {{include:pool/ch03_what_is_known/03-s-capabilities-limits-modelling.md shift=1}}
 
