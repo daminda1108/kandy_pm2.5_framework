@@ -50,6 +50,7 @@ REF = {
     "worldcover": "Zanaga et al. 2022. ESA WorldCover 10 m 2021 v200. doi:10.5281/zenodo.7254221",
     "wei": "Wei et al. 2023. Nature Communications 14: 8349",
     "morawska": "Morawska et al. 2018. Environment International 116: 286-299",
+    "elang": "Elangasinghe and Shanthini 2008. Journal of the National Science Foundation of Sri Lanka 36(3): 245-249",
 }
 
 # Full reference list (APA style), each entry checked against the publisher, Crossref or the journal page on
@@ -331,17 +332,6 @@ bullets(s, 8.0, 1.8, 4.9, 4.8, [
     "No hourly picture of the city's air"], size=21)
 ref(s, "census", "wb")
 
-# earlier studies: values extracted from the published papers (and the CEA station for well-covered years)
-s = new("What earlier studies found")
-bar_chart(s, 0.4, 1.55, 6.4, 4.7,
-          ["Katugastota 2012-14", "NBRO 2021", "NBRO 2022", "CEA 2019", "CEA 2020", "CEA 2023"],
-          [17.6, 19.6, 22.7, 16.7, 15.3, 18.3], RGBColor(0x5D, 0x6D, 0x7E),
-          "Measured PM2.5 means at Kandy (µg m⁻³)", horizontal=True, size=18)
-bar_chart(s, 6.95, 1.55, 6.0, 4.7, ["Biomass burning", "Traffic", "Soil", "Aged sea salt"],
-          [14.1, 7.6, 3.8, 3.2], ACCENT, "Share of PM2.5 mass, Katugastota (%)", horizontal=True, size=18)
-text(s, 0.5, 6.25, 12.4, 0.5, [("Every mean is above the WHO guideline of 5 µg m⁻³", 20, False, INK)])
-ref(s, "seneviratne", "nirmani", "cea")
-
 # 4 aim
 s = new("Aim of the study")
 for i, (k, t) in enumerate([
@@ -359,36 +349,6 @@ bullets(s, 9.0, 1.8, 4.0, 4.8, [
     "Temporal anchor: gradient-boosted trees on free predictors, trained on the two sensors",
     "Level from a satellite surface; city mean fixed by construction"], size=20)
 ref(s, "vand", "geoscf", "lgbm")
-
-# data sources table
-s = new("Data sources")
-table(s, 0.4, 1.5, [3.4, 2.9, 3.0, 3.2], [
-    ["Dataset", "Resolution", "Used for", "Source"],
-    ["GEOS-CF (NASA)", "0.25°, hourly", "prior for the anchor", "Keller et al. 2021"],
-    ["ERA5 (ECMWF)", "~31 km, hourly", "weather drivers", "Hersbach et al. 2020"],
-    ["CAMS reanalysis", "~80 km, 3-hourly", "predictor, baseline", "Inness et al. 2019"],
-    ["MAIAC aerosol depth", "1 km, daily", "predictor", "Lyapustin et al. 2018"],
-    ["TROPOMI NO2", "~5 km, daily", "predictor", "Veefkind et al. 2012"],
-    ["Satellite PM2.5", "~1 km, annual", "level, pattern", "van Donkelaar 2021"],
-    ["IMERG rainfall", "0.1°, 30 min", "rainfall", "Huffman et al. 2020"],
-    ["SRTM, WorldCover", "30 m, 10 m", "terrain, land use", "Farr 2007; Zanaga 2022"],
-    ["Two low-cost sensors", "hourly", "training", "Barkjohn et al. 2021"],
-    ["CEA station", "hourly", "level, cycles, test", "CEA 2026"],
-], size=16, head_size=17, row_h=0.46)
-
-# methods with their sources
-s = new("Methods and their sources")
-table(s, 0.45, 1.5, [3.0, 5.8, 3.8], [
-    ["Step", "Method", "Based on"],
-    ["Decomposition", "regional background plus a local increment", "Lenschow et al. 2001"],
-    ["Sensor correction", "PurpleAir humidity correction of the two low-cost sensors", "Barkjohn et al. 2021"],
-    ["Temporal anchor", "gradient-boosted trees on free predictors, quantile heads", "Ke et al. 2017"],
-    ["Uncertainty", "conformalized quantile regression, 90 % interval", "Romano et al. 2019"],
-    ["Annual level", "satellite-derived surface, scaled to the station", "van Donkelaar et al. 2021"],
-    ["Spatial pattern", "satellite surface times terrain confinement", "van Donkelaar 2021; Farr 2007"],
-    ["Evaluation", "held-out days, scaled reanalysis as baseline", "Inness et al. 2019"],
-    ["Health reference", "annual guideline of 5 µg m⁻³", "WHO 2021"],
-], size=18, head_size=18, row_h=0.55)
 
 # 6 which data does what (timeline)
 s = new("Which data does what")
@@ -506,6 +466,415 @@ for i, (k, t) in enumerate([
     y = 1.8 + (i // 2) * 2.45
     card(s, x, y, 5.95, 2.2, k, t, big_size=30, label_size=21)
 
+# 16 thank you
+s = prs.slides.add_slide(LAY["TITLE_ONLY"])
+title(s, "Thank you")
+num(s, n)
+tp = s.shapes.title
+tp.left, tp.top, tp.width, tp.height = Inches(0.67), Inches(2.4), Inches(12.0), Inches(1.4)
+text(s, 0.9, 4.2, 11.5, 1.2, [("Data: Central Environmental Authority (AirShare), FECT low-cost sensors via PurpleAir, "
+                               "NASA GEOS-CF, ECMWF ERA5 and CAMS, van Donkelaar satellite surface", 20, False, MUTED)]).text_frame.paragraphs[0].alignment = PP_ALIGN.CENTER
+n += 1
+
+# ══ SUPPORTING MATERIAL FOR QUESTIONS (after the talk) ══
+import json
+
+DEC = REPO / "data" / "processed" / "decomp"
+GREY = RGBColor(0x5D, 0x6D, 0x7E)
+BACKUP = {}                      # group letter -> divider slide
+INDEX = new("Supporting material for questions")
+BACKUP_FIRST = len(prs.slides)   # 1-based position of the index slide
+
+GROUPS = [
+    ("A", "A. Data and method", ["What earlier studies found", "Data sources", "Methods and their sources",
+                                  "The temporal anchor", "Calibrating the low-cost sensors",
+                                  "The local and regional parts"]),
+    ("B", "B. The test at the regulatory station", ["Why not simply use the station?", "The level factor",
+                                                    "The station's 2022 restart", "Against simpler estimates",
+                                                    "The seasonal swing, period by period", "Refitting the daily cycle",
+                                                    "The weekly rhythm", "The interval in detail",
+                                                    "The December 2022 episode", "Humidity correction test",
+                                                    "After 2023"]),
+    ("C", "C. Other evidence", ["Other records at Kandy", "Ten monitored cities"]),
+    ("D", "D. Space and exposure", ["Variation inside a cell", "Confinement strength", "The dispersion step",
+                                   "Exposure weighting"]),
+    ("E", "E. What to measure", ["Stations read daily vs calibration", "Does the kind of station matter?"]),
+    ("F", "F. Limits and reproducibility", ["Limitations", "How every number is produced"]),
+    ("G", "G. References", ["Reference list"]),
+]
+
+
+def divider(key):
+    k, t, items = next(g for g in GROUPS if g[0] == key)
+    s = new(t)
+    BACKUP[key] = s
+    bullets(s, 1.2, 1.8, 11.0, 4.9, items, size=22)
+    return s
+
+
+def bars(slide, x, y, w, h, cats, series, title_text, size=16, number_format="0.0", horizontal=False):
+    """Clustered bars, several series: series = [(name, values, RGBColor)]."""
+    from pptx.chart.data import CategoryChartData
+    from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION
+    cd = CategoryChartData()
+    cd.categories = cats
+    for nm, vals, _ in series:
+        cd.add_series(nm, vals)
+    kind = XL_CHART_TYPE.BAR_CLUSTERED if horizontal else XL_CHART_TYPE.COLUMN_CLUSTERED
+    ch = slide.shapes.add_chart(kind, Inches(x), Inches(y), Inches(w), Inches(h), cd).chart
+    ch.has_title = True
+    ch.chart_title.text_frame.text = title_text
+    for p in ch.chart_title.text_frame.paragraphs:
+        for r in p.runs:
+            r.font.size, r.font.bold, r.font.name, r.font.color.rgb = Pt(18), True, FONT, INK
+    ch.has_legend = True
+    ch.legend.position = XL_LEGEND_POSITION.BOTTOM
+    ch.legend.include_in_layout = False
+    ch.legend.font.size, ch.legend.font.name = Pt(size), FONT
+    pl = ch.plots[0]
+    pl.gap_width, pl.overlap = 70, -10
+    pl.has_data_labels = True
+    pl.data_labels.number_format, pl.data_labels.number_format_is_linked = number_format, False
+    pl.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
+    pl.data_labels.font.size, pl.data_labels.font.name = Pt(size - 2), FONT
+    for ser, (_, _, col) in zip(pl.series, series):
+        ser.format.fill.solid()
+        ser.format.fill.fore_color.rgb = col
+    ca, va = ch.category_axis, ch.value_axis
+    ca.tick_labels.font.size, ca.tick_labels.font.name = Pt(size), FONT
+    va.visible, va.has_major_gridlines = False, False
+    va.minimum_scale = 0
+    va.maximum_scale = max(max(v) for _, v, _ in series) * 1.22
+    if horizontal:
+        ca.reverse_order = True
+    return ch
+
+
+divider("A")
+
+# A. Data and method
+# earlier studies: values extracted from the published papers (and the CEA station for well-covered years)
+s = new("What earlier studies found")
+bar_chart(s, 0.4, 1.55, 6.4, 4.7,
+          ["Katugastota 2012-14", "NBRO 2021", "NBRO 2022", "CEA 2019", "CEA 2020", "CEA 2023"],
+          [17.6, 19.6, 22.7, 16.7, 15.3, 18.3], RGBColor(0x5D, 0x6D, 0x7E),
+          "Measured PM2.5 means at Kandy (µg m⁻³)", horizontal=True, size=18)
+bar_chart(s, 6.95, 1.55, 6.0, 4.7, ["Biomass burning", "Traffic", "Soil", "Aged sea salt"],
+          [14.1, 7.6, 3.8, 3.2], ACCENT, "Share of PM2.5 mass, Katugastota (%)", horizontal=True, size=18)
+text(s, 0.5, 6.25, 12.4, 0.5, [("Every mean is above the WHO guideline of 5 µg m⁻³", 20, False, INK)])
+ref(s, "seneviratne", "nirmani", "cea")
+
+# data sources table
+s = new("Data sources")
+table(s, 0.4, 1.5, [3.4, 2.9, 3.0, 3.2], [
+    ["Dataset", "Resolution", "Used for", "Source"],
+    ["GEOS-CF (NASA)", "0.25°, hourly", "prior for the anchor", "Keller et al. 2021"],
+    ["ERA5 (ECMWF)", "~31 km, hourly", "weather drivers", "Hersbach et al. 2020"],
+    ["CAMS reanalysis", "~80 km, 3-hourly", "predictor, baseline", "Inness et al. 2019"],
+    ["MAIAC aerosol depth", "1 km, daily", "predictor", "Lyapustin et al. 2018"],
+    ["TROPOMI NO2", "~5 km, daily", "predictor", "Veefkind et al. 2012"],
+    ["Satellite PM2.5", "~1 km, annual", "level, pattern", "van Donkelaar 2021"],
+    ["IMERG rainfall", "0.1°, 30 min", "rainfall", "Huffman et al. 2020"],
+    ["SRTM, WorldCover", "30 m, 10 m", "terrain, land use", "Farr 2007; Zanaga 2022"],
+    ["Two low-cost sensors", "hourly", "training", "Barkjohn et al. 2021"],
+    ["CEA station", "hourly", "level, cycles, test", "CEA 2026"],
+], size=16, head_size=17, row_h=0.46)
+
+# methods with their sources
+s = new("Methods and their sources")
+table(s, 0.45, 1.5, [3.0, 5.8, 3.8], [
+    ["Step", "Method", "Based on"],
+    ["Decomposition", "regional background plus a local increment", "Lenschow et al. 2001"],
+    ["Sensor correction", "PurpleAir humidity correction of the two low-cost sensors", "Barkjohn et al. 2021"],
+    ["Temporal anchor", "gradient-boosted trees on free predictors, quantile heads", "Ke et al. 2017"],
+    ["Uncertainty", "conformalized quantile regression, 90 % interval", "Romano et al. 2019"],
+    ["Annual level", "satellite-derived surface, scaled to the station", "van Donkelaar et al. 2021"],
+    ["Spatial pattern", "satellite surface times terrain confinement", "van Donkelaar 2021; Farr 2007"],
+    ["Evaluation", "held-out days, scaled reanalysis as baseline", "Inness et al. 2019"],
+    ["Health reference", "annual guideline of 5 µg m⁻³", "WHO 2021"],
+], size=18, head_size=18, row_h=0.55)
+
+# A4 temporal anchor
+s = new("The temporal anchor")
+bullets(s, 0.6, 1.65, 6.4, 5.0, [
+    "Prior: GEOS-CF PM2.5 over the basin, scaled to the sensors",
+    "LightGBM learns the residual from exogenous predictors only (no past concentrations)",
+    "Three quantile heads (5th, 50th, 95th) and a conformal interval",
+    "Level from the satellite surface, then a factor fitted to the station",
+    "Daily and weekly cycles fitted to the station; seasonal swing from the sensors"], size=20)
+table(s, 7.3, 1.65, [3.9, 1.9], [
+    ["Skill (held out)", "Value"],
+    ["Hourly R², month withheld", "0.33"],
+    ["Hourly RMSE (µg m⁻³)", "9.87"],
+    ["Daily r, Akurana withheld", "0.52"],
+    ["Daily r, Hantana withheld", "0.62"],
+    ["Prior alone (same)", "0.31 / 0.38"],
+    ["With past values (unused)", "R² 0.58"],
+], size=17, head_size=17, row_h=0.52)
+text(s, 7.3, 5.55, 5.8, 0.9, [("Past concentrations help only on hours a sensor saw, so they are left out", 17, False, MUTED)])
+ref(s, "geoscf", "lgbm", "conformal")
+
+# A5 sensor calibration
+s = new("Calibrating the low-cost sensors")
+card(s, 0.7, 1.8, 3.8, 2.2, "−5 %", "corrected Akurana sensor vs CEA station (126 shared days)")
+card(s, 4.75, 1.8, 3.8, 2.2, "r 0.89", "daily correlation, same days")
+card(s, 8.8, 1.8, 3.8, 2.2, "+17 %", "model anchor at the satellite level, same days")
+bullets(s, 0.9, 4.4, 11.6, 2.3, [
+    "Readings corrected with the US-wide PurpleAir equation (humidity term at 80 %)",
+    "The sensors agree with the regulatory instrument; the excess lies in the satellite level",
+    "Two sites: Akurana, north of the city (~460 m), and Hantana, on the southern slope (~738 m)"], size=20)
+ref(s, "barkjohn", "cea")
+
+# A6 partition
+s = new("The local and regional parts")
+pic(s, TH / "figures" / "F6_partition.png", 0.4, 1.55, 7.4, 4.9)
+table(s, 8.0, 1.7, [3.2, 1.8], [
+    ["Local fraction", "Value"],
+    ["Delivered, 2019 to 2023", "0.51"],
+    ["Single years", "0.49 to 0.52"],
+    ["Other cap choices", "0.45 to 0.52"],
+    ["48-hour background", "0.56"],
+    ["Measured: urban excess", "0.36"],
+    ["Measured: CO tracer", "0.53"],
+], size=17, head_size=18, row_h=0.55)
+text(s, 8.0, 5.7, 5.0, 1.0, [("A property of the decomposition, not a source apportionment", 18, True, INK)])
+ref(s, "lenschow", "seneviratne")
+
+# ── B. the test at the regulatory station ──
+divider("B")
+
+s = new("Why not simply use the station?")
+for i, (k, t) in enumerate([
+        ("Used", "Its 2019 to mid-2021 record sets the level, the daily and weekly cycles and the interval"),
+        ("Kept back", "Its later record is the only independent test at Kandy; feeding it in leaves nothing to test"),
+        ("One point", "A single site with a 15-month gap and no published method; the model covers the rest")]):
+    card(s, 0.7 + i * 4.1, 1.9, 3.8, 3.6, k, t, big_size=32, label_size=20)
+text(s, 0.7, 5.85, 12.0, 0.8, [("Across 86 cities, reading stations daily is the most valuable use: recommended once the record is available under agreement", 19, False, INK)])
+ref(s, "cea")
+
+s = new("The level factor")
+table(s, 0.7, 1.7, [6.6, 4.9], [
+    ["Quantity", "Value"],
+    ["Satellite level vs station, all 858 days", "+24 % (21.1 vs 17.0 µg m⁻³)"],
+    ["Factor fitted on Jan 2019 to Jun 2021 (608 days)", "0.80 (0.70 to 0.92)"],
+    ["Held-out days after the factor", "−1 % (−21 to +21)"],
+    ["Held-out days at the satellite level", "+24 % (−2 to +50)"],
+    ["Single-year factors that would match", "0.74 to 1.03"],
+    ["Annual means across the factor's interval", "11.9 to 19.3 µg m⁻³"],
+], size=18, head_size=18, row_h=0.62)
+text(s, 0.7, 6.2, 12.0, 0.6, [("Even at the low end every year is at least 2.4 times the WHO guideline", 20, False, INK)])
+ref(s, "cea", "vand", "who")
+
+v6 = json.loads((REPO / "data" / "processed" / "v6gl03" / "v6gl03_level_check.json").read_text(encoding="utf-8"))
+yrs = ["2019", "2020", "2021", "2022", "2023", "2024"]
+s = new("The station's 2022 restart")
+bars(s, 0.4, 1.5, 8.4, 5.0, yrs,
+     [("CEA station", [v6["R3_station_matched_month_mean"][y] for y in yrs], INK),
+      ("Satellite (V6.GL.03), same months", [v6["R3_sat_matched_month_mean"][y] for y in yrs], GREY)],
+     "Mean PM2.5 over matched months (µg m⁻³)", size=16)
+card(s, 9.1, 1.7, 3.9, 2.0, "1.36 ×", "station / satellite after the restart (1.05 to 1.77)", big_size=36)
+bullets(s, 9.1, 4.0, 4.0, 2.7, ["Gap: Jul 2021 to Oct 2022", "Possible change of instrument or calibration", "Question sent to CEA"], size=19)
+ref(s, "cea", "vand")
+
+s = new("Against simpler estimates")
+table(s, 0.5, 1.6, [3.6, 1.9, 2.4, 1.9, 2.5], [
+    ["Held-out days (250)", "Daily r", "Within-month r", "RMSE", "Field advantage"],
+    ["Reconstruction", "0.54", "0.75", "8.62", "-"],
+    ["Station's monthly climatology", "0.11", "0.00", "9.98", "+25 (−6 to +74)"],
+    ["Scaled GEOS-CF", "0.44", "0.35", "8.87", "+4 (−19 to +36)"],
+    ["Scaled CAMS reanalysis", "0.57", "0.53", "7.61", "−16 (−34 to +2)"],
+], size=18, head_size=17, row_h=0.65)
+bullets(s, 0.7, 5.05, 12.0, 1.7, [
+    "Advantage: paired daily squared error, (µg m⁻³)², 95 % interval from a bootstrap over weeks",
+    "Rule written in advance: no interval excludes zero, so no day-to-day skill beyond the season"], size=18)
+ref(s, "cams", "geoscf", "cea")
+
+vs = json.loads((DEC / "year_varying_season_2026_10_26.json").read_text(encoding="utf-8"))["periods"]
+plab = {"P1_2019": "2019", "P2_2020": "2020", "P3_2021H1": "2021 H1", "P4_2022-10_2023-08": "Oct 22-Aug 23",
+        "P5_2024": "2024", "P6_2025-01_08": "2025"}
+s = new("The seasonal swing, period by period")
+bars(s, 0.4, 1.5, 9.0, 5.1, [plab[k] for k in plab],
+     [("CEA station", [vs[k]["monthly_maxmin"]["obs"] for k in plab], INK),
+      ("Delivered field", [vs[k]["monthly_maxmin"]["V0"] for k in plab], ACCENT),
+      ("Season from background", [vs[k]["monthly_maxmin"]["V3"] for k in plab], GREY)],
+     "Highest / lowest monthly mean", size=15, number_format="0.0")
+bullets(s, 9.6, 1.8, 3.5, 4.8, ["The station's swing varies by year; the field's is fixed",
+                                "Background season better in 6 of 6 periods",
+                                "Exploratory: all years seen, needs a registered test"], size=18)
+ref(s, "cea", "geoscf")
+
+s = new("Refitting the daily cycle")
+table(s, 0.6, 1.6, [5.4, 2.6, 2.6, 1.6], [
+    ["Held-out hours", "Before (sensors)", "After (station)", "Station"],
+    ["Shape correlation", "0.71", "0.98", "-"],
+    ["Night / midday", "1.12", "0.79", "0.78"],
+    ["Morning peak / midday", "1.53", "1.59", "1.66"],
+    ["Hourly r", "0.51", "0.56", "-"],
+    ["Hourly RMSE (µg m⁻³)", "11.8", "11.4", "-"],
+    ["Daily r", "0.54", "0.53", "-"],
+], size=18, head_size=17, row_h=0.6)
+text(s, 0.6, 6.05, 12.2, 0.7, [("Adopted under a rule set beforehand: hourly error down, night ratio error halved, daily r not worse by > 0.02", 18, False, INK)])
+ref(s, "cea")
+
+wk = json.loads((DEC / "weekly_cycle_test.json").read_text(encoding="utf-8"))["w"]
+bands = ["night", "morning", "midday", "evening"]
+s = new("The weekly rhythm")
+bars(s, 0.4, 1.5, 8.6, 5.0, [b.capitalize() for b in bands],
+     [("Sunday or holiday", [wk[f"rest|{b}"] for b in bands], ACCENT),
+      ("Saturday", [wk[f"saturday|{b}"] for b in bands], GREY)],
+     "Factor relative to a working day", size=16, number_format="0.00")
+card(s, 9.3, 1.7, 3.7, 2.1, "0.118 → 0.062", "held-out error of the weekly profile", big_size=28)
+bullets(s, 9.3, 4.1, 3.8, 2.5, ["Fitted on 2019 to mid-2021", "Annual means move by 0.1 % or less", "Poya days count as holidays"], size=18)
+ref(s, "cea", "seneviratne")
+
+s = new("The interval in detail")
+table(s, 0.5, 1.55, [5.4, 2.6, 2.6], [
+    ["Held-out hours", "Quantiles only", "Delivered"],
+    ["Coverage of the 90 % interval", "68.7 %", "87.1 %"],
+    ["Below / above", "13.6 / 17.7 %", "4.5 / 8.5 %"],
+    ["Mean width (µg m⁻³)", "26.3", "38.6"],
+    ["Widening factor", "-", "× 1.55"],
+], size=18, head_size=17, row_h=0.55)
+table(s, 0.5, 4.5, [2.1] * 6, [
+    ["Delivered", "Dec-Feb", "Mar-May", "Jun-Aug", "Sep-Nov", "Above 35"],
+    ["Coverage", "89.3 %", "91.1 %", "71.9 %", "90.4 %", "77.1 %"],
+], size=18, head_size=17, row_h=0.55)
+text(s, 0.5, 5.75, 12.4, 0.9, [("Too narrow in the south-west monsoon and on polluted hours (628 hours above 35 µg m⁻³); daily means 95.6 % covered", 18, False, INK)])
+ref(s, "conformal", "cea")
+
+s = new("The December 2022 episode")
+pic(s, PAPER / "F_episode.png", 0.3, 1.5, 8.8, 5.1)
+table(s, 9.3, 1.7, [1.6, 1.25, 1.25], [
+    ["Day", "Station", "Field"],
+    ["7 Dec", "66.9", "46.3"],
+    ["10 Dec", "44.0", "20.9"],
+    ["11 Dec", "34.6", "19.8"],
+], size=18, head_size=17, row_h=0.6)
+text(s, 9.3, 4.4, 3.8, 2.2, [("Timing caught, peak under-estimated; the model reads it as regional", 18, False, INK)])
+ref(s, "cea", "geoscf")
+
+s = new("Humidity correction test")
+card(s, 0.7, 1.8, 3.8, 2.2, "0.51 vs 0.54", "daily r: hourly vs constant humidity", big_size=32)
+card(s, 4.75, 1.8, 3.8, 2.2, "+10.8", "paired daily error, worse (6.8 to 15.1)", big_size=32)
+card(s, 8.8, 1.8, 3.8, 2.2, "0.54", "local fraction under hourly humidity", big_size=32)
+bullets(s, 0.9, 4.4, 11.6, 2.3, [
+    "The anchor was rebuilt from the start with an hourly-humidity correction of the sensors",
+    "It tracks the station less well, so the constant correction is kept"], size=20)
+ref(s, "barkjohn", "cea")
+
+s = new("After 2023")
+card(s, 0.7, 1.8, 3.8, 2.2, "r 0.73", "daily, 2024 to 2026 (203 days)", big_size=36)
+card(s, 4.75, 1.8, 3.8, 2.2, "−38 %", "level vs station (15.7 vs 25.6 µg m⁻³)", big_size=36)
+card(s, 8.8, 1.8, 3.8, 2.2, "Not used", "for any result in the thesis", big_size=36)
+bullets(s, 0.9, 4.4, 11.6, 2.3, [
+    "Day-to-day timing from the island's regional monitoring network",
+    "The level gap matches the station's step after its restart"], size=20)
+ref(s, "cea")
+
+# ── C. other evidence ──
+divider("C")
+
+s = new("Other records at Kandy")
+table(s, 0.5, 1.6, [4.4, 3.6, 4.2], [
+    ["Record", "Comparison", "Result"],
+    ["NBRO station, daily 2021-22", "daily r; within month", "0.40; 0.29"],
+    ["NBRO station, daily 2021-22", "monthly shape r", "0.77"],
+    ["NBRO station, annual", "field vs station", "−26 % / −30 %"],
+    ["Published low-cost site (2022-23)", "field vs site", "−11 %"],
+    ["Akurana sensor withheld", "daily r", "0.52"],
+    ["Hantana sensor withheld", "daily r", "0.62"],
+], size=18, head_size=17, row_h=0.6)
+text(s, 0.5, 6.0, 12.2, 0.7, [("The records disagree with each other about the level by more than with the field", 19, False, INK)])
+ref(s, "nirmani", "seneviratne")
+
+s = new("Ten monitored cities")
+pic(s, PAPER / "F7_scorecard.png", 0.3, 1.5, 8.6, 5.1)
+table(s, 9.1, 1.7, [2.5, 1.5], [
+    ["Withheld stations", "Median"],
+    ["Seasonal r", "0.98"],
+    ["Daily-cycle r", "0.90"],
+    ["Spatial rank", "0.39"],
+    ["Built-up layer", "0.39"],
+    ["Level bias", "7.6 %"],
+], size=17, head_size=17, row_h=0.55)
+text(s, 9.1, 5.2, 3.9, 1.4, [("Cycles as good as the anchor stations' own; space no better than a free layer", 16, False, INK)])
+
+# ── D. space and exposure ──
+divider("D")
+
+s = new("Variation inside a cell")
+pic(s, PRES / "figures" / "P4_withinpixel_left.png", 0.5, 1.5, 4.8, 5.1)
+pic(s, TH / "figures" / "F3_2_transect.png", 5.5, 1.5, 7.5, 4.4)
+text(s, 5.5, 6.0, 7.4, 0.7, [("A roadside survey: 110 to about 4 µg m⁻³ (PM10) within 300 m", 18, False, INK)])
+ref(s, "elang")
+
+s = new("Confinement strength")
+table(s, 0.7, 1.7, [4.6, 2.4, 2.4, 2.4], [
+    ["Confinement setting", "None", "Prior", "Three times"],
+    ["Held-out daily r at CEA", "0.54", "0.54", "0.54"],
+    ["Night contrast (p90/p10)", "1.05", "1.09", "1.25"],
+    ["Annual contrast (p90/p10)", "1.06", "1.07", "1.15"],
+    ["Exposure uplift (%)", "5.2", "5.7", "6.5"],
+], size=18, head_size=17, row_h=0.65)
+text(s, 0.7, 5.3, 12.0, 1.2, [("The station cannot see the confinement: the map's contrast, above all at night, comes from the prior", 20, False, INK)])
+ref(s, "srtm")
+
+s = new("The dispersion step")
+card(s, 0.7, 1.8, 3.8, 2.2, "0.37 → 0.27", "rank agreement, ten cities, with dispersion", big_size=30)
+card(s, 4.75, 1.8, 3.8, 2.2, "3 of 23", "cities where kriging beat a built-up layer", big_size=30)
+card(s, 8.8, 1.8, 3.8, 2.2, "0.13", "rank of a global 1 km satellite product", big_size=30)
+bullets(s, 0.9, 4.4, 11.6, 2.3, [
+    "Wind-steered dispersion lowered agreement, so it was removed from the delivered field",
+    "Neither interpolation nor satellite products rank neighbourhoods usefully"], size=20)
+ref(s, "wei")
+
+s = new("Exposure weighting")
+card(s, 0.7, 1.8, 3.8, 2.2, "+1.6 %", "population weighting alone", big_size=36)
+card(s, 4.75, 1.8, 3.8, 2.2, "+5.7 %", "with an in-vehicle factor of 1.5", big_size=36)
+card(s, 8.8, 1.8, 3.8, 2.2, "None", "attributable deaths reported", big_size=36)
+bullets(s, 0.9, 4.4, 11.6, 2.3, [
+    "Commuters spend part of the day in traffic, where exposure is higher",
+    "A burden estimate needs a settled level and age-specific mortality first"], size=20)
+ref(s, "census", "wb", "who")
+
+# ── E. what to measure ──
+divider("E")
+
+s = new("Stations read daily vs calibration")
+bars(s, 0.4, 1.5, 8.4, 5.1, ["1", "2", "5", "8"],
+     [("Read every day", [42.1, 53.3, 58.4, 60.9], INK), ("Used to calibrate only", [10.7, 11.0, 11.5, 11.5], GREY)],
+     "Reduction in daily error (%), by number of stations", size=16, number_format="0")
+bullets(s, 9.1, 1.8, 4.0, 4.8, ["86 cities, full networks", "Median of each city's gain", "The gain flattens after a few stations"], size=19)
+
+s = new("Does the kind of station matter?")
+pic(s, TH / "figures" / "FA_like_for_like.png", 0.4, 1.5, 8.4, 5.1)
+bullets(s, 9.0, 1.8, 4.1, 4.8, [
+    "Used the same way, local stations and a regional background are worth about the same",
+    "A post hoc re-analysis of registered tests",
+    "Needs a fresh registered test"], size=19)
+
+# ── F. limits and reproducibility ──
+divider("F")
+
+s = new("Limitations")
+bullets(s, 0.8, 1.7, 11.8, 5.0, [
+    "One regulatory station sets the level; its method and siting are not published",
+    "The held-out record is short (250 days) and follows a restart",
+    "The seasonal swing is too large; the fix is not yet confirmed",
+    "The 1 km pattern is assumed and untested; no network samples the basin",
+    "The interval is too narrow on polluted hours and in the south-west monsoon",
+    "CEA results are provisional until the data agreement is signed"], size=21)
+
+s = new("How every number is produced")
+bullets(s, 0.8, 1.7, 7.0, 5.0, [
+    "Every number in the thesis is generated from result files at each build (3,247 checked values)",
+    "The build stops if any value differs from a fresh run",
+    "Tests registered before scoring on the Open Science Framework",
+    "Code, data sources and steps recorded for an independent rerun"], size=20)
+card(s, 8.3, 2.4, 4.5, 2.6, "3,247", "values regenerated and checked at every build", big_size=44)
+
+divider("G")
+
 # reference list slides (checked 2026-11-03)
 per = 9
 for k in range(0, len(REFLIST), per):
@@ -519,14 +888,17 @@ for k in range(0, len(REFLIST), per):
         pPr.set("marL", str(int(Inches(0.35))))
         pPr.set("indent", str(-int(Inches(0.35))))
 
-# 16 thank you
-s = prs.slides.add_slide(LAY["TITLE_ONLY"])
-title(s, "Thank you")
-num(s, n)
-tp = s.shapes.title
-tp.left, tp.top, tp.width, tp.height = Inches(0.67), Inches(2.4), Inches(12.0), Inches(1.4)
-text(s, 0.9, 4.2, 11.5, 1.2, [("Data: Central Environmental Authority (AirShare), FECT low-cost sensors via PurpleAir, "
-                               "NASA GEOS-CF, ECMWF ERA5 and CAMS, van Donkelaar satellite surface", 20, False, MUTED)]).text_frame.paragraphs[0].alignment = PP_ALIGN.CENTER
+# index slide: one clickable card per group; every backup slide gets a link back to the index
+for i, (k, t, items) in enumerate(GROUPS):
+    x = 0.55 + (i % 4) * 3.12
+    y = 1.75 + (i // 4) * 2.55
+    c = card(INDEX, x, y, 2.95, 2.3, k, t.split(". ", 1)[1], big_size=34, label_size=18)
+    c.click_action.target_slide = BACKUP[k]
+text(INDEX, 0.55, 6.5, 12.2, 0.4, [("Click a group to jump to it; every backup slide links back here", 16, False, MUTED)])
+for sl in list(prs.slides)[BACKUP_FIRST:]:
+    tb = text(sl, 11.6, 0.15, 1.6, 0.4, [("◀ Index", 14, False, MUTED)], name="Back to index")
+    tb.text_frame.paragraphs[0].alignment = PP_ALIGN.RIGHT
+    tb.click_action.target_slide = INDEX
 
 prs.save(str(OUT))
 print("wrote", OUT, "slides", len(prs.slides))
