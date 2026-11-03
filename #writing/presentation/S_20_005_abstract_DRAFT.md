@@ -5,7 +5,7 @@ centred; authors 12 pt centred; affiliation 11 pt centred; e-mail 11 pt left; ma
 spacing, one empty line between paragraphs; margins top/bottom 3.5 cm, left/right 2.5 cm, gutter 1 cm; no figures or
 tables; at most 350 words; up to 5 keywords; Word format).
 
-**Draft body: 318 words. Check the author order, the corresponding author and the e-mail with your supervisor.**
+**Draft body: 309 words. Check the author order, the corresponding author and the e-mail with your supervisor.**
 
 ---
 
