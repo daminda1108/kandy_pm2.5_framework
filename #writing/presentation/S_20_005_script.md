@@ -1,6 +1,6 @@
 # Presentation script: S/20/005
 
-Final research presentation, ENS4998, 4 December 2026. 16 slides, about 1,750 words: roughly 13 to 14 minutes at a
+Final research presentation, ENS4998, 4 December 2026. 19 slides (three of them the reference list), about 1,750 words: roughly 13 to 14 minutes at a
 steady pace, leaving a margin inside the 15 minutes. Times in brackets are targets. Read it aloud twice and cut
 anything you stumble on; say it in your own words.
 
@@ -126,7 +126,11 @@ Next steps: obtain the full station record under the data agreement and find out
 run the test of a season carried by the background; collocate low-cost sensors with the reference across two
 monsoons; and look for earlier multi-site records before designing a network to test the map.
 
-**Slide 16: Thank you** (0:10)
+**Slides 16 to 18: References** (0:10)
+
+These are the works the talk draws on. (Pause for a moment, then move on.)
+
+**Slide 19: Thank you** (0:10)
 
 Thank you. I'm happy to take questions.
 
@@ -134,37 +138,41 @@ Thank you. I'm happy to take questions.
 
 ## Question and answer: where to find the backup slide
 
-After slide 16 the deck holds the supporting material. Slide 17 is the index: click a group to jump to it, and use
-"◀ Index" at the top right of any backup slide to return. In slide-show mode you can also type a slide number and
-press Enter to go straight to it.
+Slides 16 to 18 are the reference list (show them for a moment, or leave them up while questions start). Slide 20 is
+the index of the supporting material: click a group to jump to it, and use "◀ Index" at the top right of any backup
+slide to return. In slide-show mode you can also type a slide number and press Enter.
 
 | If they ask about... | Short answer | Slide |
 |---|---|---|
-| earlier measurements in Kandy | means of 15 to 23 µg m⁻³ in every record; traffic under 8 % of mass at Katugastota | 19 |
-| which datasets you used | all free: GEOS-CF, ERA5, CAMS, MAIAC, TROPOMI, IMERG, satellite PM2.5, SRTM | 20 |
-| what each method is based on | Lenschow decomposition, Barkjohn correction, LightGBM, conformal intervals | 21 |
-| how good the model is on its own | hourly R² 0.33; daily r 0.52 and 0.62 on a withheld sensor | 22 |
-| whether the low-cost sensors are right | corrected Akurana within 5 % of CEA, r 0.89; the excess was in the satellite level | 23 |
-| why the local fraction is about half | constraint on the decomposition; 0.45 to 0.52 across choices; measured 0.36 to 0.53 | 24 |
-| why not just use the CEA station | it is used to mid-2021; its later record is the only test; one point with a gap | 26 |
-| how the level was corrected | factor 0.80 (0.70 to 0.92); single years 0.74 to 1.03; WHO exceedance holds | 27 |
-| the 2022 restart / is the test fair | station 1.36 times higher relative to the satellite after the restart; asked CEA | 28 |
-| whether the model beats simple methods | no by squared error; about equal to scaled CAMS; better within the month | 29 |
-| the seasonal error | station swing varies by year, field's is fixed; background season better 6 of 6 periods | 30 |
-| how the daily cycle was fixed | refitted to the station under a rule set beforehand; shape r 0.71 to 0.98 | 31 |
-| weekends and holidays | rest-day mornings 0.87 of a working day; held-out error halved | 32 |
-| the uncertainty interval | 68.7 % before widening, 87.1 % after; 71.9 % in Jun-Aug, 77.1 % above 35 | 33 |
-| pollution episodes | Dec 2022: timing caught, peak under-estimated (46 vs 67) | 34 |
-| the humidity correction | hourly-humidity version is worse at CEA, so the constant one is kept | 35 |
-| 2024 onwards | r 0.73 but level 38 % low; not used in the thesis | 36 |
-| other Kandy records | NBRO daily r 0.40, level −26 to −30 %; records disagree with each other | 38 |
-| does the method work elsewhere | ten cities: cycles as good as the stations' own; spatial rank 0.39 = free layer | 39 |
-| why not a neighbourhood map | most variation is inside a 1 km cell (1.27 vs 1.05) | 41 |
-| the terrain confinement | changes the map, not the station agreement (r 0.54 at every setting) | 42 |
-| why dispersion was removed | lowered rank agreement 0.37 to 0.27 across ten cities | 43 |
-| health / exposure | +1.6 % to +5.7 % above the area mean; no death toll reported | 44 |
-| how many stations Kandy needs | daily-read stations: 42 % at one, 53 % at two, little gain after five | 46 |
-| local vs regional stations | used the same way they are worth about the same (post hoc) | 47 |
-| weaknesses | slide 49 lists them | 49 |
-| can the numbers be trusted / reproduced | every number regenerated from result files at each build | 50 |
-| a reference | full list, slides 52 to 54 | 52 |
+| earlier measurements in Kandy | every record above the WHO guideline; traffic under 8 % of mass at Katugastota | 22, 23 |
+| which datasets you used | all free: GEOS-CF, ERA5, CAMS, MAIAC, TROPOMI, IMERG, satellite PM2.5, SRTM | 24 |
+| what each method is based on | Lenschow decomposition, Barkjohn correction, LightGBM, conformal intervals | 25, 27 |
+| how good the input products are | GEOS-CF v1.0 aerosol 20 to 50 % high, so scaled; daily 1 km product R² 0.91 | 26 |
+| how good the model is on its own | hourly R² 0.33; daily r 0.52 and 0.62 on a withheld sensor | 28 |
+| whether the low-cost sensors are right | corrected Akurana within 5 % of CEA, r 0.89; the excess was in the satellite level | 29 |
+| why the local fraction is about half | a constraint on the decomposition; 0.45 to 0.52 across choices; measured 0.36 to 0.53 | 30 |
+| why not just use the CEA station | it is used to mid-2021; its later record is the only test; one point with a gap | 32 |
+| how the level was corrected | factor 0.80 (0.70 to 0.92); single years 0.74 to 1.03; WHO exceedance holds | 33 |
+| the 2022 restart / is the test fair | station 1.36 times higher relative to the satellite after the restart; asked CEA | 34 |
+| whether the model beats simple methods | no by squared error; about equal to scaled CAMS; better within the month | 35 |
+| the seasonal error | station swing varies by year, field's is fixed; background season better in 6 of 6 | 36 |
+| does the literature agree on the season | 2019: station lowest in December, as Senarathna 2024 found; highest Mar-Apr, as Seneviratne 2017 | 37 |
+| how the daily cycle was fixed | refitted to the station under a rule set beforehand; shape r 0.71 to 0.98 | 38 |
+| weekends and holidays | rest-day mornings 0.87 of a working day; Senarathna also found Sundays lowest | 39, 46 |
+| the uncertainty interval | 68.7 % before widening, 87.1 % after; 71.9 % in Jun-Aug, 77.1 % above 35 | 40 |
+| pollution episodes | Dec 2022: timing caught, peak under-estimated (46 vs 67) | 41 |
+| the humidity correction | hourly-humidity version is worse at CEA, so the constant one is kept | 42 |
+| 2024 onwards | r 0.73 but level 38 % low; not used in the thesis | 43 |
+| other Kandy records | NBRO daily r 0.40, level −26 to −30 %; records disagree with each other | 45 |
+| how your results compare with published work | daily, weekly, seasonal, level and sources side by side | 46 |
+| standards | above WHO 5 every year; within the Sri Lanka annual 25 | 47 |
+| does the method work elsewhere | ten cities: cycles as good as the stations' own; spatial rank 0.39 = free layer | 48 |
+| why not a neighbourhood map | most variation is inside a 1 km cell (1.27 vs 1.05) | 50 |
+| the terrain confinement | changes the map, not the station agreement (r 0.54 at every setting) | 51 |
+| why dispersion was removed | lowered rank agreement 0.37 to 0.27 across ten cities | 52 |
+| health / exposure | +1.6 % to +5.7 % above the area mean; no death toll reported | 53 |
+| how many stations Kandy needs | daily-read stations: 42 % at one, 53 % at two, little gain after five | 55 |
+| local vs regional stations | used the same way they are worth about the same (post hoc) | 56 |
+| weaknesses | slide 58 lists them | 58 |
+| can the numbers be trusted / reproduced | every number regenerated from result files at each build | 59 |
+| a reference | slides 16 to 18 | 16 |

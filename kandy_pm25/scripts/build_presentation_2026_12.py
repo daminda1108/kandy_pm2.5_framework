@@ -51,6 +51,9 @@ REF = {
     "wei": "Wei et al. 2023. Nature Communications 14: 8349",
     "morawska": "Morawska et al. 2018. Environment International 116: 286-299",
     "elang": "Elangasinghe and Shanthini 2008. Journal of the National Science Foundation of Sri Lanka 36(3): 245-249",
+    "abeyratne": "Abeyratne and Ileperuma 2006. Journal of the National Science Foundation of Sri Lanka 34(3): 137-141",
+    "wick": "Wickramasinghe et al. 2011. Atmospheric Environment 45(16): 2642-2650",
+    "senarathna": "Senarathna et al. 2024. Ceylon Journal of Science 53(2): 197-206",
 }
 
 # Full reference list (APA style), each entry checked against the publisher, Crossref or the journal page on
@@ -129,6 +132,9 @@ def bullets(slide, x, y, w, h, items, size=22):
     return tb
 
 
+SECTION = ""                     # small label shown above each title, set per part of the talk
+
+
 def title(slide, t):
     ph = slide.shapes.title
     ph.text_frame.text = t
@@ -136,6 +142,13 @@ def title(slide, t):
         p.alignment = PP_ALIGN.CENTER
         for r in p.runs:
             r.font.size, r.font.name, r.font.color.rgb = Pt(48), FONT, INK
+    if SECTION:
+        kb = slide.shapes.add_textbox(Inches(0.67), Inches(0.16), Inches(12.0), Inches(0.36))
+        kb.name = "Section label"
+        tf = kb.text_frame
+        tf.margin_top = tf.margin_bottom = 0
+        para(tf, SECTION.upper(), 13, True, ACCENT, first=True, align=PP_ALIGN.CENTER, space_after=0)
+        tf.paragraphs[0].runs[0]._r.get_or_add_rPr().set("spc", "300")   # letter spacing
 
 
 def ref(slide, *keys):
@@ -160,9 +173,9 @@ def pic(slide, path, x, y, w, h):
 
 def card(slide, x, y, w, h, big, label, big_size=40, label_size=20, big_color=ACCENT):
     sh = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
-    sh.adjustments[0] = 0.08
+    sh.adjustments[0] = 0.04
     sh.fill.solid()
-    sh.fill.fore_color.rgb = CARD
+    sh.fill.fore_color.rgb = RGBColor(0xF3, 0xF4, 0xF6)
     sh.line.fill.background()
     sh.shadow.inherit = False
     tf = sh.text_frame
@@ -171,7 +184,7 @@ def card(slide, x, y, w, h, big, label, big_size=40, label_size=20, big_color=AC
     for m in ("margin_left", "margin_right"):
         setattr(tf, m, Inches(0.15))
     para(tf, big, big_size, True, big_color, first=True, align=PP_ALIGN.CENTER, space_after=4)
-    para(tf, label, label_size, False, INK, align=PP_ALIGN.CENTER, space_after=0)
+    para(tf, label, label_size, False, MUTED, align=PP_ALIGN.CENTER, space_after=0)
     return sh
 
 
@@ -244,6 +257,52 @@ def bar_chart(slide, x, y, w, h, cats, vals, color, title_text, number_format='0
     return gf
 
 
+def bars_chart(slide, x, y, w, h, cats, series, title_text, size=16, number_format="0.0", horizontal=False):
+    """Clustered bars, several series: series = [(name, values, RGBColor)]."""
+    from pptx.chart.data import CategoryChartData
+    from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION
+    cd = CategoryChartData()
+    cd.categories = cats
+    for nm, vals, _ in series:
+        cd.add_series(nm, vals)
+    kind = XL_CHART_TYPE.BAR_CLUSTERED if horizontal else XL_CHART_TYPE.COLUMN_CLUSTERED
+    ch = slide.shapes.add_chart(kind, Inches(x), Inches(y), Inches(w), Inches(h), cd).chart
+    ch.has_title = True
+    ch.chart_title.text_frame.text = title_text
+    for p in ch.chart_title.text_frame.paragraphs:
+        for r in p.runs:
+            r.font.size, r.font.bold, r.font.name, r.font.color.rgb = Pt(18), True, FONT, INK
+    ch.has_legend = len(series) > 1
+    if not ch.has_legend:
+        ch.plots[0].vary_by_categories = False
+        return _finish_bars(ch, series, size, number_format, horizontal)
+    ch.legend.position = XL_LEGEND_POSITION.BOTTOM
+    ch.legend.include_in_layout = False
+    ch.legend.font.size, ch.legend.font.name = Pt(size), FONT
+    return _finish_bars(ch, series, size, number_format, horizontal)
+
+
+def _finish_bars(ch, series, size, number_format, horizontal):
+    from pptx.enum.chart import XL_LABEL_POSITION
+    pl = ch.plots[0]
+    pl.gap_width, pl.overlap = 70, -10
+    pl.has_data_labels = True
+    pl.data_labels.number_format, pl.data_labels.number_format_is_linked = number_format, False
+    pl.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
+    pl.data_labels.font.size, pl.data_labels.font.name = Pt(size - 2), FONT
+    for ser, (_, _, col) in zip(pl.series, series):
+        ser.format.fill.solid()
+        ser.format.fill.fore_color.rgb = col
+    ca, va = ch.category_axis, ch.value_axis
+    ca.tick_labels.font.size, ca.tick_labels.font.name = Pt(size), FONT
+    va.visible, va.has_major_gridlines = False, False
+    va.minimum_scale = 0
+    va.maximum_scale = max(max(v) for _, v, _ in series) * 1.22
+    if horizontal:
+        ca.reverse_order = True
+    return ch
+
+
 def set_runs(shape, texts):
     """Replace the text of a template shape run by run, keeping its formatting."""
     runs = [r for p in shape.text_frame.paragraphs for r in p.runs]
@@ -291,7 +350,7 @@ for sh in s2.shapes:
     if sh.has_text_frame and "Introduction" in sh.text_frame.text:
         items = ["Introduction: Kandy and its air", "Aim", "Methodology", "Results: the reconstructed field",
                  "Results: the test at the regulatory station", "The one-kilometre pattern",
-                 "What to measure next", "Conclusions and future work"]
+                 "What to measure next", "Conclusions and future work", "References"]
         paras = sh.text_frame.paragraphs
         for p, it in zip(paras, items):
             if p.runs:
@@ -323,6 +382,7 @@ def new(t):
 
 
 # 3 why Kandy
+SECTION = "Introduction"
 s = new("Why Kandy?")
 pic(s, TH / "diagrams" / "D11_valley.png", 0.4, 1.65, 7.4, 4.9)
 bullets(s, 8.0, 1.8, 4.9, 4.8, [
@@ -333,6 +393,7 @@ bullets(s, 8.0, 1.8, 4.9, 4.8, [
 ref(s, "census", "wb")
 
 # 4 aim
+SECTION = "Aim"
 s = new("Aim of the study")
 for i, (k, t) in enumerate([
         ("1", "Reconstruct hourly basin-mean PM2.5 for 2019 to 2023 from free satellite, reanalysis and geographic data"),
@@ -342,6 +403,7 @@ for i, (k, t) in enumerate([
     card(s, x, 2.0, 3.8, 3.9, k, t, big_size=54, label_size=22)
 
 # 5 model
+SECTION = "Methodology"
 s = new("Methodology: the model")
 pic(s, TH / "diagrams" / "D2_decomposition.png", 0.4, 1.6, 8.4, 4.6)
 bullets(s, 9.0, 1.8, 4.0, 4.8, [
@@ -383,14 +445,16 @@ text(s, 0.4, 6.4, 12.4, 0.5, [("The station's record from Oct 2022 to Aug 2023 w
 ref(s, "cea")
 
 # 7 field
+SECTION = "Results  ·  the field"
 s = new("The reconstructed field")
 pic(s, PAPER / "F_field.png", 0.3, 1.6, 8.6, 4.4)
-card(s, 9.2, 1.7, 3.8, 2.0, "13.6 to 16.8", "µg m⁻³, annual basin mean")
+card(s, 9.2, 1.7, 3.8, 2.0, "13.6 to 16.8", "µg/m³, annual basin mean")
 card(s, 9.2, 3.95, 3.8, 2.0, "≥ 2.4 ×", "WHO annual guideline, every year")
 text(s, 0.5, 6.1, 12.3, 0.7, [("About half of the concentration is the local increment (0.51); the station measures 0.36 to 0.53", 20, False, INK)])
 ref(s, "who", "vand")
 
 # 8 level held out
+SECTION = "Results  ·  test at the regulatory station"
 s = new("Level on held-out days")
 card(s, 0.7, 1.9, 3.8, 2.4, "−1 %", "pooled, 250 days (95 % interval −21 to +21)")
 card(s, 4.75, 1.9, 3.8, 2.4, "−21 % / +9 %", "2022 / 2023: single years are uncertain")
@@ -422,10 +486,11 @@ s = new("Daily cycle and uncertainty")
 pic(s, FIG / "P3_diurnal.png", 0.3, 1.55, 8.9, 4.9)
 card(s, 9.45, 1.6, 3.6, 1.55, "0.77 vs 0.69", "night / 14:00, field vs station", big_size=30)
 card(s, 9.45, 3.25, 3.6, 1.55, "87 %", "90 % interval, held-out hours", big_size=30)
-card(s, 9.45, 4.9, 3.6, 1.55, "72 % / 77 %", "monsoon / above 35 µg m⁻³", big_size=30)
+card(s, 9.45, 4.9, 3.6, 1.55, "72 % / 77 %", "monsoon / above 35 µg/m³", big_size=30)
 ref(s, "cea", "conformal")
 
 # 12 the 1 km pattern
+SECTION = "Results  ·  the spatial pattern"
 s = new("The one-kilometre pattern")
 crop = crop_left(PAPER / "F5_withinpixel.png", 0.46, PRES / "figures" / "P4_withinpixel_left.png")
 pic(s, crop, 0.6, 1.6, 5.4, 4.9)
@@ -436,14 +501,18 @@ bullets(s, 6.5, 1.9, 6.4, 4.6, [
     "The map is a hypothesis to test, not a ranking of neighbourhoods"], size=21)
 
 # 13 what to measure
+SECTION = "Implications"
 s = new("What Kandy should measure")
-pic(s, TH / "figures" / "FA_station_count_daily.png", 0.3, 1.55, 8.2, 5.0)
-card(s, 8.8, 1.7, 4.2, 1.9, "53 % vs 11 %", "two stations read daily vs used only to calibrate (86 cities)", big_size=32)
+bars_chart(s, 0.4, 1.5, 8.2, 5.1, ["1", "2", "5", "8"],
+     [("Read every day", [42.1, 53.3, 58.4, 60.9], INK), ("Used to calibrate only", [10.7, 11.0, 11.5, 11.5], RGBColor(0x5D, 0x6D, 0x7E))],
+     "Reduction in daily error (%) by number of stations, 86 cities", size=16, number_format="0")
+card(s, 8.8, 1.7, 4.2, 1.9, "53 % vs 11 %", "two stations read daily vs used only to calibrate", big_size=32)
 bullets(s, 8.8, 3.9, 4.3, 2.8, [
     "Stations whose readings enter the estimate every day",
     "A reference instrument beside low-cost sensors"], size=20)
 
 # 14 conclusions
+SECTION = "Conclusions"
 s = new("Conclusions")
 bullets(s, 0.9, 1.65, 11.6, 3.3, [
     "Kandy's annual PM2.5 exceeds the WHO guideline every year, by at least 2.4 times",
@@ -466,6 +535,22 @@ for i, (k, t) in enumerate([
     y = 1.8 + (i // 2) * 2.45
     card(s, x, y, 5.95, 2.2, k, t, big_size=30, label_size=21)
 
+SECTION = "References"
+REFS_FIRST_POS = len(prs.slides) + 1
+# reference list slides (checked 2026-11-03)
+per = 9
+for k in range(0, len(REFLIST), per):
+    s = new("References" if k == 0 else "References (continued)")
+    tb = s.shapes.add_textbox(Inches(0.6), Inches(1.55), Inches(12.1), Inches(5.3))
+    tf = tb.text_frame
+    tf.word_wrap = True
+    for i, r in enumerate(REFLIST[k:k + per]):
+        p = para(tf, r, 14, first=(i == 0), space_after=5)
+        pPr = p._p.get_or_add_pPr()
+        pPr.set("marL", str(int(Inches(0.35))))
+        pPr.set("indent", str(-int(Inches(0.35))))
+
+SECTION = ""
 # 16 thank you
 s = prs.slides.add_slide(LAY["TITLE_ONLY"])
 title(s, "Thank you")
@@ -478,76 +563,46 @@ n += 1
 
 # ══ SUPPORTING MATERIAL FOR QUESTIONS (after the talk) ══
 import json
+import pandas as pd
 
 DEC = REPO / "data" / "processed" / "decomp"
 GREY = RGBColor(0x5D, 0x6D, 0x7E)
 BACKUP = {}                      # group letter -> divider slide
+SECTION = "Supporting material"
 INDEX = new("Supporting material for questions")
 BACKUP_FIRST = len(prs.slides)   # 1-based position of the index slide
 
 GROUPS = [
-    ("A", "A. Data and method", ["What earlier studies found", "Data sources", "Methods and their sources",
+    ("A", "A. Data and method", ["What earlier studies found", "Earlier Kandy studies in detail", "Data sources",
+                                  "Methods and their sources", "What the data products report", "What the method papers established",
                                   "The temporal anchor", "Calibrating the low-cost sensors",
                                   "The local and regional parts"]),
     ("B", "B. The test at the regulatory station", ["Why not simply use the station?", "The level factor",
                                                     "The station's 2022 restart", "Against simpler estimates",
-                                                    "The seasonal swing, period by period", "Refitting the daily cycle",
+                                                    "The seasonal swing, period by period", "2019 month by month",
+                                                    "Refitting the daily cycle",
                                                     "The weekly rhythm", "The interval in detail",
                                                     "The December 2022 episode", "Humidity correction test",
                                                     "After 2023"]),
-    ("C", "C. Other evidence", ["Other records at Kandy", "Ten monitored cities"]),
+    ("C", "C. Other evidence", ["Other records at Kandy", "Our results beside published studies",
+                                 "Kandy against air-quality standards", "Ten monitored cities"]),
     ("D", "D. Space and exposure", ["Variation inside a cell", "Confinement strength", "The dispersion step",
                                    "Exposure weighting"]),
     ("E", "E. What to measure", ["Stations read daily vs calibration", "Does the kind of station matter?"]),
     ("F", "F. Limits and reproducibility", ["Limitations", "How every number is produced"]),
-    ("G", "G. References", ["Reference list"]),
 ]
 
 
 def divider(key):
     k, t, items = next(g for g in GROUPS if g[0] == key)
+    global SECTION
+    SECTION = "Supporting material  ·  " + t
     s = new(t)
     BACKUP[key] = s
     bullets(s, 1.2, 1.8, 11.0, 4.9, items, size=22)
     return s
 
 
-def bars(slide, x, y, w, h, cats, series, title_text, size=16, number_format="0.0", horizontal=False):
-    """Clustered bars, several series: series = [(name, values, RGBColor)]."""
-    from pptx.chart.data import CategoryChartData
-    from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION
-    cd = CategoryChartData()
-    cd.categories = cats
-    for nm, vals, _ in series:
-        cd.add_series(nm, vals)
-    kind = XL_CHART_TYPE.BAR_CLUSTERED if horizontal else XL_CHART_TYPE.COLUMN_CLUSTERED
-    ch = slide.shapes.add_chart(kind, Inches(x), Inches(y), Inches(w), Inches(h), cd).chart
-    ch.has_title = True
-    ch.chart_title.text_frame.text = title_text
-    for p in ch.chart_title.text_frame.paragraphs:
-        for r in p.runs:
-            r.font.size, r.font.bold, r.font.name, r.font.color.rgb = Pt(18), True, FONT, INK
-    ch.has_legend = True
-    ch.legend.position = XL_LEGEND_POSITION.BOTTOM
-    ch.legend.include_in_layout = False
-    ch.legend.font.size, ch.legend.font.name = Pt(size), FONT
-    pl = ch.plots[0]
-    pl.gap_width, pl.overlap = 70, -10
-    pl.has_data_labels = True
-    pl.data_labels.number_format, pl.data_labels.number_format_is_linked = number_format, False
-    pl.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
-    pl.data_labels.font.size, pl.data_labels.font.name = Pt(size - 2), FONT
-    for ser, (_, _, col) in zip(pl.series, series):
-        ser.format.fill.solid()
-        ser.format.fill.fore_color.rgb = col
-    ca, va = ch.category_axis, ch.value_axis
-    ca.tick_labels.font.size, ca.tick_labels.font.name = Pt(size), FONT
-    va.visible, va.has_major_gridlines = False, False
-    va.minimum_scale = 0
-    va.maximum_scale = max(max(v) for _, v, _ in series) * 1.22
-    if horizontal:
-        ca.reverse_order = True
-    return ch
 
 
 divider("A")
@@ -558,11 +613,24 @@ s = new("What earlier studies found")
 bar_chart(s, 0.4, 1.55, 6.4, 4.7,
           ["Katugastota 2012-14", "NBRO 2021", "NBRO 2022", "CEA 2019", "CEA 2020", "CEA 2023"],
           [17.6, 19.6, 22.7, 16.7, 15.3, 18.3], RGBColor(0x5D, 0x6D, 0x7E),
-          "Measured PM2.5 means at Kandy (µg m⁻³)", horizontal=True, size=18)
+          "Measured PM2.5 means at Kandy (µg/m³)", horizontal=True, size=18)
 bar_chart(s, 6.95, 1.55, 6.0, 4.7, ["Biomass burning", "Traffic", "Soil", "Aged sea salt"],
           [14.1, 7.6, 3.8, 3.2], ACCENT, "Share of PM2.5 mass, Katugastota (%)", horizontal=True, size=18)
-text(s, 0.5, 6.25, 12.4, 0.5, [("Every mean is above the WHO guideline of 5 µg m⁻³", 20, False, INK)])
+text(s, 0.5, 6.25, 12.4, 0.5, [("Every mean is above the WHO guideline of 5 µg/m³", 20, False, INK)])
 ref(s, "seneviratne", "nirmani", "cea")
+
+s = new("Earlier Kandy studies in detail")
+table(s, 0.35, 1.45, [3.0, 3.4, 6.2], [
+    ["Study", "What was measured", "Main finding"],
+    ["Abeyratne & Ileperuma 2006", "SO2, NO2, O3 by monsoon", "highest in the north-east monsoon; transboundary influence"],
+    ["Elangasinghe & Shanthini 2008", "PM10 at 25 roadside sites", "up to 340 µg/m³; 82 % of variance shared with traffic"],
+    ["Wickramasinghe et al. 2011", "PM10 and PAHs, 20 sites", "PM10 mean 129 (55 to 221) µg/m³"],
+    ["Seneviratne et al. 2017", "PM2.5 composition, 2012-14", "annual 18 to 14 µg/m³; five sources, traffic 7.6 %"],
+    ["Senarathna et al. 2024", "PM2.5, one low-cost sensor, 2019", "morning and evening peaks; Sundays and December lowest"],
+    ["Nirmani et al. 2025", "PM2.5, 17 stations, 2021-22", "Kandy annual 19.6 and 22.7 µg/m³"],
+    ["Attanayake et al. 2025", "machine learning, 24 sensors", "an island-wide PM2.5 surface for Sri Lanka"],
+], size=15, head_size=16, row_h=0.6)
+ref(s, "seneviratne", "senarathna", "nirmani")
 
 # data sources table
 s = new("Data sources")
@@ -591,8 +659,31 @@ table(s, 0.45, 1.5, [3.0, 5.8, 3.8], [
     ["Annual level", "satellite-derived surface, scaled to the station", "van Donkelaar et al. 2021"],
     ["Spatial pattern", "satellite surface times terrain confinement", "van Donkelaar 2021; Farr 2007"],
     ["Evaluation", "held-out days, scaled reanalysis as baseline", "Inness et al. 2019"],
-    ["Health reference", "annual guideline of 5 µg m⁻³", "WHO 2021"],
+    ["Health reference", "annual guideline of 5 µg/m³", "WHO 2021"],
 ], size=18, head_size=18, row_h=0.55)
+
+s = new("What the data products report")
+table(s, 0.35, 1.45, [2.6, 5.6, 4.4], [
+    ["Product", "What its paper reports", "Why it matters here"],
+    ["GEOS-CF", "0.25° global forecasts; version 1.0 aerosol 20 to 50 % high", "used only after scaling to the sensors"],
+    ["ERA5", "hourly, about 31 km, from 1950", "hourly weather everywhere, free"],
+    ["CAMS reanalysis", "about 80 km, 3-hourly; smaller biases than earlier reanalyses", "a predictor and the baseline to beat"],
+    ["Satellite PM2.5", "monthly 1998-2019 from aerosol depth, a chemistry model and monitors; few monitors in the Global South", "sets the annual level"],
+    ["Daily 1 km PM2.5", "2017-2022, gap-free; cross-validated R² 0.91, RMSE 9.2 µg/m³", "an independent cross-check"],
+    ["MAIAC", "1 km aerosol optical depth from MODIS", "daily predictor where cloud allows"],
+], size=15, head_size=16, row_h=0.7)
+ref(s, "geoscf", "era5", "cams", "vand", "wei", "maiac")
+
+s = new("What the method papers established")
+table(s, 0.35, 1.45, [3.0, 5.6, 4.0], [
+    ["Paper", "What it showed", "How it is used here"],
+    ["Lenschow et al. 2001", "Berlin: about half of urban PM10 arrives from outside; roadsides up to 40 % above background", "background plus local increment"],
+    ["Barkjohn et al. 2021", "raw PurpleAir reads about 40 % high; ~12,000 day pairs; error 8 to 3 µg/m³ after correction", "corrects the two sensors"],
+    ["Ke et al. 2017", "gradient boosting up to 20 times faster at the same accuracy", "the temporal model"],
+    ["Romano et al. 2019", "intervals with guaranteed coverage that adapt to the data, if data are exchangeable", "90 % interval, checked at CEA"],
+    ["Morawska et al. 2018", "low-cost sensors supplement networks; lower data quality, drift", "why sensors train but do not test"],
+], size=15, head_size=16, row_h=0.8)
+ref(s, "lenschow", "barkjohn", "lgbm", "conformal", "morawska")
 
 # A4 temporal anchor
 s = new("The temporal anchor")
@@ -605,7 +696,7 @@ bullets(s, 0.6, 1.65, 6.4, 5.0, [
 table(s, 7.3, 1.65, [3.9, 1.9], [
     ["Skill (held out)", "Value"],
     ["Hourly R², month withheld", "0.33"],
-    ["Hourly RMSE (µg m⁻³)", "9.87"],
+    ["Hourly RMSE (µg/m³)", "9.87"],
     ["Daily r, Akurana withheld", "0.52"],
     ["Daily r, Hantana withheld", "0.62"],
     ["Prior alone (same)", "0.31 / 0.38"],
@@ -655,12 +746,12 @@ ref(s, "cea")
 s = new("The level factor")
 table(s, 0.7, 1.7, [6.6, 4.9], [
     ["Quantity", "Value"],
-    ["Satellite level vs station, all 858 days", "+24 % (21.1 vs 17.0 µg m⁻³)"],
+    ["Satellite level vs station, all 858 days", "+24 % (21.1 vs 17.0 µg/m³)"],
     ["Factor fitted on Jan 2019 to Jun 2021 (608 days)", "0.80 (0.70 to 0.92)"],
     ["Held-out days after the factor", "−1 % (−21 to +21)"],
     ["Held-out days at the satellite level", "+24 % (−2 to +50)"],
     ["Single-year factors that would match", "0.74 to 1.03"],
-    ["Annual means across the factor's interval", "11.9 to 19.3 µg m⁻³"],
+    ["Annual means across the factor's interval", "11.9 to 19.3 µg/m³"],
 ], size=18, head_size=18, row_h=0.62)
 text(s, 0.7, 6.2, 12.0, 0.6, [("Even at the low end every year is at least 2.4 times the WHO guideline", 20, False, INK)])
 ref(s, "cea", "vand", "who")
@@ -668,10 +759,10 @@ ref(s, "cea", "vand", "who")
 v6 = json.loads((REPO / "data" / "processed" / "v6gl03" / "v6gl03_level_check.json").read_text(encoding="utf-8"))
 yrs = ["2019", "2020", "2021", "2022", "2023", "2024"]
 s = new("The station's 2022 restart")
-bars(s, 0.4, 1.5, 8.4, 5.0, yrs,
+bars_chart(s, 0.4, 1.5, 8.4, 5.0, yrs,
      [("CEA station", [v6["R3_station_matched_month_mean"][y] for y in yrs], INK),
       ("Satellite (V6.GL.03), same months", [v6["R3_sat_matched_month_mean"][y] for y in yrs], GREY)],
-     "Mean PM2.5 over matched months (µg m⁻³)", size=16)
+     "Mean PM2.5 over matched months (µg/m³)", size=16)
 card(s, 9.1, 1.7, 3.9, 2.0, "1.36 ×", "station / satellite after the restart (1.05 to 1.77)", big_size=36)
 bullets(s, 9.1, 4.0, 4.0, 2.7, ["Gap: Jul 2021 to Oct 2022", "Possible change of instrument or calibration", "Question sent to CEA"], size=19)
 ref(s, "cea", "vand")
@@ -685,7 +776,7 @@ table(s, 0.5, 1.6, [3.6, 1.9, 2.4, 1.9, 2.5], [
     ["Scaled CAMS reanalysis", "0.57", "0.53", "7.61", "−16 (−34 to +2)"],
 ], size=18, head_size=17, row_h=0.65)
 bullets(s, 0.7, 5.05, 12.0, 1.7, [
-    "Advantage: paired daily squared error, (µg m⁻³)², 95 % interval from a bootstrap over weeks",
+    "Advantage: paired daily squared error, (µg/m³)², 95 % interval from a bootstrap over weeks",
     "Rule written in advance: no interval excludes zero, so no day-to-day skill beyond the season"], size=18)
 ref(s, "cams", "geoscf", "cea")
 
@@ -693,7 +784,7 @@ vs = json.loads((DEC / "year_varying_season_2026_10_26.json").read_text(encoding
 plab = {"P1_2019": "2019", "P2_2020": "2020", "P3_2021H1": "2021 H1", "P4_2022-10_2023-08": "Oct 22-Aug 23",
         "P5_2024": "2024", "P6_2025-01_08": "2025"}
 s = new("The seasonal swing, period by period")
-bars(s, 0.4, 1.5, 9.0, 5.1, [plab[k] for k in plab],
+bars_chart(s, 0.4, 1.5, 9.0, 5.1, [plab[k] for k in plab],
      [("CEA station", [vs[k]["monthly_maxmin"]["obs"] for k in plab], INK),
       ("Delivered field", [vs[k]["monthly_maxmin"]["V0"] for k in plab], ACCENT),
       ("Season from background", [vs[k]["monthly_maxmin"]["V3"] for k in plab], GREY)],
@@ -703,6 +794,19 @@ bullets(s, 9.6, 1.8, 3.5, 4.8, ["The station's swing varies by year; the field's
                                 "Exploratory: all years seen, needs a registered test"], size=18)
 ref(s, "cea", "geoscf")
 
+d19 = pd.read_csv(DEC / "kandy_cea_baseline_tournament_daily.csv", parse_dates=["day"])
+d19 = d19[d19.day.dt.year == 2019].groupby(d19.day.dt.month)[["obs", "field"]].mean()
+mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+s = new("2019 month by month")
+bars_chart(s, 0.4, 1.5, 9.0, 5.1, mon, [("CEA station", [round(float(v), 1) for v in d19.obs], INK),
+                                  ("Reconstruction", [round(float(v), 1) for v in d19.field], ACCENT)],
+     "Monthly mean PM2.5, 2019 (µg/m³)", size=13, number_format="0")
+bullets(s, 9.6, 1.7, 3.5, 4.9, ["Station: highest Mar-Apr, lowest Dec",
+                                "Senarathna 2024: December lowest in 2019",
+                                "Seneviratne 2017: highest Mar-Apr",
+                                "The field misses December: its season comes from the sensors"], size=17)
+ref(s, "cea", "senarathna", "seneviratne")
+
 s = new("Refitting the daily cycle")
 table(s, 0.6, 1.6, [5.4, 2.6, 2.6, 1.6], [
     ["Held-out hours", "Before (sensors)", "After (station)", "Station"],
@@ -710,7 +814,7 @@ table(s, 0.6, 1.6, [5.4, 2.6, 2.6, 1.6], [
     ["Night / midday", "1.12", "0.79", "0.78"],
     ["Morning peak / midday", "1.53", "1.59", "1.66"],
     ["Hourly r", "0.51", "0.56", "-"],
-    ["Hourly RMSE (µg m⁻³)", "11.8", "11.4", "-"],
+    ["Hourly RMSE (µg/m³)", "11.8", "11.4", "-"],
     ["Daily r", "0.54", "0.53", "-"],
 ], size=18, head_size=17, row_h=0.6)
 text(s, 0.6, 6.05, 12.2, 0.7, [("Adopted under a rule set beforehand: hourly error down, night ratio error halved, daily r not worse by > 0.02", 18, False, INK)])
@@ -719,7 +823,7 @@ ref(s, "cea")
 wk = json.loads((DEC / "weekly_cycle_test.json").read_text(encoding="utf-8"))["w"]
 bands = ["night", "morning", "midday", "evening"]
 s = new("The weekly rhythm")
-bars(s, 0.4, 1.5, 8.6, 5.0, [b.capitalize() for b in bands],
+bars_chart(s, 0.4, 1.5, 8.6, 5.0, [b.capitalize() for b in bands],
      [("Sunday or holiday", [wk[f"rest|{b}"] for b in bands], ACCENT),
       ("Saturday", [wk[f"saturday|{b}"] for b in bands], GREY)],
      "Factor relative to a working day", size=16, number_format="0.00")
@@ -732,14 +836,14 @@ table(s, 0.5, 1.55, [5.4, 2.6, 2.6], [
     ["Held-out hours", "Quantiles only", "Delivered"],
     ["Coverage of the 90 % interval", "68.7 %", "87.1 %"],
     ["Below / above", "13.6 / 17.7 %", "4.5 / 8.5 %"],
-    ["Mean width (µg m⁻³)", "26.3", "38.6"],
+    ["Mean width (µg/m³)", "26.3", "38.6"],
     ["Widening factor", "-", "× 1.55"],
 ], size=18, head_size=17, row_h=0.55)
 table(s, 0.5, 4.5, [2.1] * 6, [
     ["Delivered", "Dec-Feb", "Mar-May", "Jun-Aug", "Sep-Nov", "Above 35"],
     ["Coverage", "89.3 %", "91.1 %", "71.9 %", "90.4 %", "77.1 %"],
 ], size=18, head_size=17, row_h=0.55)
-text(s, 0.5, 5.75, 12.4, 0.9, [("Too narrow in the south-west monsoon and on polluted hours (628 hours above 35 µg m⁻³); daily means 95.6 % covered", 18, False, INK)])
+text(s, 0.5, 5.75, 12.4, 0.9, [("Too narrow in the south-west monsoon and on polluted hours (628 hours above 35 µg/m³); daily means 95.6 % covered", 18, False, INK)])
 ref(s, "conformal", "cea")
 
 s = new("The December 2022 episode")
@@ -764,7 +868,7 @@ ref(s, "barkjohn", "cea")
 
 s = new("After 2023")
 card(s, 0.7, 1.8, 3.8, 2.2, "r 0.73", "daily, 2024 to 2026 (203 days)", big_size=36)
-card(s, 4.75, 1.8, 3.8, 2.2, "−38 %", "level vs station (15.7 vs 25.6 µg m⁻³)", big_size=36)
+card(s, 4.75, 1.8, 3.8, 2.2, "−38 %", "level vs station (15.7 vs 25.6 µg/m³)", big_size=36)
 card(s, 8.8, 1.8, 3.8, 2.2, "Not used", "for any result in the thesis", big_size=36)
 bullets(s, 0.9, 4.4, 11.6, 2.3, [
     "Day-to-day timing from the island's regional monitoring network",
@@ -787,6 +891,33 @@ table(s, 0.5, 1.6, [4.4, 3.6, 4.2], [
 text(s, 0.5, 6.0, 12.2, 0.7, [("The records disagree with each other about the level by more than with the field", 19, False, INK)])
 ref(s, "nirmani", "seneviratne")
 
+s = new("Our results beside published studies")
+table(s, 0.35, 1.45, [2.4, 5.0, 5.2], [
+    ["Feature", "Published", "This study"],
+    ["Daily cycle", "morning and evening peaks, afternoon low (Senarathna 2024)", "peaks at 07:00 and 18:00; lowest in the deep night at CEA"],
+    ["Week", "Sundays lowest (Senarathna 2024)", "rest-day mornings 0.87 of a working day"],
+    ["Season", "highest Mar-Apr (Seneviratne 2017); NE monsoon high (Abeyratne 2006)", "field highest Dec-Feb; station varies by year"],
+    ["Level", "14 to 18 (2012-14); 19.6 and 22.7 (2021-22)", "basin 13.6 to 16.8; station 15 to 18 (2019-23)"],
+    ["Sources", "traffic 7.6 %, biomass burning 14.1 % (Seneviratne 2017)", "local increment about half; not a source share"],
+], size=15, head_size=16, row_h=0.8)
+ref(s, "senarathna", "seneviratne", "abeyratne", "nirmani")
+
+s = new("Kandy against air-quality standards")
+bars_chart(s, 0.4, 1.5, 7.6, 5.1, ["2019", "2020", "2021", "2022", "2023"],
+     [("Reconstructed annual mean", [15.8, 15.2, 13.6, 14.9, 16.8], ACCENT)],
+     "Annual basin-mean PM2.5 (µg/m³)", size=16, number_format="0.0")
+table(s, 8.3, 1.7, [3.2, 1.6], [
+    ["Annual PM2.5", "µg/m³"],
+    ["WHO guideline (2021)", "5"],
+    ["WHO interim target 4", "10"],
+    ["WHO interim target 3", "15"],
+    ["WHO interim target 2", "25"],
+    ["WHO interim target 1", "35"],
+    ["Sri Lanka standard", "25"],
+], size=17, head_size=17, row_h=0.55)
+text(s, 8.3, 5.75, 4.8, 0.9, [("Above the WHO guideline every year; within the national standard", 17, False, INK)])
+ref(s, "who", "seneviratne")
+
 s = new("Ten monitored cities")
 pic(s, PAPER / "F7_scorecard.png", 0.3, 1.5, 8.6, 5.1)
 table(s, 9.1, 1.7, [2.5, 1.5], [
@@ -805,7 +936,7 @@ divider("D")
 s = new("Variation inside a cell")
 pic(s, PRES / "figures" / "P4_withinpixel_left.png", 0.5, 1.5, 4.8, 5.1)
 pic(s, TH / "figures" / "F3_2_transect.png", 5.5, 1.5, 7.5, 4.4)
-text(s, 5.5, 6.0, 7.4, 0.7, [("A roadside survey: 110 to about 4 µg m⁻³ (PM10) within 300 m", 18, False, INK)])
+text(s, 5.5, 6.0, 7.4, 0.7, [("A roadside survey: 110 to about 4 µg/m³ (PM10) within 300 m", 18, False, INK)])
 ref(s, "elang")
 
 s = new("Confinement strength")
@@ -841,7 +972,7 @@ ref(s, "census", "wb", "who")
 divider("E")
 
 s = new("Stations read daily vs calibration")
-bars(s, 0.4, 1.5, 8.4, 5.1, ["1", "2", "5", "8"],
+bars_chart(s, 0.4, 1.5, 8.4, 5.1, ["1", "2", "5", "8"],
      [("Read every day", [42.1, 53.3, 58.4, 60.9], INK), ("Used to calibrate only", [10.7, 11.0, 11.5, 11.5], GREY)],
      "Reduction in daily error (%), by number of stations", size=16, number_format="0")
 bullets(s, 9.1, 1.8, 4.0, 4.8, ["86 cities, full networks", "Median of each city's gain", "The gain flattens after a few stations"], size=19)
@@ -873,27 +1004,14 @@ bullets(s, 0.8, 1.7, 7.0, 5.0, [
     "Code, data sources and steps recorded for an independent rerun"], size=20)
 card(s, 8.3, 2.4, 4.5, 2.6, "3,247", "values regenerated and checked at every build", big_size=44)
 
-divider("G")
-
-# reference list slides (checked 2026-11-03)
-per = 9
-for k in range(0, len(REFLIST), per):
-    s = new("References" if k == 0 else "References (continued)")
-    tb = s.shapes.add_textbox(Inches(0.6), Inches(1.55), Inches(12.1), Inches(5.3))
-    tf = tb.text_frame
-    tf.word_wrap = True
-    for i, r in enumerate(REFLIST[k:k + per]):
-        p = para(tf, r, 14, first=(i == 0), space_after=5)
-        pPr = p._p.get_or_add_pPr()
-        pPr.set("marL", str(int(Inches(0.35))))
-        pPr.set("indent", str(-int(Inches(0.35))))
-
 # index slide: one clickable card per group; every backup slide gets a link back to the index
 for i, (k, t, items) in enumerate(GROUPS):
     x = 0.55 + (i % 4) * 3.12
     y = 1.75 + (i // 4) * 2.55
     c = card(INDEX, x, y, 2.95, 2.3, k, t.split(". ", 1)[1], big_size=34, label_size=18)
     c.click_action.target_slide = BACKUP[k]
+c = card(INDEX, 0.55 + 3 * 3.12, 1.75 + 2.55, 2.95, 2.3, "Ref.", "Reference list (end of the talk)", big_size=34, label_size=18)
+c.click_action.target_slide = list(prs.slides)[REFS_FIRST_POS - 1]
 text(INDEX, 0.55, 6.5, 12.2, 0.4, [("Click a group to jump to it; every backup slide links back here", 16, False, MUTED)])
 for sl in list(prs.slides)[BACKUP_FIRST:]:
     tb = text(sl, 11.6, 0.15, 1.6, 0.4, [("◀ Index", 14, False, MUTED)], name="Back to index")
