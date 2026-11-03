@@ -203,6 +203,23 @@ def structure(src: Path, dst: Path, meta: dict) -> list[str]:
     _footer_page_number(secs[1])                            # roman
     _footer_page_number(secs[2])                            # Arabic
 
+    # Keep short tables on one page (2026-11-03 review: Table 3.5 split across a page break).
+    # Every paragraph of every row but the last is "keep with next" and no row may break, so Word
+    # moves a table that does not fit to the next page instead of splitting it. Long tables are
+    # left free to break, because forcing them together can leave most of a page empty.
+    for tbl in d.tables:
+        rows = tbl.rows
+        if len(rows) > 15:
+            continue
+        for i, row in enumerate(rows):
+            trpr = row._tr.get_or_add_trPr()
+            if trpr.find(qn("w:cantSplit")) is None:
+                trpr.append(OxmlElement("w:cantSplit"))
+            if i < len(rows) - 1:
+                for cell in row.cells:
+                    for p in cell.paragraphs:
+                        p.paragraph_format.keep_with_next = True
+
     d.save(str(dst))
     return problems
 
