@@ -5,8 +5,8 @@ two low-cost sensors cannot serve as a check: the temporal anchor is trained on 
 is calibrated on them and its amplitude is sharpened to them ({{ref:s-temporal-anchor}}), so
 agreement with them measures the calibration, not the model. The regulatory station in the city
 centre is used in two ways: its record to June 2021 sets the field's level, the shape of its
-daily cycle and the width of its interval, and its later record checks all three
-({{ref:s-cea-reference}}). No local dataset can score the spatial pattern, because no
+daily and weekly cycles and the width of its interval, and its record from October 2022 to August
+2023, after a gap in operation, checks all of them ({{ref:s-cea-split}}). No local dataset can score the spatial pattern, because no
 network samples the basin at more than one point. The table below sets out, for every record, what
 it was used for and whether it can still check the field; only the regulatory station's held-out
 record is both at Kandy and independent of the construction.
@@ -31,7 +31,7 @@ observation model of {{ref:s-comparing-areal-model-point}}. These records test t
 points. They cannot test the timing of the field, its spatial pattern, or any other part of the
 city.
 
-{{include:pool/ch06_the_model/02-s-comparing-areal-model-point.md shift=1}}
+{{include:theses/a/areal_point.md shift=1}}
 
 ### Budget-matched transfer to analogue cities {#s-borrowed-ground-truth}
 
@@ -100,9 +100,9 @@ selected on network metadata with no terrain rule, and only four of the confirma
 tropical. No panel contains a valley-floor city in the deep tropics with only low-cost monitoring,
 and the analogue panel contains no coastal city. What transfers to Kandy is therefore a
 **procedure** shown to work in cities of the same physical kind, and **orderings** of information
-sources confirmed across many cities, not a number for Kandy's own error. An earlier draft
-transferred the ladder's results within a matched group of deep-tropical cities; that match did not
-survive averaging over random splits, and no band-specific ordering is carried to Kandy
+sources confirmed across many cities, not a number for Kandy's own error. A transfer of the ladder's
+results within a matched group of deep-tropical cities does not survive averaging over random
+splits, so no band-specific ordering is carried to Kandy
 ({{ref:s-recommendation-inverts-tropics}}).
 
 What would break the transfer is stated so that it can be checked. If the value of a same-day

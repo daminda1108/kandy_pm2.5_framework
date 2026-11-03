@@ -46,11 +46,11 @@ Plan: kandy_pm25/docs/thesis_rescope_plan_2026-09-18.md
 
 {{include:theses/a/methods_lead.md}}
 
-{{include:pool/ch04_what_there_was/00-ch-available-data-deliberate-constraint.md shift=1}}
+{{include:theses/a/data_lead.md shift=1}}
 
 {{include:pool/ch04_what_there_was/01-s-deliberate-constraint-inputs.md shift=1}}
 
-{{include:pool/ch04_what_there_was/02-s-data-streams-their-uses.md shift=1}}
+{{include:theses/a/data_streams.md shift=1}}
 
 {{include:pool/ch04_what_there_was/06-s-construction-follows.md shift=1}}
 
@@ -59,19 +59,19 @@ Plan: kandy_pm25/docs/thesis_rescope_plan_2026-09-18.md
 {{include:pool/ch06_the_model/01-s-decomposition-conserves.md shift=1}}
 
 
-{{include:pool/ch06_the_model/01b-s-temporal-anchor.md shift=1}}
+{{include:theses/a/anchor.md shift=1}}
 
-{{include:pool/ch06_the_model/01c-s-regional-background.md shift=1}}
+{{include:theses/a/background.md shift=1}}
 
-{{include:pool/ch06_the_model/01d-s-spatial-pattern.md shift=1}}
+{{include:theses/a/pattern.md shift=1}}
 
 {{include:pool/ch06_the_model/01e-s-decomposition-assumptions.md shift=1}}
 
 {{include:pool/ch06_the_model/05-s-two-correction-terms.md shift=1}}
 
-{{include:pool/ch06_the_model/06-s-partition-constraint-rather-than.md shift=1}}
+{{include:theses/a/partition.md shift=1}}
 
-{{include:pool/ch06_the_model/07-s-excluded-processes-known-limits.md shift=1}}
+{{include:theses/a/excluded_limits.md shift=1}}
 
 {{include:theses/a/validation_design.md}}
 
@@ -96,6 +96,8 @@ Plan: kandy_pm25/docs/thesis_rescope_plan_2026-09-18.md
 {{include:theses/a/sensor_interval.md}}
 
 {{include:theses/a/local_fraction_measured.md}}
+
+{{include:theses/a/background_check.md}}
 
 {{include:theses/a/transfer_lead.md}}
 
