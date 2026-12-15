@@ -112,7 +112,12 @@ def load_fect_hourly_labels() -> pd.DataFrame:
     df.rename(columns={"pm25_observed_barkjohn_clim_rh": "pm25_observed"},
               inplace=True)
     df = df.dropna(subset=["pm25_observed"])
-    df = df[df["qc_flag"] == 0]
+    # Audit 2026-12-15 (S3): keep rows with only the informational high-RH bit set. The old
+    # `qc_flag == 0` dropped every hour where the PurpleAir's own RH read >= 99 % (65 % of
+    # Akurana hours; 97 % of 2021), although calibrate_fect.py declares that bit informational
+    # and the label never uses the on-board RH (the sensor's RH channel saturates from 2021).
+    from src.stage1_satml.data.calibrate_fect import QC_FAULT_MASK
+    df = df[(df["qc_flag"] & QC_FAULT_MASK) == 0]
     # Audit E1–E3 (2026-05-29): raw FECT metadata was mis-registered. SRTM-verified
     # truth — Akurana 7.366/80.618/460 m (genuinely ~6 km N of Kandy, OUTSIDE the
     # PINN bbox); Hantana 7.265/80.625/738 m (raw coord 7.356/80.631/507 m was wrong).

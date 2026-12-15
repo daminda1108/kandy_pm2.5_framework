@@ -94,6 +94,15 @@ Skip if first message is a quick question (<10 words) or `/session-start`.
 
 ## Current State (updated 2026-10-11, 🔴 **CEA REFERENCE STATION OBTAINED (public platform): LEVEL ~24 % HIGH, NIGHTS TOO HIGH; DRIFT FIXED (F.129/F.130)**)
 
+- 🔴 **2026-12-15 (post-defence audit, F.172–F.175): the CEA held-out test was in-sample; V5 rebuilt and frozen.**
+  Nine defects, five root causes (`kandy_pm25/docs/root_cause_and_v5_results_2026-12-15.md`, errata
+  `docs/thesis_errata_2026-12-15.md`). **V5** (QC fix, Colombo-BAM label with ERA5 RH, no FECT/CEA post-processing,
+  LOYO, 3 seeds) vs CEA 2019–23: r 0.66, within-month 0.63 vs CAMS 0.52/0.53; paired E1 −0.048 [−0.081, −0.018];
+  ties after the restart; out-of-time 2024-10→2025-08 ties CAMS (83 days). Nights still too high (1.07). Station-count
+  curve corrected: one station −30 %, two −46 %, recalibration 11→15 %. Frozen `experiments/v5_audit_2026-12-15/frozen/`;
+  prospective registration DRAFT `docs/prereg_v5_prospective_DRAFT_2026-12-15.md` (lodge before 2027-01-01 after the
+  user reads). Production, webapp and release NOT changed. GEOS-CF v1 ended (v2 from 2025-08-04). Supervisor briefing
+  `docs/supervisor_briefing_datascience_2026-12.md`.
 - 🟢 **2026-10-27 (free-data day, F.156): Paper 1 predictors COMPLETE (111/111, merged 19:21, 0 failures); HYSPLIT
   installed and the air-mass class checked.** Roads from local Geofabrik extracts (`paper1_osm_local.py`; 92 cities; 19
   keep Overpass files: 15 identical to 7e-15, 4 differ in 0.5–4.8 % of values from OSM edits) cut a city from 43–193 to
@@ -804,6 +813,11 @@ python src/comparison/publication_figures.py --all
    `kandy_extension_fields.py` should refuse an unmarked tier (gotcha #109 pattern).** **Done 2026-11-01:** the steps write
    `tail_factor` / `widen_k`, refuse a second run, and every later step (network timing, weekly, extension fields) refuses
    a tier missing an earlier mark; to rebuild, rerun from `kandy_driver_tier_build.py` (F.170 addendum).
+
+119. **A stored input grid can carry metadata that its builder has since corrected (2026-12-15, D1).** The 2019 and 2024
+   `inference_grid_*_s12451.parquet` still held Akurana's old 1,538 m elevation while 2020–23 held 460 m, so every model
+   was run with an inconsistent `elevation_m`. Found only by rebuilding a stored grid and diffing it. **Rule: before a
+   model is scored, rebuild every input grid from the current builder and diff it against the stored copy.**
 
 ## Pending Tasks (updated 2026-10-27)
 

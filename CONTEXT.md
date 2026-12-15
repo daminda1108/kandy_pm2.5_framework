@@ -5,6 +5,19 @@ Distilled from `CLAUDE.md`, `PROJECT.md`, the epistemic ledger
 (`kandy_pm25/docs/model_reference/F_epistemic_ledger.md`) and `memory/SESLOG.md` — those stay
 authoritative. **Keep this file under 250 lines.** Last updated **2026-10-22** (F.139–F.146; previous version in git).
 
+> 🔴 **2026-12-15 audit (F.172–F.174) supersedes parts of this file.** Retired:
+> - F.139's "within-month better than CAMS". The CEA held-out window was in-sample for the anchor.
+> - "One station −42 %". It counted three stations; cleanly it is −30 %, two stations −46 %.
+> - CEA as a level reference. Its level is unvalidated, with a restart step of 1.16–1.36.
+>
+> Corrected anchor V5 (QC fix, Colombo-BAM label with ERA5 RH, no FECT/CEA post-processing, leave-one-year-out): beats
+> scaled CAMS at CEA over 2019–23, −0.046 [−0.080, −0.015], and ties after the restart. Level bracket 15.5–19.1.
+> Three seeds (F.175): −0.048 [−0.081, −0.018]. Out-of-time 2024-10 → 2025-08: a tie with CAMS on 83 days, better
+> than GEOS-CF. V5 frozen for a prospective 2027 test (draft registration `kandy_pm25/docs/prereg_v5_prospective_DRAFT_2026-12-15.md`).
+> Thesis errata `kandy_pm25/docs/thesis_errata_2026-12-15.md`. GEOS-CF v1 ended (v2 from 2025-08-04): bridge before any 2026+ use.
+> Not yet in production. Read `kandy_pm25/docs/skeptical_audit_2026-12-15.md` and
+> `kandy_pm25/docs/root_cause_and_v5_results_2026-12-15.md` before quoting any Kandy number below.
+
 ---
 
 ## 1. What the model is

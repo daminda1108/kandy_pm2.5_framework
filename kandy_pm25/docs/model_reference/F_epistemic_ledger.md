@@ -7563,3 +7563,81 @@ gives the station's swing most closely, but V3 and V4 are not separable on 145 d
 says nothing. **Consequence for the registration:** the prospective window is scored on this tier, where V3 and V4
 look alike; co-primary H1/H1b with Holm costs power on a near-tie. No production change. Outputs
 `data/processed/experiments/v4_anchor_2026-10-31/{ext_control, ext_v4, extension_result.json}`.
+
+## F.172 — 🔴 skeptical audit after the defence: the CEA "held-out" test was in-sample for the anchor; three code/data defects (2026-12-15)
+
+Four independent read-only audits (`docs/skeptical_audit_2026-12-15.md`, S1–S9).
+- **S1.** 3,763 Akurana training hours on 270 days lay inside the 250-day CEA held-out window. Refit without them, the
+  within-month r falls from 0.76 to 0.42–0.45, below scaled CAMS (0.53). **F.139's "within-month better than CAMS" is
+  retired.**
+- **S2.** The FECT seasonal sharpening (`sharpen_T_diurnal.py:79-83`) took the monthly r at CEA from 0.46 (raw learner)
+  to 0.03.
+- **S3.** `build_dataset_v3_hourly.py:115` (`qc_flag == 0`) dropped 65 % of Akurana hours on an informational high-RH
+  bit; fixed in code.
+- **S4.** β, the CEA hour shape, k = 1.55 and the weekly factors were each adopted after their held-out error had been
+  seen. No Kandy headline is registered.
+- **S5.** The CEA record is internally coherent and its timing agrees with Akurana (r 0.85–0.92). Its level is not
+  validated: a 2025 bulk upload, 463 PENDING zeros, and a step of 1.16–1.36 after the restart.
+- **S6.** Bud1 = 2 was Kandy's budget, fixed before any result; there is no jump at two (see F.174).
+- **S7.** f, B and P are constructions.
+- **S9.** Training used the old 1,538/1,698 m sensor elevations; inference used the corrected 460 m.
+Root causes: `docs/root_cause_and_v5_results_2026-12-15.md` Part 1.
+
+## F.173 — 🟢 V5 corrected anchor, leave-one-year-out, no CEA in fitting: beats scaled CAMS at CEA over 2019–23, ties after the restart (2026-12-15, spec-first, not blind)
+
+Spec `docs/spec_v5_corrected_rebuild_2026-12-15.md` (sha256 recorded before any score); script
+`scripts/v5_corrected_rebuild.py` → `data/processed/experiments/v5_audit_2026-12-15/result.json`.
+
+**Construction.**
+- QC fix: 36,568 rows instead of 19,686.
+- Label: Colombo-BAM correction with ERA5 RH, `14.07 + 0.542·cf_1 − 0.0986·RH`. At Colombo, leave-one-month-out:
+  error 0.013 vs 0.092, swing ratio 1.05 vs 2.30.
+- No seasonal, hour or weekly post-processing; one satellite-level constant; leave-one-year-out with a 14-day buffer.
+
+**Results at CEA, 858 days, all out of sample.** r 0.65, within-month 0.63, monthly 0.77, swing 2.30 (observed 1.92).
+
+**Paired level-free error, V5 minus scaled CAMS** (month-block 95 % intervals):
+- all days: −0.046 [−0.080, −0.015], V5 better;
+- 2019–21H1: −0.085 [−0.121, −0.052], V5 better;
+- 2022-10→2023: +0.017 [−0.019, +0.050], tie.
+
+V5 minus production: −0.076 [−0.124, −0.032]. With the production label the same pipeline ties CAMS (+0.046
+[−0.010, +0.111]).
+
+**Remaining defects:**
+- night/midday 1.07 vs 0.77;
+- hourly coverage 0.81 (daily 0.96);
+- NBRO daily r 0.30 vs production 0.39;
+- level bracket 15.5 (CEA-scaled) to 19.1 (satellite).
+
+KOALA 2019 monthly r 0.87 (production 0.54).
+
+**Not blind:** the audit that motivated the spec had already looked at CEA. Confirmation must be prospective. No
+production change yet.
+
+## F.174 — 🟡 station-count curve with the calibration arm fixed and training stations removed: one station −30 %, two −46 % (2026-12-15)
+
+`scripts/ladder_v2_review_k_fix.py` → `modular/ladder_v2/review_kfix_full_*`; original arms reproduced exactly.
+- **Recalibration done right:** +11.3 (k = 1) → +14.7 (k = 8). The old flat 11 % was right in size, but flat by
+  construction.
+- **Same-day reading without the two extra training stations:** k = 1 +29.5 [+18.4, +45.4], k = 2 +45.5, k = 8 +64.8.
+- **Paired marginals:** +29.5, +9.2, +3.9, +2.7, +2.1, +1.3, +1.2, +1.5.
+- **Supersedes** "one station −42 %", which counted three stations. Same-day ≫ recalibration holds at every k.
+
+## F.175 — 🟡 V5 over three seeds, with intervals; out-of-time test a tie on 83 days; V5 frozen (2026-12-15, spec addendum A1)
+
+- **Three seeds, 2019–23 vs CEA:**
+  - V5 minus CAMS −0.048 [−0.081, −0.018]; every seed's interval excludes 0;
+  - daily r 0.658 [0.579, 0.727] vs CAMS 0.518 [0.407, 0.606];
+  - within-month r difference +0.03 to +0.17.
+- **Out-of-time (train < 2023-12-18; CEA 2024-10 → 2025-08, 83 days):**
+  - vs CAMS −0.018 [−0.041, +0.003], a tie, underpowered;
+  - vs GEOS-CF −0.066 [−0.109, −0.028], better;
+  - r 0.82 vs 0.66.
+- **Nights remain too high:** 1.07–1.12 vs 0.75–0.77.
+- **D1:** stored 2019/2024 grids carried the old 1,538 m elevation; rebuilt; immaterial to V5.
+- **Freeze:** `experiments/v5_audit_2026-12-15/frozen/MANIFEST.json`. Draft prospective registration (2027-01 → 06) not
+  lodged.
+- **Inputs for 2027:**
+  - GEOS-CF v1 ended; v2 starts 2025-08-04, so it must be bridged;
+  - CAMS EAC4 lags 4–6 months.

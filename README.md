@@ -6,6 +6,16 @@ Undergraduate thesis project — Daminda Alahakoon, Department of Environmental 
 
 **Reproducing the thesis:** see [`THESIS_REPRODUCTION.md`](THESIS_REPRODUCTION.md) (environment, command sequence, data manifest) and [`VERIFICATION_thesis_a.md`](VERIFICATION_thesis_a.md) (every cited number, its source and whether it rests on public inputs). The version built for review is tag `thesis-a-2026-10-11-r16` (the PDF, the verification report and the reproduction guide come from the working tree that tag commits; the report's sha256 checksums tie them together; earlier rounds `thesis-a-2026-10-10` to `-r15`; changes made during writing are in [`CHANGELOG_thesis.md`](CHANGELOG_thesis.md)). The research that follows is set out in the thesis's future-work chapter and in [`kandy_pm25/docs/continuation_research_proposal_2026-10.md`](kandy_pm25/docs/continuation_research_proposal_2026-10.md). The reconstruction's spatial pattern is not validated at neighbourhood scale, its absolute level is a provisional correction anchored to one regulatory station, and its local fraction is a property of the decomposition, not a source apportionment.
 
+> **Correction notice (2026-12-15).** A post-defence audit found that the CEA "held-out" days used below were also
+> training days for one of the two low-cost sensors. The held-out figures quoted in this README for the delivered
+> field are therefore not out-of-sample: within-month r 0.75, the level bias −1 %, night/midday 0.77 and coverage 87.1 %.
+> A corrected anchor, fitted without any CEA data, scores daily r 0.66 and within-month r 0.63 against CEA
+> (2019–2023). Scaled CAMS scores 0.52 and 0.53. The corrected anchor beats CAMS by level-free daily error over
+> 2019–2023 and ties it after the station's 2022 restart. The station-count result "one station −42 %" counted three
+> stations; one station alone gives −30 % and two give −46 %. Details:
+> [`kandy_pm25/docs/root_cause_and_v5_results_2026-12-15.md`](kandy_pm25/docs/root_cause_and_v5_results_2026-12-15.md).
+> The rest of this README predates the audit.
+
 ---
 
 ## Overview
