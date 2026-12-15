@@ -5,13 +5,14 @@
 
 ## 1. Question
 Does a frozen hourly PM2.5 model for Kandy, built from two low-cost sensors and free global inputs, track the Kandy
-regulatory station's day-to-day variation better than the strongest free product (CAMS EAC4 reanalysis) on days that
-did not exist when the model was frozen?
+regulatory station's day-to-day variation better than free products (primary comparator: a zero-parameter CAMS EAC4 × GEOS-CF
+blend, §5) on days that did not exist when the model was frozen?
 
 ## 2. What is frozen (before lodging)
 - **Model: V6-H** = the V5 temporal anchor times a fixed hour-of-day factor. Manifest
   `kandy_pm25/data/processed/experiments/v5_audit_2026-12-15/frozen_v6h/MANIFEST.json`
-  (sha256 `49cb9011eafaa9c7420097e2190423f9f78b37719d2928e2116eb31af6c3f7d7`, frozen 2026-12-15). It points to the V5
+  (revision r2, sha256 `13557c2f809ad72ccee08d5c897b32d44139c5c09a99790f44fc09ed018181a7`, frozen 2026-12-15; r1 superseded before
+  use, DEVIATIONS D3; reference predictions 2019–2025 stored with sha `17ba42fe…` for the bug rule). It points to the V5
   manifest `frozen/MANIFEST.json` (frozen 12:33 +05:30: nine LightGBM boosters q05/q50/q95 x seeds 1-3 with sha256s, the
   level constant C8 = 0.828731, the Colombo label fit, the feature list) and records its sha256. It adds 24 hour factors
   (0.947 at 03 LT to 1.038 at 18 LT), fitted from the out-of-fold FECT predictions against the sensor labels (no CEA),
@@ -20,8 +21,8 @@ did not exist when the model was frozen?
   (spec `docs/spec_v6_nights_2026-12-15.md`, written before scoring). The registered primary arm, V6, failed its skill
   rule. V6-H passed both rules: night/midday 1.00 vs V5 1.07 (CEA 0.77), and paired error vs V5 -0.0003
   [-0.0006, +0.0001]. That choice used CEA data, which is why this prospective test exists.
-- **Specs:** `docs/spec_v5_corrected_rebuild_2026-12-15.md` (sha `298764b7…`), addendum A1 (sha `de85077d…`) and the
-  night spec (sha `3c71a09a…`).
+- **Specs:** `docs/spec_v5_corrected_rebuild_2026-12-15.md` (sha `298764b7…`), addendum A1 (sha `de85077d…`), addendum
+  A2 baselines (sha `79cb7969…`, source of the blend comparator) and the night spec (sha `3c71a09a…`).
 - Nothing about the model may change after lodging. A bug that stops the model running is fixed only if the fix leaves
   every 2019–2025 prediction unchanged (max |Δ| < 1e-9); otherwise the test is reported as failed to run.
 

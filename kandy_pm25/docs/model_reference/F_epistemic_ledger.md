@@ -7703,3 +7703,25 @@ Independent reviewer; each claim recomputed here.
 - Conformal k refitted: night 1.96, morning 1.65, day 1.70, evening 1.80.
 - Script `scripts/v6h_freeze.py`.
 - The prospective registration draft now names V6-H and discloses that it was chosen after scoring.
+
+## F.179 — 🔴 fact-check and hostile review of every foundation (2026-12-15)
+
+Four web fact-checkers and four hostile reviewers; load-bearing claims re-run here. Document
+`docs/fact_check_and_hostile_review_2026-12-15.md`.
+
+- **(a) Paper 1.** Using the k-station mean directly gives 22/44/63 % for k = 1/2/5, against 30/46/60. One station
+  covers 71 % of days; covered-day gain is 51 % for one station. The free baseline's error is 0.94 of the daily spread.
+  So the curve is mostly network representativeness plus coverage.
+- **(b) Kandy.** Two thirds of the margin over CAMS is between months. Within months V5 ties the zero-parameter blend
+  in every window (all days −0.007 [−0.018, +0.004]). V6-H's skill rule cannot fail.
+- **(c) Label.** The Colombo "collocated" pair is ~2.9 km apart: OpenAQ 7802 and 8054 are the same BAM (r 0.961, 89 %
+  identical values).
+- **(d) Background.** B JJAS/DJF 0.42 vs station 0.82 with flat CO.
+- **(e) Literature.**
+  - Seneviratne 2017 concludes local biomass burning and resuspended soil dominate, not regional sources; the 14.1 %
+    appears to be a cited Jakarta figure.
+  - GHAP is not independent: it shares MAIAC, GEOS-CF, ERA5 and OpenAQ.
+  - Priyankara 2021 gives KOALA 2019 as 34.48 vs our 24.5.
+  - Terra ended 2026-12-01.
+- **(f) V6-H freeze.** r1 did not implement the spec. r2 frozen (sha `13557c2f…`, DEVIATIONS D3); V5 dependency-sha
+  drift recorded (D2).
