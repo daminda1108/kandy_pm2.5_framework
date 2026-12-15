@@ -39,3 +39,34 @@ PROJECT.md and the project memory. They are not scientific claims, but they shap
 | S24 | Our Zenodo DOI for release v1.1.0 not yet indexed | CLAUDE.md deferred table |
 | S25 | Webapps live: daminda1108.github.io/kandy-pm25-explorer and /medellin-pm25 | CLAUDE.md |
 | S26 | OpenAQ S3 archive public, unsigned; v3 `/locations` radius capped at 25 km | gotchas #35/#36 |
+
+## Results (checked 2026-12-15; two web checkers, key items re-checked here)
+
+| ID | verdict | current status |
+|---|---|---|
+| **S1** | **caveat** | The CEA Kandy feed is **silent since 2026-11-30 08:00 local** (re-checked: WAQI's last-update stamp gives 2026-11-30). November also had an 11-day gap (8–18 Nov). The 2021–22 gap is documented only in CEA's email. **This is a risk for the 2027 prospective test, whose truth is this feed.** |
+| S2 | outdated | CEA now also runs a low-cost "AirShare" network of 10 sites, none in Kandy: Chilaw, Akkaraipattu, Nilaveli, Ratnapura, Anuradhapura, Mannar, Kilinochchi, Ella, Mullaitivu, Jaffna; installed Nov 2024 → Jan 2026. Kandy and Battaramulla are the two regulatory sites. |
+| **S3** | **partly wrong** | The API still works at `aq.nbro.gov.lk`: **16 stations, not 19** (re-checked). None in Kandy; Nuwara Eliya and Dambulla are the nearest. The API has not moved to `nbri.gov.lk`. |
+| S4 | **new lead** | WAQI lists an NBRO Kandy unit "nea8000041" near the Temple of the Tooth (7.2939, 80.6414), last update 2026-12-09. It is not in the NBRO API. **This may be the Nirmani 2025 site and a second Kandy record: ask NBRO.** |
+| S5 | unconfirmed | Torrington Park appears in no current listing; probably defunct. |
+| **S6** | **wrong** | The US State Department stopped publishing embassy data in **March 2025**. The Colombo station's last public value was 2025-02-26. The V5 label's reference has no public data after Feb 2025, so a refit cannot extend it. |
+| S7 | not checked externally | The author's 2026-10-26 check stands. |
+| **S8** | **outdated** | WAQI lists two Kandy entries (the CEA station and NBRO nea8000041); neither was live on 2026-12-15. |
+| S9 | not verified | The PurpleAir API needs the key; check the map in a browser. |
+| S10 | not checked | The KOALA status needs the authors. |
+| S11 | true | IQAir: 45 stations from 7 contributors; CEA 11, none in Kandy. |
+| S12 | unknown | The Department of Meteorology sells data on request (no price list). Its synoptic data may be 3-hourly, not hourly. |
+| S13 | appears true | The 2008 gazette is still cited; no revision found. |
+| S14 | holds | Neither TomTom nor HERE has traffic flow for Sri Lanka. |
+| S15 | holds, later | ERA6: first decades towards the end of 2027, four decades by early 2028. |
+| **S16** | **outdated** | GEOS-CF v1 on Earth Engine ends 2026-01-02. v2 runs 2025-08-04 → present, about 2 days behind, not 2–3 months (gotcha #30 latency is v1-era). |
+| S17 | holds | CAMS EAC4 now runs through Dec 2025 (posted 2026-06-24). |
+| S18 | holds | V6.GL.03 is the latest van Donkelaar version. |
+| S19 | holds | GHAP daily 1 km: 2017–2022 on the GEE catalog. A Zenodo V2 record (2026-08-17) has annual 2000–2022 only. |
+| S20 | **new** | INSAT-3DS has an operational AOD product (`3SIMG_L2G_AOD`, 0.1°). The "six slots" claim is unsourced. |
+| **S21** | **outdated** | Terra ended 2026-12-01. Aqua is expected to shut down late 2026 / early 2027, not autumn 2027. VIIRS MAIAC (VNP19A2 / VJ119A2, 750 m) exists. Suomi-NPP delivery ended 2026-11-01; NOAA-20/21 continue. |
+| S22 | not released | EGU26-9786 has an abstract only. |
+| **S23** | **one finding** | 9 OSF registrations are public. **`g6hqb` returns 401 (re-checked): not publicly readable.** Check its privacy or embargo setting. |
+| **S24** | **closed** | Zenodo DOI exists: v1.1.0 `10.5281/zenodo.21901178`, concept `10.5281/zenodo.21901177` (re-checked). Add the badge and the `doi:` field. |
+| S25 | holds | Both webapps return HTTP 200. |
+| S26 | holds | OpenAQ S3 is public and unsigned; the v3 radius is still capped at 25 km. |

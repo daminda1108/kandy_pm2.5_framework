@@ -213,7 +213,9 @@ entries cite no registration (exploratory).** Never type these counts; regenerat
 | 🔴 **CEA Kandy AQMS** | public endpoint used; **formal letter + R&D agreement still needed** (letterhead → DG, copy DDG EP; dg@ / chedus@ / randd@ / AQ@cea.lk); full record hourly 2019 → 2026-05 with met; gap 2021-07 → 2022-10. Disclose uses already made. |
 | ⚫ Peradeniya islandwide microsensor network | **does not exist** (checked by the author 2026-10-26; CEA's remark was mistaken) |
 | 🟠 **KOALA multi-site archive** (QUT/NIFS/UoP, Bowatte & Senarathna) | 8 Kandy units in 2019, 3 sited in 2020 (Senarathna 2021 IJEPR); never specifically requested; **the only existing route to a spatial test of P**. Draft in `kandy_pm25/docs/outreach_drafts_2026-10-26.md` |
-| ⚠ **NBRO** | regional background still worth having; domain moved to `nbri.gov.lk` |
+| ⚠ **NBRO** | API still at `aq.nbro.gov.lk`, 16 stations, none in Kandy; WAQI lists an NBRO Kandy unit nea8000041 (lead, F.180) |
+| 🔴 CEA Kandy live feed | **silent since 2026-11-30** (F.180) — risk for the 2027 prospective test |
+| ⚫ US Embassy Colombo BAM | public feed ended Feb 2025 (label reference has no data after) |
 | ⚫ Torrington Park BAM-1020 | defunct |
 | ⚠ CEA passive NO₂ | will not fix `P_local`; value is f and activity tracing |
 | In hand | FECT (2 LCS, 2018–2026) · KOALA/NIFS 2019 · OpenAQ + CNEMC · GEE stack · IMERG · CEA public record |

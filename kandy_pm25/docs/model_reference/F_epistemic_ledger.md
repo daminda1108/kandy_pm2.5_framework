@@ -7725,3 +7725,19 @@ Four web fact-checkers and four hostile reviewers; load-bearing claims re-run he
   - Terra ended 2026-12-01.
 - **(f) V6-H freeze.** r1 did not implement the spec. r2 frozen (sha `13557c2f…`, DEVIATIONS D3); V5 dependency-sha
   drift recorded (D2).
+
+## F.180 — 🔴 status fact-check: the CEA Kandy feed is silent, the embassy feed ended in 2025, and one registration is not public (2026-12-15)
+
+Recorded in `docs/status_claims_inventory_2026-12-15.md`.
+
+- **The prospective test's truth source is down.** The CEA Kandy feed has been silent since 2026-11-30, after an
+  11-day gap in November.
+- **The label's reference has no public data after 2025-02-26.** The US Embassy Colombo publishing stopped in March
+  2025.
+- **NBRO API:** 16 stations (not 19), none in Kandy. A WAQI-listed NBRO Kandy unit (nea8000041) is a new lead.
+- **Satellite continuity:** Aqua is expected to shut down late 2026 / early 2027. VIIRS MAIAC exists (750 m).
+- **GEOS-CF:** v2 lags about 2 days.
+- **Our own records:**
+  - OSF `g6hqb` is not public (401);
+  - the Zenodo DOI exists (10.5281/zenodo.21901178);
+  - INSAT-3DS has an operational AOD product.

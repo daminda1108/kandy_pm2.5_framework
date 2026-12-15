@@ -1,5 +1,9 @@
 # DRAFT pre-registration — prospective test of the frozen V6-H Kandy PM2.5 anchor (V5 + hour calibration), 2027
 
+**Risk found 2026-12-15 (F.180): the CEA Kandy feed, this test's truth, has been silent since 2026-11-30.** Before
+lodging, confirm with the CEA that the station will report in 2027; the data-sufficiency rule (≥ 60 days, extendable
+to 2027-12-31) then decides.
+
 **Status: DRAFT, not lodged.** The author reads and edits it before lodging on OSF. It must be lodged **before
 2027-01-01 00:00 Sri Lanka time**, because the test window starts then. AI reference text; the author rewrites.
 

@@ -83,7 +83,7 @@ Skip if first message is a quick question (<10 words) or `/session-start`.
 | item | state | blocker / next action |
 |---|---|---|
 | **Commit-trailer strip** | backups exist: `backup/pre-trailer-strip-20260811-0029` (framework `e87d2ba` · release `b659f65` · webapp `725dd87`) | `git filter-branch` **blocked by the permission classifier**. Needs a Bash permission rule, or the user runs the three commands in SESLOG. Scope 63/64 · 10/10 · 46/301. |
-| **Zenodo DOI badge** | release `v1.1.0` published, integration enabled | Zenodo had **not indexed** at last check. Verify at `zenodo.org/account/settings/github/`; if the webhook did not fire, delete + recreate the release. Then add the badge to README + `doi:` to CITATION.cff. |
+| **Zenodo DOI badge** | ✅ DOI EXISTS (checked 2026-12-15): v1.1.0 `10.5281/zenodo.21901178`, concept `10.5281/zenodo.21901177` | Zenodo had **not indexed** at last check. Verify at `zenodo.org/account/settings/github/`; if the webhook did not fire, delete + recreate the release. Then add the badge to README + `doi:` to CITATION.cff. |
 | **Forecast drivers** | documented, not built | Add **ECMWF open data** (free, 0.25°, real-time, **includes precipitation** — the current CFAPI driver set has none) as a second driver; then Aurora's air-pollution checkpoint for a 3-member ensemble. Paper 2. |
 | **Supervisor email** | drafted | Name corrected to **Ranatunga**. User to send. |
 | **Data letters** | **ALL 3 SENT 2026-08-12** | FECT · MOSDAC awaiting reply (follow up 2026-09-02). |
