@@ -1,4 +1,4 @@
-# DRAFT pre-registration — prospective test of the frozen V5 Kandy PM2.5 anchor, 2027
+# DRAFT pre-registration — prospective test of the frozen V6-H Kandy PM2.5 anchor (V5 + hour calibration), 2027
 
 **Status: DRAFT, not lodged.** The author reads and edits it before lodging on OSF. It must be lodged **before
 2027-01-01 00:00 Sri Lanka time**, because the test window starts then. AI reference text; the author rewrites.
@@ -9,15 +9,19 @@ regulatory station's day-to-day variation better than the strongest free product
 did not exist when the model was frozen?
 
 ## 2. What is frozen (before lodging)
-- **[Author decision before lodging: V5 (below) or V6-H, which is V5 plus the nested hour calibration from the labels
-  (F.177: night/midday 1.00 vs 1.07, no loss of day-to-day skill). Choosing V6-H is a post-hoc choice among declared
-  arms and must be disclosed. If V6-H is chosen, re-freeze with `v5_freeze.py` extended by the hour factors.]**
-- **Model:** V5 temporal anchor, manifest `kandy_pm25/data/processed/experiments/v5_audit_2026-12-15/frozen/MANIFEST.json`
-  (frozen 2026-12-15 12:33 +05:30). Nine LightGBM boosters (q05/q50/q95 × seeds 1–3) with sha256s; the level constant
-  C8 = 0.828731; the conformal k per local-hour band (night 1.93, morning 1.67, day 1.72, evening 1.80); the Colombo
-  label fit; the feature list; sha256 of every script and input the prediction depends on.
-- **The manifest's own sha256 goes into this registration** at lodging: `[to fill: sha256 of MANIFEST.json]`.
-- **Specs:** `docs/spec_v5_corrected_rebuild_2026-12-15.md` (sha `298764b7…`) and addendum A1 (sha `de85077d…`).
+- **Model: V6-H** = the V5 temporal anchor times a fixed hour-of-day factor. Manifest
+  `kandy_pm25/data/processed/experiments/v5_audit_2026-12-15/frozen_v6h/MANIFEST.json`
+  (sha256 `49cb9011eafaa9c7420097e2190423f9f78b37719d2928e2116eb31af6c3f7d7`, frozen 2026-12-15). It points to the V5
+  manifest `frozen/MANIFEST.json` (frozen 12:33 +05:30: nine LightGBM boosters q05/q50/q95 x seeds 1-3 with sha256s, the
+  level constant C8 = 0.828731, the Colombo label fit, the feature list) and records its sha256. It adds 24 hour factors
+  (0.947 at 03 LT to 1.038 at 18 LT), fitted from the out-of-fold FECT predictions against the sensor labels (no CEA),
+  and conformal k refitted after them (night 1.96, morning 1.65, day 1.70, evening 1.80).
+- **Disclosure.** V6-H was chosen after scoring. On 2019-23 CEA data, three declared night-fix arms were compared
+  (spec `docs/spec_v6_nights_2026-12-15.md`, written before scoring). The registered primary arm, V6, failed its skill
+  rule. V6-H passed both rules: night/midday 1.00 vs V5 1.07 (CEA 0.77), and paired error vs V5 -0.0003
+  [-0.0006, +0.0001]. That choice used CEA data, which is why this prospective test exists.
+- **Specs:** `docs/spec_v5_corrected_rebuild_2026-12-15.md` (sha `298764b7…`), addendum A1 (sha `de85077d…`) and the
+  night spec (sha `3c71a09a…`).
 - Nothing about the model may change after lodging. A bug that stops the model running is fixed only if the fix leaves
   every 2019–2025 prediction unchanged (max |Δ| < 1e-9); otherwise the test is reported as failed to run.
 
@@ -51,7 +55,7 @@ did not exist when the model was frozen?
 - **Comparators.** Raw CAMS is a weak bar (F.178): a zero-parameter blend, the geometric mean of mean-normalised CAMS
   and GEOS-CF, ties V5 after the 2022 restart. The primary comparator is therefore this blend.
 - **Smallest effect of interest:** 0.02 in paired level-free error (about the 2019–2025 post-restart interval width).
-- **Primary:** mean over valid days of the paired level-free daily error, V5 minus the CAMS × GEOS-CF blend, where error is
+- **Primary:** mean over valid days of the paired level-free daily error, V6-H minus the CAMS × GEOS-CF blend, where error is
   (log x/x̄ − log o/ō)² and x̄, ō are window means. 95 % interval from 4,000 month-block bootstrap draws.
   **Better** if the upper bound is below 0; **non-inferior** if the upper bound is below +0.02; **worse** if the lower
   bound is above 0; **inconclusive** otherwise.
@@ -67,15 +71,16 @@ did not exist when the model was frozen?
   - level ratio, descriptive only;
   - diurnal profile r and the night (00–04) to midday (12–15) ratio;
   - hourly and daily coverage of the 90 % interval.
-- **Expected, declared now** (from 2019–2025, already seen):
+- **Expected, declared now** (from 2019–2025, already seen). The figures are V5's; V6-H's day-to-day errors differ from
+  V5's by at most 0.0003:
   - 2019–2021: V5 better than CAMS, −0.086 [−0.123, −0.055], three-seed mean.
   - After the October 2022 restart: tie, +0.015 [−0.020, +0.046].
   - Out-of-time 2024-10 → 2025-08: tie on 83 days, −0.018 [−0.041, +0.003]; better than GEOS-CF, −0.066 [−0.109, −0.028].
   - Against the CAMS × GEOS-CF blend: −0.056 [−0.087, −0.029] in 2019–21 and +0.019 [−0.005, +0.045] after the restart.
-  - Nights too high, 1.07 against 0.77 observed (1.00 with the hour calibration, V6-H).
+  - Nights: V6-H 1.00 against 0.77 observed (V5 1.07).
   - Hourly coverage 0.80 against a nominal 0.90.
-  - The most likely primary outcome is therefore a **tie**. The registration exists so that whatever it shows can be
-    quoted without the forking-path problem documented in `docs/skeptical_audit_2026-12-15.md`.
+  - The most likely primary outcome is therefore **non-inferior** or **inconclusive**, not better. The registration exists so that whatever it shows can be
+    quoted without the forking-path problem documented in `docs/root_cause_and_v5_results_2026-12-15.md`.
 
 ## 6. What will be reported
 Every endpoint, whatever it shows, in the Kandy paper or an addendum to it, with this registration's DOI. No variant

@@ -7695,3 +7695,11 @@ Independent reviewer; each claim recomputed here.
   - the scored product is an Akurana emulator (lat/lon/elevation alias sensor_id);
   - `conformal_k` could silently return 0.5 (guard added).
 - Review and alternatives: `docs/outside_review_and_alternatives_2026-12-15.md`.
+
+**F.177 addendum (2026-12-15): V6-H frozen at the author's direction.**
+- `frozen_v6h/MANIFEST.json`, sha256 `49cb9011…`.
+- It reuses the V5 boosters and adds 24 hour factors (0.947 at 03 LT to 1.038 at 18 LT), fitted from the all-years
+  out-of-fold FECT predictions with no CEA.
+- Conformal k refitted: night 1.96, morning 1.65, day 1.70, evening 1.80.
+- Script `scripts/v6h_freeze.py`.
+- The prospective registration draft now names V6-H and discloses that it was chosen after scoring.
