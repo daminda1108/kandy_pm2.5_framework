@@ -44,7 +44,15 @@ After the defence, every step was re-audited with the aim of breaking it. Nine d
   - all days: −0.048 [−0.081, −0.018];
   - 2019 → mid-2021: −0.086;
   - after the station's 2022 restart: +0.015 [−0.020, +0.046], a tie.
-- **Out-of-time** (trained on data before 2023-12-18, scored 2024-10 → 2025-08):
+- **Baselines (F.176, F.178):** V5 beats its own prior (−0.235), a linear MOS on the same inputs (−0.054 [−0.074, −0.035])
+and a zero-parameter CAMS × GEOS-CF blend overall (−0.029 [−0.061, −0.002]); after the restart it only ties the blend
+(+0.019 [−0.005, +0.045]).
+
+**Nights (F.177):** a nested hour calibration from the sensor labels (no CEA) takes night/midday from 1.07 to 1.00
+(CEA 0.77) and the daily-cycle profile r from 0.63 to 0.74 at no cost. The rest of the gap matches what the Kandy sensors
+themselves show against the city-centre site.
+
+**Out-of-time** (trained on data before 2023-12-18, scored 2024-10 → 2025-08):
   - against CAMS: −0.018 [−0.041, +0.003], a tie, only 83 days;
   - against GEOS-CF: better.
 
@@ -82,12 +90,24 @@ After the defence, every step was re-audited with the aim of breaking it. Nine d
    - Lagged and richer learners were tried earlier (a TFT and a three-learner blend) and did not beat LightGBM out of
      sample.
    - A heavier model can be run on Kaggle, but it would add another forking path before the prospective test.
-8. **Does the 1 km map mean anything?**
+8. **Is the label correction right?**
+   - It fixes shape, not level.
+   - The corrected Akurana label reads 1.40× CEA, because the Colombo fit has a 14 µg/m³ intercept that does not
+     transfer. Part of the seasonal improvement may be ratio compression.
+   - The fix is an errors-in-variables fit tested on several collocated pairs (alternative D7).
+9. **Is CEA's 2022 step an instrument fault?**
+   - Not shown. The independent Akurana sensor steps with CEA (Akurana/CEA flat, 0.95 → 1.00), while all the gridded
+     products do not.
+   - It may be a real 2022–23 rise.
+10. **Does the 1 km map mean anything?**
    - The within-city pattern is not identifiable from two sensors (six independent tests).
    - The map is a stated prior, and the independent information is basin-scale and hourly.
 
 ## 5. Open, and stated as open
-- Nights too high: 1.07–1.12 against 0.75–0.77 at CEA.
+- Nights: 1.00 with the hour calibration, against 0.77 at CEA (a site difference, probably).
+- The label's level does not transfer (1.40× CEA at Akurana).
+- After the restart V5 is no better than a trivial blend of free products.
+- The scored series is an Akurana emulator: two sensors cannot give the model any spatial information.
 - V5 is worse than the old model against the NBRO record digitised from a figure (r 0.30 vs 0.39).
 - The level is only a bracket: 15.5–19.1 µg/m³ for the 2019–23 basin mean.
 - The background, local fraction and spatial pattern are not yet rebuilt on V5.
@@ -95,7 +115,9 @@ After the defence, every step was re-audited with the aim of breaking it. Nine d
 - The thesis errata are listed in `docs/thesis_errata_2026-12-15.md`.
 
 ## 6. Plan to March 2027
-1. Lodge the prospective registration (author reads first) → before 2027-01-01.
+0. Read `docs/outside_review_and_alternatives_2026-12-15.md` (an independent hostile review, with eight alternative
+   workflows that keep the question).
+1. Lodge the revised prospective registration (author reads first; choose V5 or V6-H) → before 2027-01-01.
 2. Write the Kandy paper around V5, the audit and the station-count result. Cite and position Bajgain et al. 2026
    (*ACS ES&T Air*), the closest competitor on how many sensors a city needs.
 3. Data, in the night window:

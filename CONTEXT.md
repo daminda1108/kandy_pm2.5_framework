@@ -14,7 +14,9 @@ authoritative. **Keep this file under 250 lines.** Last updated **2026-10-22** (
 > scaled CAMS at CEA over 2019–23, −0.046 [−0.080, −0.015], and ties after the restart. Level bracket 15.5–19.1.
 > Three seeds (F.175): −0.048 [−0.081, −0.018]. Out-of-time 2024-10 → 2025-08: a tie with CAMS on 83 days, better
 > than GEOS-CF. V5 frozen for a prospective 2027 test (draft registration `kandy_pm25/docs/prereg_v5_prospective_DRAFT_2026-12-15.md`).
-> Thesis errata `kandy_pm25/docs/thesis_errata_2026-12-15.md`. GEOS-CF v1 ended (v2 from 2025-08-04): bridge before any 2026+ use.
+> Outside review (F.176–F.178): the label reads 1.40× CEA (level does not transfer); V5 ties a trivial CAMS×GEOS-CF blend
+> after the restart; the restart step is in Akurana too. Nights 1.07 → 1.00 with a label-based hour calibration (V6-H).
+> See `kandy_pm25/docs/outside_review_and_alternatives_2026-12-15.md`. Thesis errata `kandy_pm25/docs/thesis_errata_2026-12-15.md`. GEOS-CF v1 ended (v2 from 2025-08-04): bridge before any 2026+ use.
 > Not yet in production. Read `kandy_pm25/docs/skeptical_audit_2026-12-15.md` and
 > `kandy_pm25/docs/root_cause_and_v5_results_2026-12-15.md` before quoting any Kandy number below.
 

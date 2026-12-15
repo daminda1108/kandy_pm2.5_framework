@@ -217,3 +217,23 @@ The production anchor for 2020–23 was predicted at 460 m by a model trained at
 
 Draft registration: `docs/prereg_v5_prospective_DRAFT_2026-12-15.md`. Window 2027-01 → 06. GEOS-CF v2 is bridged to v1
 on the 2025 overlap. Scoring waits for the CAMS EAC4 release, expected late 2027. **Not lodged; the author reads first.**
+
+## Part 7 — Baselines (A2), nights (V6) and the outside review (F.176–F.178)
+
+**Baselines.** V5 beats:
+- its own prior: −0.235 [−0.302, −0.172];
+- a ridge MOS on the same labels and features: −0.054 [−0.074, −0.035];
+- a zero-parameter CAMS × GEOS-CF blend: −0.029 [−0.061, −0.002] overall, −0.056 before the restart.
+
+V5 ties the blend after the restart: +0.019 [−0.005, +0.045].
+
+**Nights.** The nested hour calibration from the labels (V6-H) gives night/midday 1.00 (was 1.07; CEA 0.77) and profile
+r 0.74 (was 0.63), with no change in day-to-day error. Adding the κ-Köhler label reaches 0.90 but costs +0.007 in error,
+so the registered V6 fails its skill rule.
+
+**Label level.** The V5 label reads 1.40× CEA at Akurana. The Colombo correction fixes shape, not level, and C8 hides
+this. It must be reported.
+
+**Restart.** Akurana/CEA is flat across the 2022 restart, so do not attribute the step to the CEA instrument.
+
+**Full review and alternative workflows:** `docs/outside_review_and_alternatives_2026-12-15.md`.

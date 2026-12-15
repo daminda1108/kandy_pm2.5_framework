@@ -7641,3 +7641,57 @@ production change yet.
 - **Inputs for 2027:**
   - GEOS-CF v1 ended; v2 starts 2025-08-04, so it must be bridged;
   - CAMS EAC4 lags 4–6 months.
+
+## F.176 — 🟢 V5 beats its own prior and a linear MOS on the same labels and features (2026-12-15, addendum A2, spec first)
+
+At CEA 2019–23, all 858 days, out of sample, each baseline levelled the same way:
+
+| arm | daily r | within-month r | paired error, V5 minus arm |
+|---|---|---|---|
+| B0, prior alone (ρ·GEOS-CF + b) | 0.47 | 0.43 | −0.235 [−0.302, −0.172] |
+| B1, ridge MOS | 0.54 | 0.47 | −0.054 [−0.074, −0.035] |
+| V5 | 0.66 | 0.63 | — |
+
+- The non-linear learner adds skill over a linear correction of the same inputs.
+- The linear correction is about as good as raw CAMS (r 0.52).
+- Script `scripts/v5_baselines_a2.py`; output `experiments/v5_audit_2026-12-15/a2/result_a2.json`.
+
+## F.177 — 🟡 nights: hour calibration from the labels removes a third of the gap at no cost; the κ-Köhler label costs skill (2026-12-15, spec V6, written first)
+
+- **Diagnosis (no CEA):**
+  - the learner damps its labels' cycle (Akurana out-of-fold night/midday: label 0.92, model 1.00);
+  - the linear label over-reads at RH > 90 % (Colombo ×1.06 to ×1.12);
+  - all label forms read nights 6–9 % high against the Colombo BAM.
+
+| arm | night/midday (CEA 0.77) | profile r | paired error vs V5 | verdict |
+|---|---|---|---|---|
+| V5 | 1.07 | 0.63 | — | — |
+| **V6-H** (nested hour calibration) | **1.00** | **0.74** | −0.0003 [−0.0006, +0.0001] | passes both rules |
+| V6-L (κ-Köhler label, κ = 0.016, implausible) | 0.98 | 0.75 | +0.007 [+0.001, +0.014] | fails skill |
+| V6 (both; the registered primary) | 0.90 | 0.83 | +0.007 [+0.000, +0.013] | fails skill |
+
+The gap left (1.00 vs 0.77) matches what the Kandy labels themselves show against the city-centre station: a site
+difference. Freezing V6-H instead of V5 is the author's decision. Script `scripts/v6_nights.py`; output
+`experiments/v5_audit_2026-12-15/v6/`.
+
+## F.178 — 🔴 outside review: the V5 label reads 1.40× CEA; a trivial blend ties V5 after the restart; the restart step is in an independent sensor too (2026-12-15)
+
+Independent reviewer; each claim recomputed here.
+- **(a) Label level vs CEA:**
+  - Akurana: V5 label 1.400× CEA on 268 days (old label 0.987×);
+  - Hantana: 1.076× (old 0.558×);
+  - the 14 µg/m³ Colombo intercept does not transfer, and part of V5's seasonal gain may be ratio compression.
+- **(b) Zero-parameter blend:** geometric mean of mean-normalised CAMS and GEOS-CF, r 0.555. V5 minus blend:
+
+  | window | paired error |
+  |---|---|
+  | all | −0.029 [−0.061, −0.002] |
+  | pre-restart | −0.056 [−0.087, −0.029] |
+  | post-restart | +0.019 [−0.005, +0.045] |
+
+- **(c) Akurana/CEA is flat across the 2022 restart:** old label 0.951 → 0.996, V5 label 1.408 → 1.398. Only 60 days
+  fall before the restart. The step seen against CAMS, GEOS-CF and VanD may be a real rise, not a CEA instrument change.
+- **Also:**
+  - the scored product is an Akurana emulator (lat/lon/elevation alias sensor_id);
+  - `conformal_k` could silently return 0.5 (guard added).
+- Review and alternatives: `docs/outside_review_and_alternatives_2026-12-15.md`.

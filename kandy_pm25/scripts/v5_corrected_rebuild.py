@@ -143,7 +143,8 @@ def conformal_k(fo):
         f = fo[hl.values == band]
         grid = np.linspace(0.5, 4.0, 351)
         cov = [((f.obs >= f.mid - k * (f.mid - f.lo)) & (f.obs <= f.mid + k * (f.hi - f.mid))).mean() for k in grid]
-        ks[band] = float(grid[int(np.argmax(np.array(cov) >= 0.90))])
+        cov = np.array(cov); assert (cov >= 0.90).any(), f"conformal_k: 0.90 not reached in band {band} (max {cov.max():.3f})"
+        ks[band] = float(grid[int(np.argmax(cov >= 0.90))])
     return ks
 
 
