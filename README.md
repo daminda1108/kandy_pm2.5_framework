@@ -14,7 +14,13 @@ Undergraduate thesis project — Daminda Alahakoon, Department of Environmental 
 > 2019–2023 and ties it after the station's 2022 restart. The station-count result "one station −42 %" counted three
 > stations; one station alone gives −30 % and two give −46 %. Details:
 > [`kandy_pm25/docs/root_cause_and_v5_results_2026-12-15.md`](kandy_pm25/docs/root_cause_and_v5_results_2026-12-15.md).
-> The rest of this README predates the audit.
+> **Later the same day (F.176–F.179):** after the restart, and within months in every period, the corrected anchor is
+> no better than a zero-parameter CAMS × GEOS-CF blend. Its Colombo label reads 1.40× CEA in level; the Colombo
+> sensor–BAM pair it was fitted on is ~3 km apart, not collocated. The station-count curve is largely what network
+> representativeness and station uptime imply. GHAP shares inputs with this model, so it is not independent
+> corroboration. Review: [`kandy_pm25/docs/fact_check_and_hostile_review_2026-12-15.md`](kandy_pm25/docs/fact_check_and_hostile_review_2026-12-15.md).
+> The rest of this README predates the audit: numbers below for the level (−1 %, 13.6–16.8), coverage (87.1 %), the
+> ten-city scorecard as validation, f = 0.505 and GHAP corroboration are superseded by the notice above.
 
 ---
 

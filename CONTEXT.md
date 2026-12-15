@@ -5,20 +5,13 @@ Distilled from `CLAUDE.md`, `PROJECT.md`, the epistemic ledger
 (`kandy_pm25/docs/model_reference/F_epistemic_ledger.md`) and `memory/SESLOG.md` — those stay
 authoritative. **Keep this file under 250 lines.** Last updated **2026-10-22** (F.139–F.146; previous version in git).
 
-> 🔴 **2026-12-15 audit (F.172–F.174) supersedes parts of this file.** Retired:
-> - F.139's "within-month better than CAMS". The CEA held-out window was in-sample for the anchor.
-> - "One station −42 %". It counted three stations; cleanly it is −30 %, two stations −46 %.
-> - CEA as a level reference. Its level is unvalidated, with a restart step of 1.16–1.36.
->
-> Corrected anchor V5 (QC fix, Colombo-BAM label with ERA5 RH, no FECT/CEA post-processing, leave-one-year-out): beats
-> scaled CAMS at CEA over 2019–23, −0.046 [−0.080, −0.015], and ties after the restart. Level bracket 15.5–19.1.
-> Three seeds (F.175): −0.048 [−0.081, −0.018]. Out-of-time 2024-10 → 2025-08: a tie with CAMS on 83 days, better
-> than GEOS-CF. V5 frozen for a prospective 2027 test (draft registration `kandy_pm25/docs/prereg_v5_prospective_DRAFT_2026-12-15.md`).
-> Outside review (F.176–F.178): the label reads 1.40× CEA (level does not transfer); V5 ties a trivial CAMS×GEOS-CF blend
-> after the restart; the restart step is in Akurana too. Nights 1.07 → 1.00 with a label-based hour calibration (V6-H).
-> See `kandy_pm25/docs/outside_review_and_alternatives_2026-12-15.md`. Thesis errata `kandy_pm25/docs/thesis_errata_2026-12-15.md`. GEOS-CF v1 ended (v2 from 2025-08-04): bridge before any 2026+ use.
-> Not yet in production. Read `kandy_pm25/docs/skeptical_audit_2026-12-15.md` and
-> `kandy_pm25/docs/root_cause_and_v5_results_2026-12-15.md` before quoting any Kandy number below.
+> 🔴 **2026-12-15 audit (F.172–F.179) supersedes parts of this file; §2 is in-sample and retired.** Corrected anchor V5
+> (no CEA input, LOYO, 3 seeds) at CEA 2019–23: daily r 0.66, within-month 0.63; beats CAMS −0.048 [−0.081, −0.018],
+> mostly seasonal; **within months it ties a zero-parameter CAMS×GEOS-CF blend in every window**. Level bracket
+> 15.5–19.1 (label reads 1.40× CEA; Colombo pair ~2.9 km apart). Nights 1.07 → 1.00 with V6-H (CEA 0.77); V6-H frozen
+> (`frozen_v6h/`, r2) for a prospective 2027 test (draft `kandy_pm25/docs/prereg_v5_prospective_DRAFT_2026-12-15.md`).
+> Station curve −30/−46 % (mostly representativeness + uptime). Terra MODIS ended 2026-12-01; GEOS-CF v1 ended.
+> Read `kandy_pm25/docs/fact_check_and_hostile_review_2026-12-15.md` and the errata before quoting any Kandy number.
 
 ---
 
@@ -50,7 +43,7 @@ PM(x,y,t) = B(t)  +  max(T(t)−B(t), 0)·P_local(x,y,t)  +  min(T(t)−B(t), 0)
 
 ---
 
-## 2. The Kandy field against the CEA reference station (the one reference record)
+## 2. The Kandy field against the CEA reference station — 🔴 IN-SAMPLE, retired 2026-12-15 (record only; quote §8 replacements)
 
 CEA AAQMS, Bogambara (7.2906 N, 80.6337 E), public `aq.cea.lk` endpoint, 858 days / 21,525 h 2019–23. Manual-upload sets
 are **UTC**, live feed (2025-09 →) is local (gotcha #106). **CEA 2019-01 → 2021-06 is now an INPUT** (β, daily cycle,
@@ -74,9 +67,8 @@ notify processing, send outputs) still need the signed R&D agreement: **results 
 | background physics checks | Ox tracks B > E (+0.19 [0.05, 0.34]); E forgets in 18 h, B in 3 d; rain: CEA −21 %, field −11 %, B −23 % (washout in B, not the increment); washout term Λ 0.009/mm **not adopted** (+0.58 [−1.63, +2.95]) | F.145 |
 | satellite + emission closure | PM/AOD: no BLH signal (−0.12 [−0.77, +0.54]), humidity γ **0.65** (lidar range 0.5–0.7); box-implied local emission **200 g/s ≈ 7× EDGAR v8.1** (28.7 g/s) — open; SL standard 25/50 met, ~3× WHO 5 | F.146 |
 
-**Say:** *on held-out days the field tracks the station about as well as scaled CAMS reanalysis and better within months;
-by squared error it beats neither CAMS nor climatology, because it keeps the full day-to-day amplitude.* **Never** say
-the field adds day-to-day skill over reanalysis at Kandy.
+**Say (2026-12-15):** *out of sample, the corrected anchor tracks the station's day-to-day variation (daily r 0.66,
+within-month 0.63), but within months it is no better than a zero-parameter CAMS × GEOS-CF blend (F.179).*
 
 **Basin annual means (β-scaled field):** 2019 **15.76** · 2020 **15.24** · 2021 **13.62** · 2022 **14.95** · 2023 **16.77**
 µg/m³ (≥2.4× WHO across β's interval); each year ±~15 % (F.141). Pre-β values 19.75 … 21.04 are retired.
@@ -101,8 +93,8 @@ same-day **+58.8 % [44.9, 69.0]**, background +57.7, background − first two **
 say a background is worth more than local stations**; quote H1–H5 "as constructed". Robust result: **same-day observation
 ≈ +58 % vs calibration-only ≈ +9–14 %**; kind does not matter. Spatial curve: only **3/23** cities cross after Holm;
 tropical − other −0.22 [−0.45, +0.02]; detection limit 0.35/0.51 — **no resolvable effect at these sample sizes**.
-Station-count curve read daily (86 cities): 1/2/3/5/8 stations **−42/−53/−56/−58/−61 %** daily error; recalibration
-≈ −11 % flat for every k. Full networks: a ~10-station background adds **+2.5 [1.1, 3.7]** over two same-day stations (a
+Station-count curve read daily (86 cities, corrected F.174): 1/2/5/8 stations **−30/−46/−60/−65 %**; recalibration
+11 → 15 %. Using the k stations' own mean gives 22/44/63 %: mostly representativeness + uptime (F.179). Full networks: a ~10-station background adds **+2.5 [1.1, 3.7]** over two same-day stations (a
 count effect). Leave-one-network-out Bud0 moves the registered first-two gain 8.5 → **13.3**; like for like unchanged.
 
 ## 5. Paper 1 toward confirmation (F.138, exploratory + design)
@@ -184,6 +176,10 @@ entries cite no registration (exploratory).** Never type these counts; regenerat
 | FECT coverage 77 % as "centring, width right" | in-sample; at CEA the width was too narrow (F.136) |
 | interval "covers 90 %" | 87.1 % held out, fails on episodes and JJA (F.140) |
 | "11 registrations, 13/38 refuted"; any typed registry count | generated register (§6) |
+| all §2 "held-out" CEA results (−1 %, r 0.54/0.75, 0.77, 87.1 %) | V5: r 0.66, within-month 0.63, coverage 0.80, level bracket 15.5–19.1 (F.172–F.175) |
+| "beats CAMS" as skill; "tracks as well as reanalysis" | within months ties a zero-parameter blend (F.179) |
+| "one station −42 %"; recalibration flat −11 % | −30 % / −46 %; recalibration 11–15 % (F.174) |
+| GHAP as independent corroboration; Colombo pair "collocated"; Seneviratne "regional-dominated" | shared inputs; ~2.9 km apart; local biomass + soil (F.179) |
 
 ---
 

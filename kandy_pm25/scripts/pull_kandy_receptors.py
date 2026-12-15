@@ -37,7 +37,7 @@ from config import KANDY_PINN_BBOX as BB  # noqa: E402
 OUT = REPO / "data" / "processed" / "decomp" / "kandy_receptors.csv"
 URL = "https://overpass-api.de/api/interpreter"
 # Overpass returns 406 without a User-Agent (gotcha #41).
-HEADERS = {"User-Agent": "kandy-pm25-research/1.0 (academic; contact: 11daminda08@gmail.com)"}
+HEADERS = {"User-Agent": "kandy-pm25-research/1.0 (academic; contact: https://github.com/daminda1108/kandy_pm2.5_framework)"}
 
 GROUPS = {
     "school": ['["amenity"="school"]', '["amenity"="kindergarten"]', '["amenity"="college"]'],

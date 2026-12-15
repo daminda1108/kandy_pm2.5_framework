@@ -48,7 +48,7 @@ ROAD_CLASSES = {
     "medium": ("secondary", "secondary_link", "tertiary", "tertiary_link"),
     "minor": ("residential", "unclassified", "living_street", "service"),
 }
-UA = {"User-Agent": "kandy-pm25-research/1.0 (academic; contact: 11daminda08@gmail.com)"}
+UA = {"User-Agent": "kandy-pm25-research/1.0 (academic; contact: https://github.com/daminda1108/kandy_pm2.5_framework)"}
 
 
 def stations() -> pd.DataFrame:
