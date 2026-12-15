@@ -94,7 +94,7 @@ say a background is worth more than local stations**; quote H1–H5 "as construc
 ≈ +58 % vs calibration-only ≈ +9–14 %**; kind does not matter. Spatial curve: only **3/23** cities cross after Holm;
 tropical − other −0.22 [−0.45, +0.02]; detection limit 0.35/0.51 — **no resolvable effect at these sample sizes**.
 Station-count curve read daily (86 cities, corrected F.174): 1/2/5/8 stations **−30/−46/−60/−65 %**; recalibration
-11 → 15 %. Using the k stations' own mean gives 22/44/63 %: mostly representativeness + uptime (F.179). Full networks: a ~10-station background adds **+2.5 [1.1, 3.7]** over two same-day stations (a
+11 → 15 %. The k stations' own mean, no fitting, gives 27/42/64 %; the model adds ~0.5 point (F.181): the curve is representativeness × uptime. Full networks: a ~10-station background adds **+2.5 [1.1, 3.7]** over two same-day stations (a
 count effect). Leave-one-network-out Bud0 moves the registered first-two gain 8.5 → **13.3**; like for like unchanged.
 
 ## 5. Paper 1 toward confirmation (F.138, exploratory + design)

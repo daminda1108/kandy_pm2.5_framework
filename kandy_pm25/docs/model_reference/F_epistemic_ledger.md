@@ -7741,3 +7741,76 @@ Recorded in `docs/status_claims_inventory_2026-12-15.md`.
   - OSF `g6hqb` is not public (401);
   - the Zenodo DOI exists (10.5281/zenodo.21901178);
   - INSAT-3DS has an operational AOD product.
+
+## F.181 — 🟡 the station-count curve is the stations' own representativeness and uptime; the model adds ~0.5 point (2026-12-15, spec-first, exploratory)
+
+Spec `docs/spec_p1_curve_decomposition_2026-12-15.md` (sha `01523074…`, commit 83b9c19, before scoring); script
+`scripts/ladder_v2_p1_decomp.py` → `modular/ladder_v2/p1decomp_{percity.csv,summary.json}`. 86 cities, 21 splits, network-cluster bootstrap.
+
+**Main result: the curve is the k-station mean read directly.** The null below uses the k stations' daily mean on
+covered days and Bud0 otherwise, with no fitting at all.
+
+| k | null (no fitting) | `raw_k` (F.174 curve) | raw − null | `day_k` (+2 training stations) | day − null |
+|---|---|---|---|---|---|
+| 1 | +26.8 [16.8, 41.7] | +29.5 | +0.53 [0.06, 1.02] | +42.1 | +7.8 [4.2, 12.7] |
+| 2 | +42.3 | +45.5 | +0.58 [0.21, 1.18] | +53.3 | +4.5 [2.6, 6.2] |
+| 8 | +64.3 | — | — | +60.9 | −0.65 [−1.22, −0.06] |
+
+**Reading (fixed by the spec).** `day_k` beats the null by 7.8 points at k = 1. That gain comes from fitting on two
+more stations, so it is the value of those stations, not of the model.
+
+**Uptime.**
+- On the days it reports, one station cuts error by **81 %** [71, 85]; its readings sit within 0.53 SD of the
+  network mean.
+- It reports on 77 % of days.
+- 94 % of `day_1`'s error reduction falls on covered days. That is above the spec's 0.8 threshold, so uptime is not
+  called material under the rule.
+- The gap between 81 % and 29.5 % is the uncovered days, where nothing changes.
+
+**By network:**
+
+| network | cities | one-station null gain | coverage | r with network mean |
+|---|---|---|---|---|
+| CNEMC | 12 | 58 % | 0.99 | 0.97 |
+| reference-only | 26 | 28 % | — | — |
+| mixed | 48 | 19 % | 0.59 | — |
+
+The curve's height is set by network type.
+
+**De-duplication:** no duplicate station pairs in the panel.
+
+**For Paper 1:** report the curve as "what k stations' own daily mean tells you about the network mean, times how
+often they report". Do not present it as a model property.
+
+## F.182 — literature errata and the registration redesign (2026-12-15)
+
+**Thesis errata E10–E22** (`docs/thesis_errata_2026-12-15.md`):
+- Seneviratne reversed; the 14.1 % figure is from Jakarta;
+- the >50 % transboundary figure is not about Sri Lanka;
+- "no burning season" is contradicted;
+- the 389,000 commuters come from a 2015 survey;
+- KOALA 24.5 vs 34.48;
+- "collocated" is wrong;
+- GHAP is not independent;
+- "Lenschow-type";
+- the WHO interim targets are 24-h values;
+- GraPhy;
+- κ is not hygroscopicity;
+- night drainage;
+- the CEA instrument is undocumented.
+
+**Prospective registration draft r2:**
+- primary endpoint is within-month error against the CAMS × GEOS-CF blend;
+- cluster-t intervals over months;
+- relative margin of 10 % of the blend's error;
+- a 12-month window;
+- a confirmatory diurnal endpoint D1 for V6-H, with Holm correction.
+
+Expected values recomputed: V6-H − blend within-month, cluster-t:
+
+| period | months | V6-H − blend |
+|---|---|---|
+| 2019–21 | 30 | −0.0125 [−0.028, +0.003] |
+| post-restart | 11 | +0.0057 [−0.011, +0.022] |
+
+Expected outcome: inconclusive. The author still chooses between (a) V6-H and (b) V5.

@@ -1,5 +1,7 @@
 # Paper 2 — Kandy reconstruction: outline (reference material, 2026-10-21)
 
+> **Errata 2026-12-15:** literature and fact corrections E10–E22 in `kandy_pm25/docs/thesis_errata_2026-12-15.md` apply here (Seneviratne, 389,000, KOALA 24.5 vs 34.48, "collocated", GHAP, Lenschow, WHO 24-h targets).
+
 > **Status:** reference outline written by Claude for the author. The author writes all prose. Nothing here is
 > submission text. Every number carries a claim key (`kandy_pm25/data/processed/modular/claims.json`, generated
 > 2026-10-21, 2,828 keys) or a ledger entry (`kandy_pm25/docs/model_reference/F_epistemic_ledger.md`); in the

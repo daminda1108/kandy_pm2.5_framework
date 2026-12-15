@@ -4,13 +4,20 @@
 lodging, confirm with the CEA that the station will report in 2027; the data-sufficiency rule (≥ 60 days, extendable
 to 2027-12-31) then decides.
 
+**Redesign r2 (2026-12-15, after the outside review F.179).** Primary endpoint now within-month; intervals cluster-t
+over months; relative non-inferiority margin; window 12 months; V6-H's own claim (nights) gets its own confirmatory
+endpoint. **Author decision still open:** (a) keep V6-H as the tested model (this text), or (b) test V5 and score V6-H as
+a declared exploratory arm (§2, last bullet). Values in §5 and §7 recomputed 2026-12-15 (`scratchpad rev_stats/prereg_wm.py`
+pattern; to be copied into `scripts/` with the frozen scorer before lodging).
+
 **Status: DRAFT, not lodged.** The author reads and edits it before lodging on OSF. It must be lodged **before
 2027-01-01 00:00 Sri Lanka time**, because the test window starts then. AI reference text; the author rewrites.
 
 ## 1. Question
 Does a frozen hourly PM2.5 model for Kandy, built from two low-cost sensors and free global inputs, track the Kandy
-regulatory station's day-to-day variation better than free products (primary comparator: a zero-parameter CAMS EAC4 × GEOS-CF
-blend, §5) on days that did not exist when the model was frozen?
+regulatory station's **day-to-day variation within months** at least as well as a zero-parameter blend of free products
+(CAMS EAC4 × GEOS-CF, §5), and does its hour calibration bring the **daily cycle** closer to the station's than the
+uncalibrated model, on days that did not exist when the model was frozen?
 
 ## 2. What is frozen (before lodging)
 - **Model: V6-H** = the V5 temporal anchor times a fixed hour-of-day factor. Manifest
@@ -27,16 +34,20 @@ blend, §5) on days that did not exist when the model was frozen?
   [-0.0006, +0.0001]. That choice used CEA data, which is why this prospective test exists.
 - **Specs:** `docs/spec_v5_corrected_rebuild_2026-12-15.md` (sha `298764b7…`), addendum A1 (sha `de85077d…`), addendum
   A2 baselines (sha `79cb7969…`, source of the blend comparator) and the night spec (sha `3c71a09a…`).
+- **Option (b), if the author chooses it:** the tested model is V5 (`frozen/MANIFEST.json`); V6-H is scored on every
+  endpoint as a declared exploratory arm, and the diurnal endpoint D1 becomes exploratory.
 - Nothing about the model may change after lodging. A bug that stops the model running is fixed only if the fix leaves
   every 2019–2025 prediction unchanged (max |Δ| < 1e-9); otherwise the test is reported as failed to run.
 
 ## 3. Window and truth
-- **Window:** 2027-01-01 00:00 → 2027-06-30 23:00 Sri Lanka time (local time; 181 days).
+- **Window:** 2027-01-01 00:00 → 2027-12-31 23:00 Sri Lanka time (local time; 365 days; a full seasonal cycle, since
+  six months is half of one).
 - **Truth:** CEA Kandy AAQMS hourly PM2.5, the AirShare live feed (`aq.cea.lk`), which is stamped in local time (gotcha
   #106). It is pulled inside the night window with `pull_cea_kandy_aqms.py` at least monthly. Values ≤ 0 are dropped,
   and so are values repeated for 6 or more consecutive hours (stuck readings). A day counts if it has ≥ 18 valid hours.
-- **Minimum data:** at least 60 valid days in at least 4 calendar months. If fewer, the window extends month by month,
-  to 2027-12-31 at the latest. If the minimum is still not reached, the test is reported as not scorable.
+- **Minimum data:** at least 120 valid days in at least 8 calendar months (a month counts with ≥ 8 valid days). If
+  fewer, the window extends month by month to 2028-06-30 at the latest; otherwise the test is reported as not scorable.
+  The feed was silent from 2026-11-30 when this was drafted (F.180), so this rule may bind.
 - **Known caveat, declared now:** the station's absolute level is unverified (post-2022 step ×1.36 against satellite;
   an examiner judged the record unreliable). The primary endpoint is therefore **level-free**, and timing is the only
   property of the station relied on. CEA's academic-use conditions apply (agreement pending).
@@ -51,25 +62,35 @@ blend, §5) on days that did not exist when the model was frozen?
   enters `c_prior_anchored` and the GEOS-CF features. The map is fitted on 2025 only and recorded before any 2027 CEA
   value is pulled. If the overlap is shorter than 60 days, the map is a ratio of means instead. The effect of the bridge on 2025-08 →
   2025-12 predictions (bridged v2 vs v1) is reported.
-- **CAMS EAC4:** the 2027 rows are taken from the first ADS release that covers the window (expected late 2027 to early
+- **CAMS EAC4:** the 2027 rows are taken from the first ADS release that covers the window (for a 12-month window expected mid to late
   2028: twice-yearly updates, 4–6 months delay). The scoring date is the date that release appears. If EAC4 does not
-  cover the window by 2028-06-30, the primary endpoint is replaced by the secondary (vs GEOS-CF), and this is reported.
+  cover the window by 2028-12-31, the primary endpoint is replaced by the secondary (vs GEOS-CF), and this is reported.
 - Each input file is hashed when it is pulled; the hashes are reported.
 
 ## 5. Endpoints
 - **Comparators.** Raw CAMS is a weak bar (F.178): a zero-parameter blend, the geometric mean of mean-normalised CAMS
   and GEOS-CF, ties V5 after the 2022 restart. The primary comparator is therefore this blend.
-- **Smallest effect of interest:** 0.02 in paired level-free error (about the 2019–2025 post-restart interval width).
-- **Primary:** mean over valid days of the paired level-free daily error, V6-H minus the CAMS × GEOS-CF blend, where error is
-  (log x/x̄ − log o/ō)² and x̄, ō are window means. 95 % interval from 4,000 month-block bootstrap draws.
-  **Better** if the upper bound is below 0; **non-inferior** if the upper bound is below +0.02; **worse** if the lower
-  bound is above 0; **inconclusive** otherwise.
+- **Primary (P1): within-month error.** For each valid day, e = (a_model − a_obs)², where a = log(daily mean) minus
+  the mean of log(daily mean) over that calendar month (so neither the level nor the seasonal cycle counts). The
+  statistic is the mean over valid days of e(V6-H) − e(blend). **Interval:** 95 % cluster-robust t interval with months
+  as clusters (G − 1 degrees of freedom); a 4,000-draw month-block bootstrap is reported beside it, not used for the
+  verdict (it is anti-conservative at ≤ 12 clusters).
+- **Margin (relative).** Δ = 0.10 × the blend's own mean within-month error on the window. Decision quantity: a model
+  that tracks day-to-day variation more than 10 % worse than a free, zero-parameter product is not worth running for
+  that purpose. **Better** if the upper bound < 0; **non-inferior** if the upper bound < Δ; **worse** if the lower
+  bound > Δ; **inconclusive** otherwise.
+- **Confirmatory diurnal endpoint (D1), option (a) only.** Per month, the mean diurnal profile (local hours, valid days
+  only) is normalised to mean 1 for model and station; profile error = mean over 24 hours of (log model − log obs)².
+  Statistic: mean over months of profile error(V6-H) − profile error(V5); cluster-t over months. **Supported** if the
+  upper bound < 0. Night (00–04) / midday (12–15) ratio reported beside it.
+- **Holm** correction over P1 and D1 (two confirmatory tests).
 - **Secondary, near-real-time variant (scorable by March 2027).** The same frozen model with `cams_pm25_raw` taken from
   the CAMS global composition *forecast analysis* (published daily). Window 2027-01-01 → 2027-02-28. It is scored
   against CEA and against the blend built from the same forecast product. This is reported as a distribution-shifted
   variant, not as the primary.
 - **Secondary (each reported with an interval, no correction, no verdict):**
-  - the same paired error against raw CAMS, against GEOS-CF (bridged v2) and against a CEA climatology (2026 month means, the last full
+  - the old primary (paired level-free daily error over the window) against the blend, raw CAMS, GEOS-CF;
+  - the same within-month error against raw CAMS, against GEOS-CF (bridged v2) and against a CEA climatology (2026 month means, the last full
     year available when the window starts);
   - daily r, within-month r, monthly r;
   - seasonal swing against the observed swing;
@@ -81,10 +102,15 @@ blend, §5) on days that did not exist when the model was frozen?
   - 2019–2021: V5 better than CAMS, −0.086 [−0.123, −0.055], three-seed mean.
   - After the October 2022 restart: tie, +0.015 [−0.020, +0.046].
   - Out-of-time 2024-10 → 2025-08: tie on 83 days, −0.018 [−0.041, +0.003]; better than GEOS-CF, −0.066 [−0.109, −0.028].
-  - Against the CAMS × GEOS-CF blend: −0.056 [−0.087, −0.029] in 2019–21 and +0.019 [−0.005, +0.045] after the restart.
+  - Against the CAMS × GEOS-CF blend (old level-free primary): −0.056 [−0.087, −0.029] in 2019–21 and +0.019
+    [−0.005, +0.045] after the restart.
+  - **New primary P1 (within-month, V6-H − blend, cluster-t):** 2019–21 −0.0125 [−0.028, +0.003] (30 months; blend
+    error 0.106, so Δ ≈ 0.011); after the restart +0.0057 [−0.011, +0.022] (11 months; blend 0.121, Δ ≈ 0.012); all
+    2019–23 −0.0072 [−0.019, +0.005] (41 months). V5 is within 0.0005 of V6-H in every window.
   - Nights: V6-H 1.00 against 0.77 observed (V5 1.07).
   - Hourly coverage 0.80 against a nominal 0.90.
-  - The most likely primary outcome is therefore **non-inferior** or **inconclusive**, not better. The registration exists so that whatever it shows can be
+  - The most likely primary outcome is therefore **inconclusive** (non-inferior only if V6-H is truly ≥ ~0.004 better
+    than the blend within months), not better. The registration exists so that whatever it shows can be
     quoted without the forking-path problem documented in `docs/root_cause_and_v5_results_2026-12-15.md`.
 
 ## 6. What will be reported
@@ -92,5 +118,8 @@ Every endpoint, whatever it shows, in the Kandy paper or an addendum to it, with
 model is scored on the window. Exploratory analyses are labelled as such.
 
 ## 7. Power
-With 83 days in 5 months the out-of-time interval was ±0.022 wide. With 120 days in 6 months it is expected to be about
-±0.017. That resolves differences of the size seen in 2019–2021 (−0.086), but not the post-restart difference (+0.015).
+After the restart, 11 months gave a cluster standard error of 0.0074 (half-width 0.016 at 10 df). Twelve months give
+about 0.0071 (half-width ≈ 0.016). Against a margin of ≈ 0.012 the test can declare non-inferiority only if the true
+difference is below about −0.004, and can declare "worse" only if it is above about +0.028. It resolves differences of
+the 2019–21 size against raw CAMS (−0.086 level-free), not the within-month differences seen against the blend. This
+is stated now so that an inconclusive result is not read as a failure of the design.
