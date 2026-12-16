@@ -6,9 +6,10 @@ to 2027-12-31) then decides.
 
 **Redesign r2 (2026-12-15, after the outside review F.179).** Primary endpoint now within-month; intervals cluster-t
 over months; relative non-inferiority margin; window 12 months; V6-H's own claim (nights) gets its own confirmatory
-endpoint. **Author decision still open:** (a) keep V6-H as the tested model (this text), or (b) test V5 and score V6-H as
-a declared exploratory arm (§2, last bullet). Values in §5 and §7 recomputed 2026-12-15 (`scratchpad rev_stats/prereg_wm.py`
-pattern; to be copied into `scripts/` with the frozen scorer before lodging).
+endpoint. **Model decided 2026-12-16 by the author: option (a), V6-H.** Every statistic is computed by the frozen
+scorer `scripts/prospective_2027_score.py` (sha256 `29948ac30f1293e0789287c066e4cd10e4973eb5a0a4ce055e80d567c759d99a`); its `--parity` mode produced the expected values in §5 from
+2019–2023, and its `--score` mode refuses to run until `frozen_v6h/REGISTERED.json` (holding this registration's DOI)
+exists.
 
 **Status: DRAFT, not lodged.** The author reads and edits it before lodging on OSF. It must be lodged **before
 2027-01-01 00:00 Sri Lanka time**, because the test window starts then. AI reference text; the author rewrites.
@@ -34,8 +35,7 @@ uncalibrated model, on days that did not exist when the model was frozen?
   [-0.0006, +0.0001]. That choice used CEA data, which is why this prospective test exists.
 - **Specs:** `docs/spec_v5_corrected_rebuild_2026-12-15.md` (sha `298764b7…`), addendum A1 (sha `de85077d…`), addendum
   A2 baselines (sha `79cb7969…`, source of the blend comparator) and the night spec (sha `3c71a09a…`).
-- **Option (b), if the author chooses it:** the tested model is V5 (`frozen/MANIFEST.json`); V6-H is scored on every
-  endpoint as a declared exploratory arm, and the diurnal endpoint D1 becomes exploratory.
+- **Comparator model for D1:** V5 (`frozen/MANIFEST.json`), the same boosters without the hour factors.
 - Nothing about the model may change after lodging. A bug that stops the model running is fixed only if the fix leaves
   every 2019–2025 prediction unchanged (max |Δ| < 1e-9); otherwise the test is reported as failed to run.
 
@@ -79,7 +79,7 @@ uncalibrated model, on days that did not exist when the model was frozen?
   that tracks day-to-day variation more than 10 % worse than a free, zero-parameter product is not worth running for
   that purpose. **Better** if the upper bound < 0; **non-inferior** if the upper bound < Δ; **worse** if the lower
   bound > Δ; **inconclusive** otherwise.
-- **Confirmatory diurnal endpoint (D1), option (a) only.** Per month, the mean diurnal profile (local hours, valid days
+- **Confirmatory diurnal endpoint (D1).** Per month, the mean diurnal profile (local hours, valid days
   only) is normalised to mean 1 for model and station; profile error = mean over 24 hours of (log model − log obs)².
   Statistic: mean over months of profile error(V6-H) − profile error(V5); cluster-t over months. **Supported** if the
   upper bound < 0. Night (00–04) / midday (12–15) ratio reported beside it.
@@ -104,10 +104,13 @@ uncalibrated model, on days that did not exist when the model was frozen?
   - Out-of-time 2024-10 → 2025-08: tie on 83 days, −0.018 [−0.041, +0.003]; better than GEOS-CF, −0.066 [−0.109, −0.028].
   - Against the CAMS × GEOS-CF blend (old level-free primary): −0.056 [−0.087, −0.029] in 2019–21 and +0.019
     [−0.005, +0.045] after the restart.
-  - **New primary P1 (within-month, V6-H − blend, cluster-t):** 2019–21 −0.0125 [−0.028, +0.003] (30 months; blend
-    error 0.106, so Δ ≈ 0.011); after the restart +0.0057 [−0.011, +0.022] (11 months; blend 0.121, Δ ≈ 0.012); all
-    2019–23 −0.0072 [−0.019, +0.005] (41 months). V5 is within 0.0005 of V6-H in every window.
-  - Nights: V6-H 1.00 against 0.77 observed (V5 1.07).
+  - **Primary P1 (scorer `--parity`, registered truth rules):** 2019–21 −0.0131 [−0.029, +0.003], 27 counting
+    months, margin 0.011 → *non-inferior*; after the restart +0.0076 [−0.011, +0.026], 10 months, margin 0.013 →
+    *inconclusive*; 2019–23 −0.0075 [−0.020, +0.005] → *non-inferior*. The stuck-reading rule removes 23 of 247
+    post-restart days. V5 differs from V6-H by < 0.001 on P1.
+  - **D1 (V6-H − V5 profile error):** 2019–21 −0.0125 [−0.016, −0.009]; after the restart −0.0099 [−0.013, −0.007];
+    *supported* in every window. Night/midday: truth 0.77 / 0.74, V6-H 0.96 / 0.99, V5 1.03 / 1.04. **This is in-sample
+    for the choice of V6-H** (the arm was picked on these data), so 2027 is its first real test.
   - Hourly coverage 0.80 against a nominal 0.90.
   - The most likely primary outcome is therefore **inconclusive** (non-inferior only if V6-H is truly ≥ ~0.004 better
     than the blend within months), not better. The registration exists so that whatever it shows can be

@@ -7814,3 +7814,22 @@ Expected values recomputed: V6-H − blend within-month, cluster-t:
 | post-restart | 11 | +0.0057 [−0.011, +0.022] |
 
 Expected outcome: inconclusive. The author still chooses between (a) V6-H and (b) V5.
+
+## F.183 — V6-H chosen for the 2027 test; scorer frozen (2026-12-16)
+
+**Decision.** The author chose option (a): V6-H is the tested model.
+
+**Scorer.** `scripts/prospective_2027_score.py` (sha `29948ac3…`). It covers truth rules, P1, D1 and Holm. It
+refuses to score 2027 until `frozen_v6h/REGISTERED.json` exists.
+
+**Parity on 2019–23** (`v5_audit_2026-12-15/prospective_2027_parity.json`):
+
+| endpoint | 2019–21 | post-restart | 2019–23 |
+|---|---|---|---|
+| P1 | −0.0131 [−0.029, +0.003], non-inferior | +0.0076 [−0.011, +0.026], inconclusive | −0.0075, non-inferior |
+| D1 | −0.0125 [−0.016, −0.009] | −0.0099 [−0.013, −0.007] | — |
+
+D1 is in-sample for the choice of V6-H.
+
+**Data note.** The stuck-reading rule removes 23 of 247 post-restart CEA days. This is a new quality observation on the
+station record.
