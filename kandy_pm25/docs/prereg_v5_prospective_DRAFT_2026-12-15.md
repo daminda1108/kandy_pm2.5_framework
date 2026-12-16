@@ -7,7 +7,7 @@ to 2027-12-31) then decides.
 **Redesign r2 (2026-12-15, after the outside review F.179).** Primary endpoint now within-month; intervals cluster-t
 over months; relative non-inferiority margin; window 12 months; V6-H's own claim (nights) gets its own confirmatory
 endpoint. **Model decided 2026-12-16 by the author: option (a), V6-H.** Every statistic is computed by the frozen
-scorer `scripts/prospective_2027_score.py` (sha256 `29948ac30f1293e0789287c066e4cd10e4973eb5a0a4ce055e80d567c759d99a`); its `--parity` mode produced the expected values in §5 from
+scorer `scripts/prospective_2027_score.py` (sha256 `902ea63703a869b85b1147e525b77fc0a457385989059e846536a44acdecd8da`); its `--parity` mode produced the expected values in §5 from
 2019–2023, and its `--score` mode refuses to run until `frozen_v6h/REGISTERED.json` (holding this registration's DOI)
 exists.
 
@@ -105,11 +105,11 @@ uncalibrated model, on days that did not exist when the model was frozen?
   - Against the CAMS × GEOS-CF blend (old level-free primary): −0.056 [−0.087, −0.029] in 2019–21 and +0.019
     [−0.005, +0.045] after the restart.
   - **Primary P1 (scorer `--parity`, registered truth rules):** 2019–21 −0.0131 [−0.029, +0.003], 27 counting
-    months, margin 0.011 → *non-inferior*; after the restart +0.0076 [−0.011, +0.026], 10 months, margin 0.013 →
-    *inconclusive*; 2019–23 −0.0075 [−0.020, +0.005] → *non-inferior*. The stuck-reading rule removes 23 of 247
-    post-restart days. V5 differs from V6-H by < 0.001 on P1.
-  - **D1 (V6-H − V5 profile error):** 2019–21 −0.0125 [−0.016, −0.009]; after the restart −0.0099 [−0.013, −0.007];
-    *supported* in every window. Night/midday: truth 0.77 / 0.74, V6-H 0.96 / 0.99, V5 1.03 / 1.04. **This is in-sample
+    months, margin 0.011 → *non-inferior*; after the restart +0.0058 [−0.011, +0.023], 10 months, margin 0.012 →
+    *inconclusive*; 2019–23 −0.0075 [−0.020, +0.005] → *non-inferior*. Stamps are floored to the hour before the
+    stuck-reading rule; no stuck runs exist in 2019–23. V5 differs from V6-H by < 0.001 on P1.
+  - **D1 (V6-H − V5 profile error):** 2019–21 −0.0125 [−0.016, −0.009]; after the restart −0.0105 [−0.014, −0.007];
+    *supported* in every window. Night/midday: truth 0.77 / 0.72, V6-H 0.96 / 0.99, V5 1.03 / 1.04. **This is in-sample
     for the choice of V6-H** (the arm was picked on these data), so 2027 is its first real test.
   - Hourly coverage 0.80 against a nominal 0.90.
   - The most likely primary outcome is therefore **inconclusive** (non-inferior only if V6-H is truly ≥ ~0.004 better

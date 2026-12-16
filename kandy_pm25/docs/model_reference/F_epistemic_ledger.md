@@ -7833,3 +7833,30 @@ D1 is in-sample for the choice of V6-H.
 
 **Data note.** The stuck-reading rule removes 23 of 247 post-restart CEA days. This is a new quality observation on the
 station record.
+
+## F.184 — 🔴 hostile audit of the three contributions; scorer timestamp bug fixed; F.183 data note and F.181 uptime wording retracted (2026-12-16)
+
+Reviews: `docs/audit_2026-12-16/` (three reports plus `BRIEFING_audit_and_redo_plan.md`).
+
+**(a) Scorer bug.** The stuck-reading filter in `prospective_2027_score.py` deleted CEA stamps that sit a second off
+the hour (1,190 of them). Fixed by flooring stamps to the hour first (sha `902ea637…`).
+- There are **no stuck runs** in 2019–23, so the F.183 "23 of 247 stuck days" note is retracted.
+- Parity, post-restart: P1 +0.0058 [−0.011, +0.023]; D1 −0.0105 [−0.014, −0.007].
+
+**(b) Paper 1.**
+- Bajgain et al. 2026 (ACS ES&T Air) pre-empts the estimand.
+- Clusters are mis-labelled (country names and ISO codes mixed); country-weighted, the k = 1 gain is ~23 %.
+- 96 near-identical-site pairs were missed by the dedup.
+- The F.181 covered-day share is an identity, so its uptime wording is retracted.
+- Against raw CAMS (an admissible sensorless baseline), one station gains +24 %.
+
+**(c) Low-cost sensor daily cycle.**
+- The "no published hour-split study" claim (I5) is false (Campmier 2023 AMT).
+- Colombo sensor/BAM night/midday 1.24 [1.19, 1.28], ~2.9 km apart: mostly a midday deficit.
+- CEA has 463 zero (PENDING) values at night; CEA night/midday is 0.73–0.77.
+
+**(d) Kandy.**
+- At least 45 variants were scored on the same CEA days, so the 2019–23 CEA record is spent as a confirmatory test.
+- The label changes amplitude, not timing.
+- The Akurana sensor read directly: daily r 0.83 on its 268 days.
+- 21 % of hours are RH-clamped.

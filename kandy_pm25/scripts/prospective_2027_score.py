@@ -1,7 +1,7 @@
 """Frozen scorer for the 2027 prospective test of V6-H (registration draft
 docs/prereg_v5_prospective_DRAFT_2026-12-15.md, redesign r2). Implements, and only implements:
 
-  Truth   CEA Kandy hourly PM2.5 (local time); values <= 0 dropped; runs of >= 6 identical consecutive hourly values
+  Truth   CEA Kandy hourly PM2.5 (local time), stamps floored to the hour; values <= 0 dropped; runs of >= 6 identical consecutive hourly values
           dropped (stuck readings); a day is valid with >= 18 valid hours; a month counts with >= 8 valid days.
   P1      within-month error e = (a_model - a_obs)^2, a = log(daily mean) - mean over the calendar month of log(daily
           mean); statistic = mean over valid days in counting months of e(V6-H) - e(blend); 95 % cluster-robust t
@@ -44,7 +44,10 @@ NBOOT, SEED, MARGIN = 4000, 20261215, 0.10
 
 # ---------- truth ----------
 def truth_hourly(h: pd.Series, stuck: bool = True) -> pd.Series:
-    h = h[h > 0].sort_index()
+    # stamps are floored to the hour first (CEA sends hh:00:01, hh:29:59, hh:59:59; audit 2026-12-16, defect fixed
+    # before lodging: without this the grid below dropped every off-hour stamp)
+    h = h[h > 0]
+    h = h.groupby(h.index.floor("h")).mean().sort_index()
     if stuck:
         full = h.asfreq("h")
         run = (full != full.shift()).cumsum()
