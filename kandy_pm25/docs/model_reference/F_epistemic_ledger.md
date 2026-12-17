@@ -7927,3 +7927,28 @@ the prereg carries an "r4" section. No model component changed.
 - **M8 — the phase check** excludes 47 live rows from 2025-09-03/04.
 - **Parity.** The verdicts are unchanged. The m3 matched-hours fix moves P1: pre −0.0109, post +0.0055, all −0.0061.
 - **Shas:** scorer e3527da2, predictor 66df8fe3, CEA pull script ceaa358d.
+
+## F.188 — Paper 1 v2: three pre-freeze reviews adopted (2026-12-18)
+
+Adopted before any PM2.5 was scored, as Amendment 3 (`docs/p1v2_plan/14_AMENDMENT_2026-12-18.md`).
+
+The simulation found:
+- the H2 sign test over-rejects at 0.06–0.11, so H2 is now tested against the SESOI;
+- V_c is about 2× too large, so 30-day blocks are used;
+- H4 power is 0.25 / 0.45 / 0.80 at 8 / 12 / 20 networks, so H4 is confirmatory only with ≥ 20;
+- the H3 test runs 2–4× over size, so a cluster-t is used;
+- moderator selection in Branch B gives 23–26 % false confirmations, so moderators are tested only on unseen networks.
+
+On spent frames, the free-estimate review found:
+- same-date leakage worth +3.4 % [0.7, 6.0] MSE, so F1 is trained time-blocked;
+- a CAMS step of −0.41 [−0.51, −0.28] at 49R1 in China, now handled by the cycle rule;
+- a silent failure on a missing input, now caught by the coverage assertion;
+- a log target that beats linear by −0.187 [−0.304, −0.082], so it joins the F\* candidate set;
+- F1 against raw CAMS at −0.06 [−0.24, +0.14], a coin flip.
+
+The code review found:
+- OpenAQ stamps mark the hour end, which shifted every local day by an hour;
+- DST and +05:30 days were cut wrongly;
+- mixed networks inside a city.
+
+Under the plan's rules the panel is 59 cities in 19 networks, and India and Mexico drop out.
