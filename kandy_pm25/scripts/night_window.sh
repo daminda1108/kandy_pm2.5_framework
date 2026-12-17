@@ -4,14 +4,15 @@
 # quota must never run out, because then ALL traffic, night included, drops to 64 kbps. Runs night after night
 # until CMD exits 0, inside 00:05-06:45 (15-min margins), and logs the bytes each night used.
 #
-#   * waits until START (00:05 SLST), then runs CMD with NIGHT_DEADLINE (epoch seconds of STOP, 03:50)
+#   * waits until START (00:05 SLST), then runs CMD with NIGHT_DEADLINE (epoch seconds of STOP, default 06:45)
 #     in the environment. Downloaders check it (scripts/night_guard.py) before starting each new unit
 #     of work and exit with code 75 ("come back tomorrow") when it has passed;
 #   * backstop: at STOP + 4 min any process whose command line contains TAG is stopped (whole tree,
 #     via PowerShell), because on Windows killing a venv launcher can leave its python child alive;
 #   * every unit of work must be written atomically (temp file + os.replace), so a stop loses at most the
 #     unit in progress, which the next night redoes;
-#   * exit 0 from CMD = finished; anything else = resume next night. Gives up after MAX_NIGHTS.
+#   * exit 0 from CMD = finished; 75 (and NEXT_NIGHT_RCS) = resume in the next window; anything else = re-run
+#     after 5 min (inside the window if time is left). Gives up after MAX_NIGHTS runs.
 log="$1"; tag="$2"; shift 2
 START="${NIGHT_START:-00:05}"; STOP="${NIGHT_STOP:-06:45}"; MAX_NIGHTS="${MAX_NIGHTS:-10}"
 rx() { powershell -NoProfile -Command "(Get-NetAdapterStatistics | Measure-Object -Property ReceivedBytes -Sum).Sum + (Get-NetAdapterStatistics | Measure-Object -Property SentBytes -Sum).Sum" 2>/dev/null | tr -cd '0-9'; }
@@ -37,6 +38,13 @@ for night in $(seq 1 "$MAX_NIGHTS"); do
   b1=$(rx); gb=$(awk -v a="$b0" -v b="$b1" 'BEGIN{printf "%.2f", (b-a)/1e9}')
   echo "=== night $night: exit $rc at $(date '+%F %T'), all-adapter traffic this run ${gb} GB" >> "$log"
   if [ "$rc" -eq 0 ]; then echo "=== DONE" >> "$log"; exit 0; fi
-  sleep 300                                             # avoid a tight loop if the job fails fast
+  # 75 ("come back tomorrow", night_guard) and any code listed in NEXT_NIGHT_RCS wait for the NEXT window. Before
+  # 2026-12-17 every non-zero code re-ran after 300 s inside the same window, so a 75 at 06:30 re-ran twice more
+  # before 06:45 and used up three of MAX_NIGHTS in one night (review 22_review_code.md, finding N1).
+  case " 75 ${NEXT_NIGHT_RCS:-} " in
+    *" $rc "*) w=$((e - $(date +%s) + 60))
+               [ "$w" -gt 0 ] && { echo "=== night $night: exit $rc -> next window" >> "$log"; sleep "$w"; } ;;
+    *) sleep 300 ;;                                     # avoid a tight loop if the job fails fast
+  esac
 done
 echo "=== GAVE UP after $MAX_NIGHTS nights" >> "$log"; exit 1

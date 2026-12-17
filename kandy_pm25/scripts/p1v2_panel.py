@@ -59,28 +59,41 @@ AQS_DIR = P1 / "raw" / "aqs"
 EEA_DIR = P1 / "raw" / "eea"
 CACHE = P1 / "cache"
 
-RULES_VERSION = "p1v2-panel-2026-12-17"
+RULES_VERSION = "p1v2-panel-2026-12-17-r22"      # r22 = code review 22 (frozen plan v2 §11.2 / v1 §2.2 QC)
 W0, W1 = pd.Timestamp("2023-07-01"), pd.Timestamp("2026-06-30")      # amendment 1 (2026-12-17)
-MIN_HOURS = 18
+MIN_HOURS = 18                       # legacy name: 75 % of a 24-h day (DAY_SHARE drives the rule)
+DAY_SHARE = 0.75                     # site-day valid if >= 75 % of the local day's hours (18/24, 18/23, 19/25)
 MERGE_M = 100.0
 DUP = dict(r=0.98, bias=0.05, days=60, km=1.0)
 MIN_SITES = 5                        # CLI --min-sites; effective minimum = max(MIN_SITES, K_MAX + TRUTH_MIN)
 K_MAX = 1                            # CLI --k-max: most input stations a city must supply beside its truth set
 MAX_DIAM_KM = 60.0
 MIN_SCORED_DAYS = 180
-MIN_SITE_DAYS = 180
+MIN_SITE_DAYS = 0                    # optional extra floor (CLI); the plan's rule is SITE_SHARE below
+SITE_SHARE = 0.5                     # site eligible if >= 50 % valid days in ELIG_W0 .. ELIG_W1 (plan v1 §2.2)
+ELIG_W0, ELIG_W1 = pd.Timestamp("2023-07-01"), pd.Timestamp("2026-05-11")
 TRUTH_MIN = 3
 BLOCK_KM = 2.0
 CAP = 6
 SEED = 20261217
 PROXY_DIAM_KM = 30.0
-LOW, HIGH = 0.0, 1000.0              # value <= LOW or >= HIGH -> NaN
-FLAT_RUN_H = 8
+LOW, HIGH = -5.0, 1000.0             # value < LOW or >= HIGH -> NaN (plan D20: keep small negatives/zeros)
+SENTINELS = (-9999.0, -999.0, 9999.0, 999.9)
+REPEAT_HIGH, REPEAT_SHARE = 500.0, 0.005   # a value >= 500 repeated in > 0.5 % of a site's hours is a placeholder
+DAY_MEAN_MIN = -1.0                  # a day whose mean is < -1 is dropped
+ZERO_CLIP_SHARE = 0.01               # flag: share(=0) > 1 % and no negatives, in a network that reports negatives
+FLAT_RUN_H = 8                       # decimal-resolution series
+FLAT_RUN_H_INT = 24                  # integer-resolution series (rules §9; they were skipped before r22)
 LONG_RUN_H = 72
 LONG_RUN_SHARE = 0.01
 INT_SHARE = 0.98
-LEVEL_BAND = (1 / 3, 3.0)
+LEVEL_BAND = (1 / 5, 5.0)            # plan v2 §11.2 (R7) replaces [1/3, 3]
 O3_PEAK_LOCAL = (11, 17)
+CITY_BUFFER_KM = 2.0                 # plan: UC polygon + 2 km
+GHSL_REGION_KM = 75.0                # p1v2_fetch.GHSL_REGION_M: polygons reaching this far from the candidate are clipped
+# Stamp conventions. OpenAQ archive stamps are period END (every year file runs 01:00 -> next 00:00 local,
+# checked on 21 providers 2026-12-17), so 1 s is taken off before flooring. CNEMC: unverified, left as stored.
+HOUR_ENDING = {"openaq": True, "cnemc": False}
 
 # ── provider allow-list ───────────────────────────────────────────────────────────────────────
 # provider -> (family, grade). grade "confirmed" = regulatory/reference network, enters the primary panel;
@@ -243,9 +256,27 @@ def parse_utc(s: pd.Series) -> pd.Series:
 
 
 def qc_values(v) -> np.ndarray:
-    """Values <= 0 and sentinels/placeholders (>= 1000: Korea 9999, -9999 caught by <= 0) -> NaN."""
+    """Hourly bounds: sentinels (-9999, -999, 9999, 999.9) and values < -5 or >= 1000 -> NaN. Small negatives and
+    zeros of reference monitors are KEPT (plan D20: zeroing them biases clean sites high)."""
     v = pd.to_numeric(pd.Series(v), errors="coerce").to_numpy(float)
-    return np.where((v <= LOW) | (v >= HIGH), np.nan, v)
+    bad = (v < LOW) | (v >= HIGH)
+    for x in SENTINELS:
+        bad |= np.isclose(v, x, rtol=0, atol=1e-6)
+    return np.where(bad, np.nan, v)
+
+
+def repeated_high_mask(h: pd.DataFrame) -> np.ndarray:
+    """True where a value >= REPEAT_HIGH recurs (same value) in > REPEAT_SHARE of the site's valid hours."""
+    v = h.value.to_numpy(float)
+    out = np.zeros(len(h), bool)
+    hi = np.isfinite(v) & (v >= REPEAT_HIGH)
+    if not hi.any():
+        return out
+    nvalid = h.groupby("site_id").value.transform("count").to_numpy(float)
+    key = pd.Series(np.round(v, 3)).where(hi)
+    cnt = key.groupby([h.site_id.to_numpy(), key.to_numpy()]).transform("size").to_numpy(float)
+    out[hi] = (cnt[hi] / np.maximum(nvalid[hi], 1)) > REPEAT_SHARE
+    return out
 
 
 def integer_share(v) -> float:
@@ -254,55 +285,84 @@ def integer_share(v) -> float:
     return float(np.mean(v == np.round(v))) if len(v) else np.nan
 
 
-def to_local_hourly(df: pd.DataFrame, tz: str) -> pd.DataFrame:
-    """df: site_id, t_utc (tz-aware), value. -> site_id, t_local (naive, hour beginning), value (mean of
-    sub-hourly records inside the local hour)."""
+def to_local_hourly(df: pd.DataFrame, tz: str, hour_ending: bool = False) -> pd.DataFrame:
+    """df: site_id, t_utc (tz-aware), value -> site_id, t_hour (UTC instant of the LOCAL hour's start), t_local
+    (naive local hour beginning), value (mean of the records inside that local hour).
+    Hours are cut in LOCAL time (correct for +05:30 / +05:45 zones) but keyed by their UTC start, so the repeated
+    hour of a DST fall-back day stays two hours. hour_ending=True: stamps mark the END of the averaging period, so
+    1 s is taken off before flooring (01:00 -> the 00-01 hour)."""
     d = df.dropna(subset=["t_utc"]).copy()
-    d["t_local"] = d.t_utc.dt.tz_convert(tz).dt.tz_localize(None).dt.floor("h")
-    return d.groupby(["site_id", "t_local"], as_index=False, sort=True)["value"].mean()
+    t = d.t_utc - pd.Timedelta(seconds=1) if hour_ending else d.t_utc
+    ln = t.dt.tz_convert(tz).dt.tz_localize(None)
+    fl = ln.dt.floor("h")
+    d["t_hour"] = (t - (ln - fl)).dt.floor("s")
+    d["t_local"] = fl
+    return d.groupby(["site_id", "t_hour", "t_local"], as_index=False, sort=True)["value"].mean()
 
 
 def flat_run_mask(h: pd.DataFrame, min_run: int) -> np.ndarray:
     """True for hours inside runs of >= min_run identical consecutive (contiguous) values, per site.
-    h must be sorted by site_id, t_local."""
+    h must be sorted by site_id, t_hour (t_local is used when t_hour is absent)."""
     v = np.round(h.value.to_numpy(float), 3)
-    t = h.t_local.to_numpy("datetime64[h]").astype(np.int64)
+    tc = "t_hour" if "t_hour" in h else "t_local"
+    tt = h[tc]
+    if getattr(tt.dt, "tz", None) is not None:
+        tt = tt.dt.tz_convert("UTC").dt.tz_localize(None)
+    t = tt.to_numpy("datetime64[h]").astype(np.int64)
     s = h.site_id.to_numpy()
     same = np.zeros(len(h), bool)
     if len(h) > 1:
         same[1:] = (v[1:] == v[:-1]) & (np.diff(t) == 1) & (s[1:] == s[:-1]) & np.isfinite(v[1:])
     rid = np.cumsum(~same)
     ln = np.bincount(rid)[rid]
-    return ln >= min_run
+    return (ln >= min_run) & np.isfinite(v)
 
 
-def daily_from_hourly(h: pd.DataFrame, min_hours: int = MIN_HOURS) -> pd.DataFrame:
-    """Local-day means from local hourly values: site_id, date, pm25, n_hours, complete."""
+def day_hours(dates: pd.Series, tz: str | None) -> pd.Series:
+    """Length in hours of each local calendar day (23 / 24 / 25 on DST days; midnight transitions handled)."""
+    u = pd.DatetimeIndex(pd.unique(pd.to_datetime(dates)))
+    if tz is None or tz == "UTC" or len(u) == 0:
+        return pd.Series(24.0, index=dates.index)
+    a = u.tz_localize(tz, nonexistent="shift_forward", ambiguous=np.ones(len(u), bool))
+    b = (u + pd.Timedelta(days=1)).tz_localize(tz, nonexistent="shift_forward", ambiguous=np.ones(len(u), bool))
+    L = pd.Series((b - a) / pd.Timedelta(hours=1), index=u)
+    return pd.to_datetime(dates).map(L).astype(float)
+
+
+def daily_from_hourly(h: pd.DataFrame, tz: str | None = None, day_share: float = DAY_SHARE) -> pd.DataFrame:
+    """Local-day means from local hourly values: site_id, date, pm25, n_hours, complete. A day is complete with
+    >= day_share of its local hours (ceil: 18/24, 18/23, 19/25); a day whose mean is < DAY_MEAN_MIN is dropped."""
     d = h.dropna(subset=["value"]).copy()
     d["date"] = d.t_local.dt.normalize()
     g = d.groupby(["site_id", "date"]).value.agg(pm25="mean", n_hours="count").reset_index()
-    g["complete"] = g.n_hours >= min_hours
-    return g
+    need = np.ceil(day_share * day_hours(g.date, tz) - 1e-9)
+    g["complete"] = g.n_hours >= need
+    return g[~(g.pm25 < DAY_MEAN_MIN)].reset_index(drop=True)
 
 
-def hourly_to_daily(df: pd.DataFrame, tz: str, integer_network: bool, min_hours: int = MIN_HOURS):
-    """Full per-site chain: QC -> local hourly -> (flat-line drop for decimal networks) -> local-day.
-    Returns (daily, stats) where stats has per-site long-run share and hour counts."""
+def hourly_to_daily(df: pd.DataFrame, tz: str, integer_network: bool, hour_ending: bool = False):
+    """Full per-site chain: QC -> local hourly -> repeated-high placeholders -> flat runs (>= 8 h decimal,
+    >= 24 h integer series) -> local day. Returns (daily, stats); stats per site: n_valid_hours, long_run_share
+    (share of valid hours in runs >= 72 h), zero_share, neg_share."""
     d = df.copy()
     d["value"] = qc_values(d.value)
-    h = to_local_hourly(d, tz).sort_values(["site_id", "t_local"]).reset_index(drop=True)
-    st = []
-    if not integer_network and len(h):
-        flat = flat_run_mask(h, FLAT_RUN_H)
+    h = to_local_hourly(d, tz, hour_ending).sort_values(["site_id", "t_hour"]).reset_index(drop=True)
+    h.loc[repeated_high_mask(h), "value"] = np.nan
+    if len(h):
         long_ = flat_run_mask(h, LONG_RUN_H)
-        h["_long"] = long_
-        st = h.groupby("site_id")._long.mean().rename("long_run_share")
+        flat = flat_run_mask(h, FLAT_RUN_H_INT if integer_network else FLAT_RUN_H)
+        v = h.value.to_numpy(float)
+        ok = np.isfinite(v)
+        g = pd.DataFrame(dict(site_id=h.site_id, ok=ok, lng=long_ & ok, zero=ok & (v == 0), neg=ok & (v < 0)))
+        agg = g.groupby("site_id")[["ok", "lng", "zero", "neg"]].sum()
+        den = agg.ok.clip(lower=1)
+        stats = pd.DataFrame(dict(n_qc_hours=agg.ok, n_valid_hours=agg.ok, long_run_share=agg.lng / den,
+                                  zero_share=agg.zero / den, neg_share=agg.neg / den))
         h.loc[flat, "value"] = np.nan
-        h = h.drop(columns="_long")
-    stats = pd.DataFrame({"n_valid_hours": h.dropna(subset=["value"]).groupby("site_id").size()})
-    stats["long_run_share"] = st if len(st) else 0.0
-    stats = stats.fillna({"long_run_share": 0.0})
-    return daily_from_hourly(h, min_hours), stats
+        stats["n_valid_hours"] = h.dropna(subset=["value"]).groupby("site_id").size().reindex(stats.index).fillna(0)
+    else:
+        stats = pd.DataFrame(columns=["n_qc_hours", "n_valid_hours", "long_run_share", "zero_share", "neg_share"])
+    return daily_from_hourly(h, tz), stats
 
 
 # ── merging ───────────────────────────────────────────────────────────────────────────────────
@@ -343,11 +403,14 @@ def _complete_groups(ids: list[str], ok: np.ndarray, order: list[int]) -> np.nda
     return lab
 
 
-def merge_sites(sites: pd.DataFrame, daily: pd.DataFrame, merge_m: float = MERGE_M, dup: dict = DUP):
+def merge_sites(sites: pd.DataFrame, daily: pd.DataFrame, merge_m: float = MERGE_M, dup: dict = DUP,
+                priority=None):
     """Within ONE city. Step 1: sites < merge_m apart or at identical coordinates -> one site. Step 2: duplicate
     feeds (r >= dup.r, |bias| < dup.bias, >= dup.days shared complete days, <= dup.km apart). Both steps use
     complete linkage (all pairs must qualify). Keeper = most complete days; the merged site's record is the
     keeper's, gaps filled day by day from the other members in priority order.
+    `priority` (optional, per site, higher first) ranks keepers before completeness: the city's majority network
+    keeps the merged site, so a minority-provider duplicate never displaces it (one network per city).
     Returns (sites with merged_into/merge_reason, merged daily keyed by keeper id)."""
     s = sites.reset_index(drop=True).copy()
     s["merged_into"] = s.site_id
@@ -356,7 +419,8 @@ def merge_sites(sites: pd.DataFrame, daily: pd.DataFrame, merge_m: float = MERGE
         return s, daily.copy()
     ids = list(s.site_id)
     ncomp = daily[daily.complete].groupby("site_id").size().reindex(ids).fillna(0).to_numpy()
-    order = list(np.argsort(-ncomp, kind="stable"))
+    pri = np.zeros(len(ids)) if priority is None else np.asarray(priority, float)
+    order = list(np.lexsort((-ncomp, -pri)))
     D = dist_matrix(s.lat, s.lon)
     same_xy = (np.abs(s.lat.to_numpy()[:, None] - s.lat.to_numpy()[None, :]) < 1e-9) & \
               (np.abs(s.lon.to_numpy()[:, None] - s.lon.to_numpy()[None, :]) < 1e-9)
@@ -388,10 +452,12 @@ def merge_sites(sites: pd.DataFrame, daily: pd.DataFrame, merge_m: float = MERGE
             if r >= dup["r"] and abs(bias) < dup["bias"]:
                 ok2[i, j] = ok2[j, i] = True
     nk = md[md.complete].groupby("site_id").size().reindex(kid).fillna(0).to_numpy()
-    lab2 = _complete_groups(kid, ok2 | np.eye(len(kid), dtype=bool), list(np.argsort(-nk, kind="stable")))
+    pk = pd.Series(pri, index=ids).reindex(kid).to_numpy()
+    o2 = list(np.lexsort((-nk, -pk)))
+    lab2 = _complete_groups(kid, ok2 | np.eye(len(kid), dtype=bool), o2)
     keep2 = {}
     for g in np.unique(lab2):
-        mem = [kid[i] for i in np.argsort(-nk, kind="stable") if lab2[i] == g]
+        mem = [kid[i] for i in o2 if lab2[i] == g]
         k0 = mem[0]
         keep2[k0] = []
         for k in mem:
@@ -463,37 +529,59 @@ def proxy_cities(sites: pd.DataFrame, diam_km: float = PROXY_DIAM_KM) -> pd.Seri
     return out
 
 
-def ghsl_cities(sites: pd.DataFrame, path: Path = GHSL, buffer_km: float = 1.0):
-    """Assign sites to GHSL urban-centre polygons (+ buffer). Polygons repeated for several candidate centres are
-    one city. Returns (city per site, polygon table with city, diameter_km, area_km2)."""
+def ghsl_cities(sites: pd.DataFrame, path: Path = GHSL, buffer_km: float = CITY_BUFFER_KM,
+                centres: Path | None = None):
+    """Assign sites to GHSL urban-centre polygons (+ buffer). The export vectorises around each candidate centre, so
+    one urban centre can arrive several times, clipped differently: overlapping polygons are UNIONED into one city
+    (r22; a wkb hash only caught byte-identical copies). A polygon reaching GHSL_REGION_KM - 2 from its candidate
+    was clipped by the export region: its city's diameter is set to inf (fails R7). Returns (city per site, polygon
+    table with city, diameter_km, clipped, n_parts)."""
     from shapely.geometry import Point, shape
+    from shapely.ops import unary_union
     from shapely.strtree import STRtree
     gj = json.loads(Path(path).read_text(encoding="utf-8"))
-    polys, rows, seen = [], [], {}
+    cpath = centres if centres is not None else P1 / "candidate_centres.csv"
+    cxy = {}
+    if Path(cpath).exists():
+        cc = pd.read_csv(cpath)
+        cxy = {str(r.cand_id): (float(r.lat), float(r.lon)) for r in cc.itertuples()}
+    raw, clipped = [], []
     for f in gj["features"]:
         if not f.get("geometry"):
             continue
         g = shape(f["geometry"])
-        if g.is_empty:
+        if g.is_empty or g.geom_type not in ("Polygon", "MultiPolygon"):
             continue
-        key = hashlib.sha256(g.wkb).hexdigest()[:12]
-        if key in seen:
-            continue
-        seen[key] = len(polys)
+        raw.append(g)
+        c = cxy.get(str((f.get("properties") or {}).get("cand_id")))
+        cl = False
+        if c is not None:
+            hull = np.asarray(g.convex_hull.exterior.coords)
+            cl = float(hav_km(c[0], c[1], hull[:, 1], hull[:, 0]).max()) >= GHSL_REGION_KM - 2.0
+        clipped.append(cl)
+    merged = unary_union(raw) if raw else None
+    parts = [] if merged is None else (list(merged.geoms) if hasattr(merged, "geoms") else [merged])
+    rows, polys = [], []
+    for g in parts:
         c = g.centroid
         cid = f"uc_{c.y:+07.2f}_{c.x:+08.2f}"
+        hull = np.asarray(g.convex_hull.exterior.coords)
+        src = [k for k, r in enumerate(raw) if r.intersects(g)]
+        cl = any(clipped[k] for k in src)
+        rows.append(dict(city=cid, lat=c.y, lon=c.x, n_parts=len(src), clipped=cl,
+                         diameter_km=float("inf") if cl else diameter_km(hull[:, 1], hull[:, 0])))
         k = np.cos(np.radians(c.y))
-        xy = np.asarray(g.convex_hull.exterior.coords) if g.geom_type != "Point" else np.array([[c.x, c.y]])
-        rows.append(dict(city=cid, lat=c.y, lon=c.x, diameter_km=diameter_km(xy[:, 1], xy[:, 0]),
-                         **{p: f["properties"].get(p) for p in ("cand_id", "area_km2", "d_km") if p in f["properties"]}))
         polys.append(g.buffer(buffer_km / 111.32 / max(k, 0.2)))
-    tree = STRtree(polys)
     out = pd.Series(index=sites.index, dtype=object)
+    if not polys:
+        return out, pd.DataFrame(rows, columns=["city", "lat", "lon", "n_parts", "clipped", "diameter_km"])
+    tree = STRtree(polys)
     for i, r in sites.iterrows():
         p = Point(r.lon, r.lat)
         hit = [j for j in tree.query(p) if polys[j].contains(p)]
-        if hit:
-            out.loc[i] = rows[hit[0]]["city"]
+        if hit:                                          # buffers of two centres can overlap: nearest polygon wins
+            j = min(hit, key=lambda j: parts[j].distance(p))
+            out.loc[i] = rows[j]["city"]
     return out, pd.DataFrame(rows)
 
 
@@ -530,19 +618,33 @@ def openaq_load(loc: str, years: list[int]) -> pd.DataFrame:
     if not parts:
         return pd.DataFrame(columns=["t_utc", "value"])
     d = pd.concat(parts, ignore_index=True)
-    d = d[d.units.astype(str).str.contains("g/m", regex=False)]          # µg/m³ only (mojibake-tolerant)
+    u = d.units.astype(str)
+    d = d[u.str.contains("g/m", regex=False) & ~u.str.lower().str.contains("mg/m", regex=False)]   # µg/m³ only
     return pd.DataFrame({"t_utc": parse_utc(d.datetime), "value": pd.to_numeric(d.value, errors="coerce")})
+
+
+CNEMC_CACHE_KEY = dict(rules=RULES_VERSION, low=LOW, high=HIGH, sentinels=list(SENTINELS), repeat=REPEAT_HIGH,
+                       day_share=DAY_SHARE, day_mean_min=DAY_MEAN_MIN, flat_int=FLAT_RUN_H_INT, flat_dec=FLAT_RUN_H,
+                       long=LONG_RUN_H, hour_ending=HOUR_ENDING["cnemc"])
 
 
 def cnemc_pass(months: list[str] | None = None, force: bool = False) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """One pass over the local CNEMC archive (window months; stored month = CST month). Returns
-    (stations, daily, o3_by_local_hour). Cached under data/processed/p1v2/cache/."""
+    (stations, daily, o3_by_local_hour). Each month runs the SAME QC chain as the other sources (hourly_to_daily:
+    bounds, sentinels, repeated highs, flat runs, day rule); the network is integer-resolution unless the month's
+    median station integer share is < INT_SHARE. Runs crossing a month boundary are counted per month (a 72-h run
+    split at the boundary may be under-counted). Cached under data/processed/p1v2/cache/ with the QC parameters;
+    a cache built under other parameters is rebuilt, never reused (gotcha #109)."""
     CACHE.mkdir(parents=True, exist_ok=True)
     fs, fd, fo = CACHE / "cnemc_stations.parquet", CACHE / "cnemc_daily.parquet", CACHE / "cnemc_o3hour.parquet"
-    if not force and fs.exists() and fd.exists() and fo.exists():
+    fk = CACHE / "cnemc_cache_key.json"
+    key_ok = fk.exists() and json.loads(fk.read_text(encoding="utf-8")) == json.loads(json.dumps(CNEMC_CACHE_KEY))
+    if not force and key_ok and fs.exists() and fd.exists() and fo.exists():
         return pd.read_parquet(fs), pd.read_parquet(fd), pd.read_parquet(fo)
+    if not key_ok and fs.exists():
+        print("  cnemc: cache built under other QC parameters -> rebuilding", flush=True)
     months = months or [p.strftime("%Y-%m") for p in pd.period_range(W0, W1, freq="M")]
-    st, dl, o3, dup_rows, n_rows = [], [], [], 0, 0
+    st, dl, o3, stats, dup_rows, n_rows = [], [], [], [], 0, 0
     for mth in months:
         f = CNEMC_RAW / f"{mth}.parquet"
         if not f.exists():
@@ -557,9 +659,12 @@ def cnemc_pass(months: list[str] | None = None, force: bool = False) -> tuple[pd
         d["site_id"] = "cnemc:" + d.station_id.astype(str)
         st.append(d.groupby("site_id").agg(lat=("lat", "median"), lon=("lon", "median"),
                                            n=("pm25", "count"), nint=("pm25", lambda v: int((v == v.round()).sum()))))
-        h = to_local_hourly(d[["site_id", "t_utc"]].assign(value=qc_values(d.pm25)), "Asia/Shanghai")
-        dl.append(h.dropna(subset=["value"]).assign(date=lambda x: x.t_local.dt.normalize())
-                  .groupby(["site_id", "date"]).value.agg(s="sum", n="count").reset_index())
+        ish = (st[-1].nint / st[-1].n.clip(lower=1)).median()
+        dd, stt = hourly_to_daily(d[["site_id", "t_utc"]].assign(value=d.pm25.to_numpy()), "Asia/Shanghai",
+                                  integer_network=bool(ish >= INT_SHARE), hour_ending=HOUR_ENDING["cnemc"])
+        dl.append(dd)
+        stats.append(stt.assign(n_lng=stt.long_run_share * stt.n_qc_hours, n_zero=stt.zero_share * stt.n_qc_hours,
+                                n_neg=stt.neg_share * stt.n_qc_hours))
         oo = d.dropna(subset=["o3"])
         oo = oo.assign(hl=oo.t_utc.dt.tz_convert("Asia/Shanghai").dt.hour)
         o3.append(oo.groupby("hl").o3.agg(["sum", "count"]))
@@ -567,17 +672,22 @@ def cnemc_pass(months: list[str] | None = None, force: bool = False) -> tuple[pd
     S = pd.concat(st).groupby(level=0).agg(lat=("lat", "median"), lon=("lon", "median"), n=("n", "sum"),
                                            nint=("nint", "sum")).reset_index()
     S["int_share"] = S.nint / S.n.clip(lower=1)
+    T = pd.concat(stats).groupby(level=0)[["n_qc_hours", "n_lng", "n_zero", "n_neg"]].sum()
+    den = T.n_qc_hours.clip(lower=1)
+    for c, n in (("long_run_share", "n_lng"), ("zero_share", "n_zero"), ("neg_share", "n_neg")):
+        S[c] = S.site_id.map(T[n] / den).fillna(0.0)
     S.attrs = {}
-    D = pd.concat(dl).groupby(["site_id", "date"])[["s", "n"]].sum().reset_index()
-    D["pm25"] = D.s / D.n
-    D = D.rename(columns={"n": "n_hours"}).drop(columns="s")
-    D["complete"] = D.n_hours >= MIN_HOURS
+    D = pd.concat(dl, ignore_index=True)
+    ndup = int(D.duplicated(["site_id", "date"]).sum())
+    if ndup:                                                    # a local day split across two stored months
+        raise AssertionError(f"cnemc: {ndup} site-days split across month files; merge them before scoring")
     O = pd.concat(o3).groupby(level=0).sum()
     O = pd.DataFrame({"hour_local": O.index, "o3_mean": O["sum"] / O["count"]})
     meta = dict(rows=n_rows, exact_duplicate_rows=dup_rows)
     S["dup_rows_share_archive"] = dup_rows / max(n_rows, 1)
-    for x, p in ((S, fs), (D, fd), (O, fo)):
-        _atomic_parquet(x, p)
+    for x, p_ in ((S, fs), (D, fd), (O, fo)):
+        _atomic_parquet(x, p_)
+    _atomic_text(json.dumps(CNEMC_CACHE_KEY), fk)
     print(f"  cnemc: {meta}", flush=True)
     return S, D, O
 
@@ -676,7 +786,8 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
     if "cnemc" in srcs:
         CS, CD, CO = cnemc_pass(force=force_cnemc)
         CS = CS.assign(src="cnemc", provider="CNEMC", iso="CN", src_id=CS.site_id.str[6:])
-        parts.append(CS[["site_id", "src", "src_id", "provider", "iso", "lat", "lon", "int_share"]])
+        parts.append(CS[["site_id", "src", "src_id", "provider", "iso", "lat", "lon", "int_share",
+                         "long_run_share", "zero_share", "neg_share"]])
     else:
         CD, CO = pd.DataFrame(), None
     if "openaq" in srcs:
@@ -714,7 +825,8 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
         if not GHSL.exists():
             raise SystemExit(f"{GHSL} missing: run `p1v2_fetch.py ghsl` or use --proxy")
         S.loc[K.index, "city"], polys = ghsl_cities(K)
-        unit_note = "GHSL urban centre (class 30, 2020) + 1 km"
+        unit_note = (f"GHSL SMOD urban centre (class 30, 2020) + {CITY_BUFFER_KM:g} km "
+                     "[STAND-IN: the frozen plan's unit is GHS-UCDB R2024A + 2 km]")
         drop(S.city.isna(), "outside_urban_centre")
     # one ISO per city: minority-ISO sites dropped, never relabelled
     K = S[S.status == "kept"]
@@ -722,6 +834,14 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
     drop(S.city.notna() & (S.iso != S.city.map(maj)), "iso_mismatch_in_city")
     K = S[S.status == "kept"]
     assert_network_labels(K)
+    # one network per city (decision: one network = one cluster): the majority network by site count (ties: the
+    # label first in sort order) keeps the city; other networks' sites go into the merge with lower keeper
+    # priority (a duplicate is absorbed, listed) and any left after the merge are dropped (R3).
+    def _maj(x):
+        vc = x.value_counts()
+        return sorted(vc.index[vc == vc.max()])[0]
+    city_net = K.groupby("city").network.agg(_maj)
+    S["city_network"] = S.city.map(city_net)
     step("R2", f"inside city unit [{unit_note}]", K, K.city.nunique(), K.network.nunique())
 
     # per-city tz and data
@@ -759,7 +879,8 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
             raw = openaq_load(r.src_id, list(r.cached_years))
             if raw.empty:
                 continue
-            dd, stt = hourly_to_daily(raw.assign(site_id=r.site_id), tz, net_int.get(r.network, False))
+            dd, stt = hourly_to_daily(raw.assign(site_id=r.site_id), tz, net_int.get(r.network, False),
+                                      hour_ending=HOUR_ENDING["openaq"])
             daily_parts.append(dd)
             stat_parts.append(stt)
     if len(CD):
@@ -767,43 +888,55 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
         daily_parts.append(CD[CD.site_id.isin(cn_ids)])
     DAILY = pd.concat(daily_parts, ignore_index=True)
     DAILY = DAILY[(DAILY.date >= W0) & (DAILY.date <= W1)]
-    STATS = pd.concat(stat_parts) if stat_parts else pd.DataFrame(columns=["long_run_share"])
-    S["long_run_share"] = S.site_id.map(STATS.long_run_share).fillna(0.0)
+    STATS = (pd.concat(stat_parts) if stat_parts
+             else pd.DataFrame(columns=["long_run_share", "zero_share", "neg_share"]))
+    for c in ("long_run_share", "zero_share", "neg_share"):
+        old = S[c] if c in S else pd.Series(np.nan, index=S.index)
+        S[c] = S.site_id.map(STATS[c]).fillna(old).fillna(0.0)
     drop(~S.site_id.isin(DAILY.site_id.unique()) & S.city.notna(), "no_data_in_window")
 
     # R3 merge, per city
     S["merged_into"], S["merge_reason"] = S.site_id, ""
     merged_daily = []
     for city, g in S[S.status == "kept"].groupby("city"):
-        m, md = merge_sites(g[["site_id", "lat", "lon"]], DAILY[DAILY.site_id.isin(g.site_id)])
+        m, md = merge_sites(g[["site_id", "lat", "lon"]], DAILY[DAILY.site_id.isin(g.site_id)],
+                            priority=(g.network == g.city_network).astype(int).to_numpy())
         S.loc[g.index, "merged_into"] = m.merged_into.to_numpy()
         S.loc[g.index, "merge_reason"] = m.merge_reason.to_numpy()
         merged_daily.append(md)
     MD = pd.concat(merged_daily, ignore_index=True)
     drop(S.merged_into != S.site_id, "merged")
+    drop(S.city.notna() & (S.network != S.city_network), "minority_network_in_city")
     K = S[S.status == "kept"]
-    step("R3", "merge < 100 m / identical coords; duplicate feed (<= 1 km)", K, K.city.nunique(), K.network.nunique())
+    step("R3", "merge < 100 m / identical coords; duplicate feed (<= 1 km); one network per city", K,
+         K.city.nunique(), K.network.nunique())
 
     # R4 QC
-    long_ex = S.long_run_share > LONG_RUN_SHARE
-    long_ex &= ~S.network.map(net_int).fillna(False).astype(bool)
-    drop(long_ex, "flat_runs_ge72h")
+    drop(S.long_run_share > LONG_RUN_SHARE, "flat_runs_ge72h")          # every network (rules §9; r22)
     mean_ = MD[MD.complete].groupby("site_id").pm25.mean()
     S["mean_pm25"] = S.site_id.map(mean_)
     cm = S[S.status == "kept"].groupby("city").mean_pm25.median()
     ratio = S.mean_pm25 / S.city.map(cm)
-    drop(S.city.notna() & ~ratio.between(*LEVEL_BAND), "level_outside_third_to_3x")
+    drop(S.city.notna() & ratio.notna() & ~ratio.between(*LEVEL_BAND), "level_outside_fifth_to_5x")
+    neg_net = S[S.status == "kept"].groupby("network").neg_share.max() > 0        # network reports negatives
+    S["zero_clip"] = (S.zero_share > ZERO_CLIP_SHARE) & (S.neg_share == 0) & S.network.map(neg_net).fillna(False).astype(bool)
     drop(S.network.map(lambda n: not o3_ok.get(n, True)), "network_ozone_phase")
     K = S[S.status == "kept"]
-    step("R4", "QC (sentinels, flat runs for decimal nets, level band, O3 phase)", K, K.city.nunique(),
+    step("R4", "QC (flat runs >= 72 h, level band [1/5, 5], O3 phase)", K, K.city.nunique(),
          K.network.nunique())
 
     # R5 completeness
     nc = MD[MD.complete].groupby("site_id").size()
     S["complete_days"] = S.site_id.map(nc).fillna(0).astype(int)
-    drop(S.complete_days < min_site_days, f"lt_{min_site_days}_complete_days")
+    ne = MD[MD.complete & (MD.date >= ELIG_W0) & (MD.date <= ELIG_W1)].groupby("site_id").size()
+    n_elig = (ELIG_W1 - ELIG_W0).days + 1
+    S["elig_share"] = S.site_id.map(ne).fillna(0) / n_elig
+    drop(S.elig_share < SITE_SHARE, f"lt_{SITE_SHARE:g}_valid_day_share")
+    if min_site_days:
+        drop(S.complete_days < min_site_days, f"lt_{min_site_days}_complete_days")
     K = S[S.status == "kept"]
-    step("R5", f">= {MIN_HOURS} h/day; site >= {min_site_days} complete days", K, K.city.nunique(), K.network.nunique())
+    step("R5", f">= {DAY_SHARE:.0%} of local-day hours; site >= {SITE_SHARE:.0%} valid days "
+               f"{ELIG_W0.date()}..{ELIG_W1.date()}", K, K.city.nunique(), K.network.nunique())
 
     # city table
     rows = []
@@ -818,7 +951,8 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
         rows.append(dict(city=city, iso=g.iso.iloc[0], network=net.index[0], n_networks=len(net),
                          network_share=float(net.iloc[0] / len(g)), n_sites=len(g), diameter_km=round(diam, 2),
                          scored_days=len(sd), lat=g.lat.mean(), lon=g.lon.mean(), tz=cen.at[city, "tz"],
-                         integer_network=net_int.get(net.index[0]), unit=("proxy" if proxy else "ghsl")))
+                         integer_network=net_int.get(net.index[0]), unit=("proxy" if proxy else "ghsl"),
+                         n_zero_clip=int(g.zero_clip.sum())))
     CT = pd.DataFrame(rows)
     CT["fail"] = ""
     nmin = max(MIN_SITES, K_MAX + TRUTH_MIN)
@@ -868,8 +1002,8 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
         _atomic_parquet(d[["city", "site_id", "date", "pm25", "n_hours", "complete"]], p)
         written.append(p)
     scols = ["site_id", "src", "src_id", "provider", "family", "grade", "iso", "network", "lat", "lon", "city",
-             "status", "reason", "merged_into", "merge_reason", "int_share", "long_run_share", "mean_pm25",
-             "complete_days"]
+             "city_network", "status", "reason", "merged_into", "merge_reason", "int_share", "long_run_share",
+             "zero_share", "neg_share", "zero_clip", "mean_pm25", "complete_days", "elig_share"]
     S2 = S.reindex(columns=scols + ["siting_class"])
     _atomic_csv(S2, out / "sites.csv")
     # per-city site list of the panel: coordinates + siting class where the provider gives one
@@ -884,7 +1018,12 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
     files = [out / f for f in ("sites.csv", "city_sites.csv", "cities.csv", "networks.csv", "rules_cascade.csv")] + written
     man = dict(rules_version=RULES_VERSION, built_utc=pd.Timestamp.now("UTC").isoformat(), unit=unit_note,
                window=[str(W0.date()), str(W1.date())],
-               params=dict(min_hours=MIN_HOURS, merge_m=MERGE_M, dup=DUP, min_sites=MIN_SITES, k_max=K_MAX,
+               params=dict(day_share=DAY_SHARE, site_share=SITE_SHARE,
+                           elig_window=[str(ELIG_W0.date()), str(ELIG_W1.date())], sentinels=list(SENTINELS),
+                           repeat_high=REPEAT_HIGH, repeat_share=REPEAT_SHARE, day_mean_min=DAY_MEAN_MIN,
+                           flat_run_h_int=FLAT_RUN_H_INT, level_band=list(LEVEL_BAND), city_buffer_km=CITY_BUFFER_KM,
+                           hour_ending=HOUR_ENDING, zero_clip_share=ZERO_CLIP_SHARE,
+                           min_hours=MIN_HOURS, merge_m=MERGE_M, dup=DUP, min_sites=MIN_SITES, k_max=K_MAX,
                            max_diam_km=MAX_DIAM_KM, min_scored_days=MIN_SCORED_DAYS, min_site_days=min_site_days,
                            truth_min=TRUTH_MIN, block_km=BLOCK_KM, cap=CAP, seed=SEED, qc_low=LOW, qc_high=HIGH,
                            flat_run_h=FLAT_RUN_H, long_run_h=LONG_RUN_H, int_share=INT_SHARE,
@@ -900,7 +1039,7 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
 
 
 def main() -> int:
-    global MIN_SITES, K_MAX, TRUTH_MIN, BLOCK_KM, CAP, MAX_DIAM_KM, MIN_SCORED_DAYS
+    global MIN_SITES, K_MAX, TRUTH_MIN, BLOCK_KM, CAP, MAX_DIAM_KM, MIN_SCORED_DAYS, SITE_SHARE
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -909,7 +1048,9 @@ def main() -> int:
     b = sub.add_parser("build")
     b.add_argument("--proxy", action="store_true", help="proxy city unit (complete linkage), NOT the GHSL unit")
     b.add_argument("--proxy-diam-km", type=float, default=PROXY_DIAM_KM)
-    b.add_argument("--min-site-days", type=int, default=MIN_SITE_DAYS)
+    b.add_argument("--min-site-days", type=int, default=MIN_SITE_DAYS,
+                   help="optional extra floor; the plan's rule is >= 50 %% valid days (--site-share)")
+    b.add_argument("--site-share", type=float, default=SITE_SHARE)
     b.add_argument("--sources", default="cnemc,openaq,aqs,eea")
     b.add_argument("--out", default="")
     b.add_argument("--force-cnemc", action="store_true")
@@ -925,7 +1066,7 @@ def main() -> int:
         candidates(a.diam_km)
         return 0
     MIN_SITES, K_MAX, TRUTH_MIN, BLOCK_KM = a.min_sites, a.k_max, a.truth_min, a.block_km
-    CAP, MAX_DIAM_KM, MIN_SCORED_DAYS = a.cap, a.max_diam_km, a.min_scored_days
+    CAP, MAX_DIAM_KM, MIN_SCORED_DAYS, SITE_SHARE = a.cap, a.max_diam_km, a.min_scored_days, a.site_share
     out = Path(a.out) if a.out else P1 / ("panel_proxy" if a.proxy else "panel")
     build(a.proxy, out, a.proxy_diam_km, a.min_site_days, a.sources, a.force_cnemc)
     return 0

@@ -14,6 +14,7 @@ before each unit; under night_window.sh the run stops with exit 75 when the wind
     aqs        EPA AQS pre-generated hourly_88101_{2023..2026}.zip             ~228 MB
     eea        EEA Download Service E1a (verified) + E2a (up-to-date) PM2.5    ~2.4 GB all countries (summary API)
     openaq     OpenAQ archive units for the census pool (plan_p1v2.csv)        ~1-3 GB
+    ucdb       GHS-UCDB R2024A V1-2 urban-centre GPKG zip (the frozen plan's city unit)   277 MB
     cpcb       CPCB CCR gap pull: skipped (needs the post-OpenAQ gap analysis first)
     ghsl       GEE export of GHS-SMOD class-30 polygons for the candidate centres, then the Drive download
     all        the above in this order (small no-account sources first)
@@ -26,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import hashlib
 import json
 import os
 import re
@@ -53,8 +55,33 @@ S = requests.Session()
 S.headers.update({"User-Agent": UA})
 
 
+_SECRET_RX = re.compile(r"(?i)([?&](?:api[_-]?key|token|key|password)=)[^&\s'\"]+")
+
+
+def redact(msg: str) -> str:
+    """Strip credentials from anything logged (requests' exception text carries the full URL, query included)."""
+    return _SECRET_RX.sub(r"\1REDACTED", str(msg))
+
+
 def log(msg: str) -> None:
-    print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+    print(f"[{time.strftime('%H:%M:%S')}] {redact(msg)}", flush=True)
+
+
+PROV = P1 / "raw" / "provenance.jsonl"
+
+
+def provenance(dest: Path, url: str, nbytes: int) -> None:
+    """One line per finished unit (url without query, bytes, sha256, UTC time): the data-freeze manifest is built from
+    it, and the download date shows which partial-year files (e.g. 2026 annual files) need a later refresh."""
+    try:
+        h = hashlib.sha256(dest.read_bytes()).hexdigest()
+        rec = dict(path=str(dest.relative_to(P1)).replace("\\", "/"), url=redact(url.split("?")[0]), bytes=nbytes,
+                   sha256=h, utc=pd.Timestamp.now("UTC").isoformat())
+        PROV.parent.mkdir(parents=True, exist_ok=True)
+        with open(PROV, "a", encoding="utf-8") as f:                    # append-only, one line per unit
+            f.write(json.dumps(rec) + "\n")
+    except Exception as e:                                               # noqa: BLE001
+        log(f"    provenance not recorded for {dest.name}: {type(e).__name__}")
 
 
 def guard() -> None:
@@ -65,11 +92,13 @@ def _replace(tmp: Path, dest: Path) -> None:
     os.replace(tmp, dest)
 
 
-def write_bytes(dest: Path, data: bytes) -> None:
+def write_bytes(dest: Path, data: bytes, url: str | None = None) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_name(dest.name + ".part")
     tmp.write_bytes(data)
     _replace(tmp, dest)
+    if url:
+        provenance(dest, url, len(data))
 
 
 def download(url: str, dest: Path, tries: int = 4, **kw) -> int:
@@ -86,9 +115,11 @@ def download(url: str, dest: Path, tries: int = 4, **kw) -> int:
                         f.write(b)
                         n += len(b)
             _replace(tmp, dest)
+            provenance(dest, url, n)
             return n
         except Exception as e:                                           # noqa: BLE001
-            if k == tries - 1:
+            code = getattr(getattr(e, "response", None), "status_code", None)
+            if k == tries - 1 or code in (401, 403, 404, 410):           # permanent: do not retry
                 raise
             log(f"    retry {k + 1}: {type(e).__name__}: {str(e)[:100]}")
             time.sleep(min(60, 5 * 2 ** k))
@@ -188,7 +219,8 @@ def nsw(dry: bool) -> str:
         try:
             r = S.post(f"{NSW}/get_Observations", json=body, timeout=TIMEOUT)
             r.raise_for_status()
-            write_bytes(out / f"site{sid}_{a:%Y%m%d}.json.gz", gzip.compress(r.content))
+            write_bytes(out / f"site{sid}_{a:%Y%m%d}.json.gz", gzip.compress(r.content),
+                        f"{NSW}/get_Observations#site{sid}_{a:%Y%m%d}")
         except Exception as e:                                           # noqa: BLE001
             log(f"  nsw site {sid} {a:%Y-%m}: FAILED {type(e).__name__}")
             status = PENDING
@@ -253,6 +285,9 @@ def taiwan(dry: bool) -> str:
             "data.moenv.gov.tw and put MOENV_API_KEY=<key> in API.txt or the environment.")
         return SKIPPED
     out = RAW / "taiwan"
+    if (out / "COMPLETE").exists():
+        log("  taiwan: complete (cached)")
+        return DONE
     limit, page, status = 1000, 0, DONE
     while True:
         dest = out / f"page_{page:05d}.json.gz"
@@ -332,7 +367,8 @@ def rmcab(dry: bool) -> str:
         try:
             r = S.get(f"{RMCAB}/Report/GetMultiStationsReportNewAsync", params=q, timeout=TIMEOUT)
             r.raise_for_status()
-            write_bytes(out / f"st{sid}_{p.strftime('%Y%m')}.json.gz", gzip.compress(r.content))
+            write_bytes(out / f"st{sid}_{p.strftime('%Y%m')}.json.gz", gzip.compress(r.content),
+                        f"{RMCAB}/Report/GetMultiStationsReportNewAsync#st{sid}_{p.strftime('%Y%m')}")
         except Exception as e:                                           # noqa: BLE001
             log(f"  rmcab st{sid} {p}: FAILED {type(e).__name__}")
             status = PENDING
@@ -362,6 +398,9 @@ def aqs(dry: bool) -> str:
         try:
             log(f"  aqs {name}: {mb(download(url, dest))}")
         except Exception as e:                                           # noqa: BLE001
+            if getattr(getattr(e, "response", None), "status_code", None) == 404:
+                log(f"  aqs {name}: not published (HTTP 404; skip, rerun later)")
+                continue
             log(f"  aqs {name}: FAILED {type(e).__name__}")
             status = PENDING
     if dry:
@@ -514,10 +553,42 @@ def cpcb(dry: bool) -> str:
     return SKIPPED
 
 
+# ── GHS-UCDB R2024A (the frozen plan's city unit, §16 / 10_INTEGRATED_PLAN D19) ─────────────────────────
+UCDB_URL = ("https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_UCDB_GLOBE_R2024A/GHS_UCDB_GLOBE_R2024A/"
+            "V1-2/GHS_UCDB_GLOBE_R2024A_V1_2.zip")                       # HEAD 200, 276,662,440 B (2026-12-17)
+UCDB_BYTES = 276_662_440
+
+
+def ucdb(dry: bool) -> str:
+    dest = RAW / "ucdb" / UCDB_URL.rsplit("/", 1)[-1]
+    if dest.exists():
+        log(f"  ucdb: cached ({mb(dest.stat().st_size)})")
+        return DONE
+    code, n = head(UCDB_URL)
+    log(f"  ucdb: HEAD {code} {mb(n)} {UCDB_URL}")
+    if dry:
+        return DONE
+    if code != 200:
+        return PENDING
+    guard()
+    try:
+        got = download(UCDB_URL, dest)
+    except Exception as e:                                               # noqa: BLE001
+        log(f"  ucdb: FAILED {type(e).__name__}")
+        return PENDING
+    if n and got != n:                                                   # truncated transfer: redo next night
+        log(f"  ucdb: size {got} != Content-Length {n}; removed")
+        dest.unlink(missing_ok=True)
+        return PENDING
+    log(f"  ucdb: {mb(got)}")
+    return DONE
+
+
 # ── GHSL (GEE export + Drive download) ────────────────────────────────────────────────────────
 SMOD = "JRC/GHSL/P2023A/GHS_SMOD_V2-0"
 GHSL_FOLDER = "P1V2_GHSL"
 GHSL_PREFIX = "ghsl_ucdb_p1v2"
+GHSL_REGION_M = 75_000
 
 
 def ghsl(dry: bool) -> str:
@@ -546,9 +617,13 @@ def ghsl(dry: bool) -> str:
 
         def one(f):
             pt = f.geometry()
-            vec = mask.reduceToVectors(geometry=pt.buffer(30000), scale=1000, geometryType="polygon",
+            # vectorise over 75 km so an urban centre up to ~90 km across is NOT clipped to the region (a 30 km
+            # region capped every polygon at a 60 km diameter, i.e. exactly the R7 cap); the nearest patch must
+            # still lie <= 30 km from the candidate (rules §9). `edge_km` lets the panel flag a clipped polygon.
+            vec = mask.reduceToVectors(geometry=pt.buffer(GHSL_REGION_M), scale=1000, geometryType="polygon",
                                        eightConnected=True, maxPixels=1e9, bestEffort=True)
             vec = vec.map(lambda p: p.set("d_km", p.geometry().distance(pt, 10).divide(1000)))
+            vec = vec.filter(ee.Filter.lte("d_km", 30))
             best = ee.Feature(vec.sort("d_km").first())
             return ee.Algorithms.If(vec.size().gt(0),
                                     best.set({"cand_id": f.get("cand_id"),
@@ -589,8 +664,8 @@ def ghsl(dry: bool) -> str:
     return DONE
 
 
-ORDER = ["monitorar", "nsw", "simat", "taiwan", "rmcab", "aqs", "eea", "openaq", "cpcb", "ghsl"]
-FUNCS = dict(monitorar=monitorar, nsw=nsw, simat=simat, taiwan=taiwan, rmcab=rmcab, aqs=aqs, eea=eea,
+ORDER = ["monitorar", "nsw", "simat", "taiwan", "rmcab", "aqs", "ucdb", "eea", "openaq", "cpcb", "ghsl"]
+FUNCS = dict(monitorar=monitorar, nsw=nsw, simat=simat, taiwan=taiwan, rmcab=rmcab, aqs=aqs, ucdb=ucdb, eea=eea,
              openaq=openaq, cpcb=cpcb, ghsl=ghsl)
 
 
@@ -606,6 +681,8 @@ def main() -> int:
     res = {}
     for s in srcs:
         log(f"== {s}")
+        if not a.dry_run:
+            guard()                                                      # a re-run near the deadline stops at once
         try:
             res[s] = FUNCS[s](a.dry_run)
         except SystemExit:

@@ -164,7 +164,7 @@ def test_parse_utc_mixed_offsets():
 
 def test_completeness_18h():
     t = pd.date_range("2024-03-01", periods=48, freq="h", tz="UTC")
-    v = np.ones(48)
+    v = 1.0 + np.arange(48) % 5                                           # varying: no flat runs
     v[24:24 + 7] = np.nan                                                 # day 2: 17 valid hours
     d, _ = pp.hourly_to_daily(pd.DataFrame(dict(site_id="x", t_utc=t, value=v)), "UTC", integer_network=True)
     assert d.set_index("date").complete.tolist() == [True, False]
@@ -173,9 +173,10 @@ def test_completeness_18h():
 
 # ── QC ────────────────────────────────────────────────────────────────────────────────────────
 def test_qc_values():
-    out = pp.qc_values([0, -1.5, 9999, -9999, 12.3, 999.0, 1000])
-    assert np.isnan(out[[0, 1, 2, 3, 6]]).all()
-    assert out[4] == 12.3 and out[5] == 999.0
+    # r22 (plan D20 / v1 §2.2): keep >= -5 (zeros and small negatives), drop sentinels and >= 1000
+    out = pp.qc_values([0, -1.5, 9999, -9999, 12.3, 999.0, 1000, -999, 999.9, -5.0, -5.01])
+    assert np.isnan(out[[2, 3, 6, 7, 8, 10]]).all()
+    assert out[0] == 0 and out[1] == -1.5 and out[4] == 12.3 and out[5] == 999.0 and out[9] == -5.0
 
 
 def test_flat_line_skipped_for_integer_networks():
@@ -220,3 +221,111 @@ def test_complete_link_diameter():
     for L in np.unique(lab):
         m = lab == L
         assert pp.diameter_km(lat[m], np.zeros(m.sum())) <= 25.0
+
+
+# ── review 22 (2026-12-17) regression tests ──────────────────────────────────────────────────
+def _hourly(t, v, site="x"):
+    return pd.DataFrame(dict(site_id=site, t_utc=t, value=v))
+
+
+def test_day_rule_dst_days():
+    # New York: 2024-03-10 has 23 local hours (needs 18), 2024-11-03 has 25 (needs 19)
+    for day, nh, need in (("2024-03-10", 23, 18), ("2024-11-03", 25, 19)):
+        a = pd.Timestamp(day).tz_localize("America/New_York").tz_convert("UTC")
+        t = pd.date_range(a, periods=nh, freq="h")
+        v = 1.0 + np.arange(nh) % 7
+        for keep, ok in ((need, True), (need - 1, False)):
+            vv = v.copy()
+            vv[keep:] = np.nan
+            d, _ = pp.hourly_to_daily(_hourly(t, vv), "America/New_York", integer_network=False)
+            assert d.date.dt.strftime("%Y-%m-%d").tolist() == [day]
+            assert d.n_hours.iloc[0] == keep and bool(d.complete.iloc[0]) is ok
+
+
+def test_fall_back_repeated_hour_kept_as_two_hours():
+    a = pd.Timestamp("2024-11-03").tz_localize("America/New_York").tz_convert("UTC")
+    t = pd.date_range(a, periods=25, freq="h")
+    h = pp.to_local_hourly(_hourly(t, np.arange(25.0)), "America/New_York")
+    assert len(h) == 25 and h.t_local.dt.date.nunique() == 1
+
+
+def test_half_hour_zone_cut_in_local_time():
+    # Kolkata +05:30: UTC 18:30 and 19:15 are local 00:00 and 00:45 -> one local hour, on the NEW day
+    t = pd.Series(pd.to_datetime(["2024-01-01T18:30:00Z", "2024-01-01T19:15:00Z"], utc=True))
+    h = pp.to_local_hourly(_hourly(t, [10.0, 20.0]), "Asia/Kolkata")
+    assert len(h) == 1 and str(h.t_local.iloc[0]) == "2024-01-02 00:00:00" and h.value.iloc[0] == 15.0
+
+
+def test_hour_ending_stamps_shift_to_hour_beginning():
+    # OpenAQ archive: 2025-01-01T00:00+01:00 closes the 23-24 hour of Dec 31; 01:00 closes 00-01 of Jan 1
+    t = pd.Series(pd.to_datetime(["2025-01-01T00:00:00+01:00", "2025-01-01T01:00:00+01:00"], utc=True))
+    h = pp.to_local_hourly(_hourly(t, [5.0, 6.0]), "Europe/Berlin", hour_ending=True)
+    assert [str(x) for x in h.t_local] == ["2024-12-31 23:00:00", "2025-01-01 00:00:00"]
+    h0 = pp.to_local_hourly(_hourly(t, [5.0, 6.0]), "Europe/Berlin", hour_ending=False)
+    assert [str(x) for x in h0.t_local] == ["2025-01-01 00:00:00", "2025-01-01 01:00:00"]
+
+
+def test_repeated_high_placeholder_dropped():
+    t = pd.date_range("2024-03-01", periods=400, freq="h", tz="UTC")
+    v = 10.0 + np.arange(400) % 9
+    v[[5, 50, 100]] = 985.0                                               # 3/400 = 0.75 % > 0.5 %
+    v[200] = 640.0                                                        # a single real high hour: kept
+    d = pp.to_local_hourly(_hourly(t, pp.qc_values(v)), "UTC")
+    m = pp.repeated_high_mask(d)
+    assert m.sum() == 3 and not m[200]
+
+
+def test_day_mean_below_minus_one_dropped():
+    t = pd.date_range("2024-03-01", periods=48, freq="h", tz="UTC")
+    v = np.r_[np.full(24, -2.0) + np.arange(24) % 2 * 0.5, 5.0 + np.arange(24) % 3]
+    d, st = pp.hourly_to_daily(_hourly(t, v), "UTC", integer_network=False)
+    assert d.date.dt.strftime("%Y-%m-%d").tolist() == ["2024-03-02"]
+    assert st.neg_share.iloc[0] == 0.5
+
+
+def test_integer_network_flat_run_24h_dropped():
+    t = pd.date_range("2024-03-01", periods=48, freq="h", tz="UTC")
+    v = np.r_[np.full(30, 7.0), np.arange(18) + 8.0]                    # 30 identical integer hours
+    d, st = pp.hourly_to_daily(_hourly(t, v), "UTC", integer_network=True)
+    assert d.n_hours.sum() == 18
+    assert st.long_run_share.iloc[0] == 0.0
+
+
+def test_long_run_share_counts_integer_networks_too():
+    t = pd.date_range("2024-03-01", periods=200, freq="h", tz="UTC")
+    v = np.r_[np.full(80, 3.0), np.arange(120) % 11 + 4.0]
+    _, st = pp.hourly_to_daily(_hourly(t, v), "UTC", integer_network=True)
+    assert abs(st.long_run_share.iloc[0] - 80 / 200) < 1e-9
+
+
+def test_merge_priority_keeps_majority_network_keeper():
+    s = _sites([(10.0, 20.0), (10.0 + 0.05 * KM_LAT, 20.0)])
+    d = _daily(list(s.site_id), noise=4.0)
+    d = d[~((d.site_id == "s0") & (d.date.dt.day == 3))]                  # s0 slightly less complete
+    m, md = pp.merge_sites(s, d)
+    assert m.merged_into.iloc[0] == "s1"                                  # completeness alone picks s1
+    m, md = pp.merge_sites(s, d, priority=[1, 0])                         # s0 = majority network
+    assert set(m.merged_into) == {"s0"} and set(md.site_id) == {"s0"}
+
+
+def test_ghsl_overlapping_clipped_copies_are_one_city(tmp_path):
+    import json
+    # two copies of one urban centre, clipped differently by two candidate regions -> one city
+    sq = lambda x0, x1: {"type": "Polygon", "coordinates": [[[x0, 0], [x1, 0], [x1, 0.1], [x0, 0.1], [x0, 0]]]}
+    gj = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "geometry": sq(0.0, 0.2), "properties": {"cand_id": "a"}},
+        {"type": "Feature", "geometry": sq(0.1, 0.3), "properties": {"cand_id": "b"}},
+        {"type": "Feature", "geometry": sq(1.0, 1.1), "properties": {"cand_id": "c"}}]}
+    f = tmp_path / "g.geojson"
+    f.write_text(json.dumps(gj))
+    cc = tmp_path / "cc.csv"
+    pd.DataFrame(dict(cand_id=["a", "b", "c"], lat=[0.05, 0.05, 0.05], lon=[0.1, 0.2, 1.05])).to_csv(cc, index=False)
+    sites = pd.DataFrame(dict(lat=[0.05, 0.05, 0.05], lon=[0.05, 0.25, 1.05]))
+    city, polys = pp.ghsl_cities(sites, f, centres=cc)
+    assert city.iloc[0] == city.iloc[1] != city.iloc[2]
+    assert len(polys) == 2 and not polys.clipped.any()
+    # a polygon reaching the export region's edge is flagged clipped -> diameter inf (fails R7)
+    gj["features"][2]["geometry"] = sq(1.0, 1.0 + 80 / 111.0)
+    f.write_text(json.dumps(gj))
+    _, polys = pp.ghsl_cities(sites, f, centres=cc)
+    assert polys.clipped.sum() == 1 and np.isinf(polys.diameter_km).sum() == 1
