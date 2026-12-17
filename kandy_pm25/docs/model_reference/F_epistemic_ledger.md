@@ -7908,3 +7908,22 @@ Review: `docs/audit_2026-12-16/review_v6h_2027_model.md`.
   exactly.
 - **F2 (no "not scorable" outcome):** fixed by a scorer gate. Scorer sha 7f83d528; parity unchanged.
 - **Majors M1–M8** remain open before lodging. M2, the GEOS-CF v1→v2 level shift, can flip D1 on its own.
+
+### F.187 addendum — the remaining V6-H review defects fixed before lodging (r4, 2026-12-18)
+
+All eight majors and the minors are fixed. The change log is `docs/audit_2026-12-16/v6h_prelodging_fixes_r4.md`, and
+the prereg carries an "r4" section. No model component changed.
+
+- **M2 — the GEOS-CF switch.** v2 is `NASA/GEOS-CF/v2/ana/tavg1hr`, band `PM25_RH35`. Its daily cycle is much flatter
+  than v1's: night/midday 2.2 against 3.5.
+  - A bridge was chosen by a cross-validation rule fixed before fitting: log v1 = a_h + 0.730 log v2, frozen sha
+    8a4dcd3d.
+  - On emulated v2 inputs, D1 is supported in 3 of 3 seeds with the bridge and 0 of 3 without it.
+- **M1 — the minimum-data rule.** The rule is unchanged. The scorer now returns PENDING and NOT SCORABLE outcomes. If
+  2027 coverage looks like 2024-10 → 2026-10, the probability of meeting the rule is about 0.35 by 2027-12 and about
+  0.9 by 2028-06.
+- **M3 — ended satellite streams** become NaN.
+- **M4 — combined 2027 inputs:** D1 is supported in 3 of 3 seeds.
+- **M8 — the phase check** excludes 47 live rows from 2025-09-03/04.
+- **Parity.** The verdicts are unchanged. The m3 matched-hours fix moves P1: pre −0.0109, post +0.0055, all −0.0061.
+- **Shas:** scorer e3527da2, predictor 66df8fe3, CEA pull script ceaa358d.
