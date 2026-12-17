@@ -1216,7 +1216,10 @@ def who_gho(dry):
 
 
 def osm(dry):
-    """Geofabrik extracts for candidate centres not covered by local extracts. Need = the centre's polygon from
+    """DEPRECATED 2026-12-17: 93 extracts, ~23.6 GB; no storage or time for it. Replaced by `osm_targeted`, which
+    takes only the major roads and industrial landuse the plan needs. Not in `all`; runs only when named explicitly.
+
+    Geofabrik extracts for candidate centres not covered by local extracts. Need = the centre's polygon from
     geometry() (UCDB + 2 km once `ucdb` has run, which precedes `osm` in `all`; the 10 km disc before that). The part of the box outside every local extract is covered greedily by the smallest LEAF
     regions (no sub-regions in the index), so a continent or country parent is never pulled; a sliver under 1 % of the
     box (open water) is ignored, as in paper1_osm_local.py."""
@@ -1284,6 +1287,377 @@ def osm(dry):
         except Exception as e:                                           # noqa: BLE001
             log(f"  osm {dest.name}: FAILED {type(e).__name__}")
             status = PENDING
+    return status
+
+
+# ── osm_targeted: the plan's OSM needs without the 93 Geofabrik extracts ─────────────────────────
+# Needs (12_INTEGRATED_PLAN_v2 §5.2 form, §8.6 siting; 02_emissions §measurement + §siting):
+#   * major-road length density in the UC, and its CV over 1 km cells  -> road lines, clipped to UC (+2 km)
+#   * siting class per site: distance to the nearest motorway/trunk/primary (< 50 m), major-road length within 100 m
+#     (> 200 m), landuse=industrial share of a 500 m disk (> 20 %)              -> the same layers in 1 km site discs
+#   * industrial footprint: landuse=industrial area share in the UC          -> industrial polygons, clipped to UC
+#   (power plants come from GPPD, not OSM.)
+# Source per centre: one local Geofabrik extract that contains the whole need area (pyosmium, one pass per extract
+# for all its centres), else the Overpass API (tag-filtered, tiled, one request at a time, mirror fallback).
+# Output: STATIC/osm_targeted/<geometry tag>/<cand_id>.parquet (GeoParquet, EPSG:4326, clipped to the need area;
+# kind = road | industrial, highway class kept so downstream can choose with or without *_link and secondary).
+# A centre is done when its file exists for the CURRENT geometry tag (ucdb after `ucdb` has run, buf10 before).
+OSMT = STATIC / "osm_targeted"
+OSMT_ROAD = ("motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary",
+             "secondary_link")
+OSMT_SITE_KM = 1.0          # disc around each monitoring site (covers the 50 m / 100 m / 500 m siting rules)
+OSMT_TILE_DEG = 0.5         # Overpass request tile (side, degrees); clipped to the need bounds, split on a remark
+OSMT_LOCAL_MAX_MB = 400     # a local pass costs ~0.55 s per MB of pbf; above this many MB per centre, Overpass is cheaper
+OSMT_EST_KB_PER_KM2 = 6.0   # Overpass JSON per km2 of tile: 1.5 measured at Calama (sparse, 2026-12-17), x4 for cities
+OVERPASS_EPS = ["https://overpass-api.de/api/interpreter",
+                "https://overpass.private.coffee/api/interpreter",
+                "https://overpass.kumi.systems/api/interpreter"]
+GRIP4 = "https://dataportaal.pbl.nl/downloads/GRIP4/{}.zip"   # Meijer et al. 2018, 5 arcmin road density (fallback)
+GRIP4_FILES = ["GRIP4_density_total", "GRIP4_density_tp1", "GRIP4_density_tp2", "GRIP4_density_tp3"]
+
+
+def _osmt_need(rows):
+    """{cand_id: (need geometry, n_sites)}: the centre geometry (UCDB+2 km or the 10 km disc) united with a 1 km disc
+    around every census-pool site assigned to the centre."""
+    from shapely.geometry import shape
+    from shapely.ops import unary_union
+    from shapely.validation import make_valid
+    pool = pd.read_csv(P1 / "census_pool.csv", usecols=["site_id", "lat", "lon", "cand"])
+    by = {c: d for c, d in pool.groupby("cand")}
+    out = {}
+    for r in rows:
+        d = by.get(r["cand_id"])
+        parts = [make_valid(shape(r["geom"]))]
+        if d is not None:
+            parts += [_small_disc(lo, la, OSMT_SITE_KM) for lo, la in zip(d.lon, d.lat)]
+        out[r["cand_id"]] = (make_valid(unary_union(parts)), 0 if d is None else len(d))
+    return out
+
+
+def _small_disc(lon, lat, km):
+    """A km-scale disc in lon/lat (equirectangular; error << 1 % at 1 km below 70 degrees). Much faster than _disc."""
+    import math
+    from shapely.affinity import scale
+    from shapely.geometry import Point
+    r = km / 111.32
+    return scale(Point(lon, lat).buffer(r, 32), xfact=1 / max(0.05, math.cos(math.radians(lat))), yfact=1.0)
+
+
+def _osmt_local_regions():
+    from shapely.geometry import shape
+    from shapely.validation import make_valid
+    idx = json.loads((OSM_DIR / "geofabrik_index-v1.json").read_text(encoding="utf-8"))["features"]
+    regs = []
+    for f in idx:
+        p = f["properties"]
+        if not f.get("geometry"):
+            continue
+        for stem in (p["id"].replace("/", "_"), p["id"].split("/")[-1]):
+            pbf = OSM_DIR / f"{stem}.osm.pbf"
+            if (OSM_DIR / f"{stem}.osm.ok").exists() and pbf.exists():
+                g = make_valid(shape(f["geometry"]))
+                regs.append(dict(id=p["id"], pbf=pbf, geom=g, area=g.area, mb=pbf.stat().st_size / 1e6))
+                break
+    return sorted(regs, key=lambda r: r["area"])
+
+
+def _osmt_plan(need):
+    """Assign each centre to the smallest local extract containing its whole need area, unless that extract is so
+    large for so few centres that Overpass is cheaper; everything else goes to Overpass."""
+    from shapely.geometry import box
+    from shapely.prepared import prep
+    regs = _osmt_local_regions()
+    for r in regs:
+        r["prep"] = prep(r["geom"])
+    pick = {}
+    for c, (g, _) in need.items():
+        bb = box(*g.bounds)
+        pick[c] = next((r for r in regs if r["prep"].contains(bb) or (r["prep"].intersects(bb) and r["geom"].contains(g))),
+                       None)
+    cnt = {}
+    for c, r in pick.items():
+        if r is not None:
+            cnt[r["id"]] = cnt.get(r["id"], 0) + 1
+    local, over = {}, []
+    for c, r in pick.items():
+        if r is not None and r["mb"] / cnt[r["id"]] <= OSMT_LOCAL_MAX_MB:
+            local.setdefault(r["id"], (r, []))[1].append(c)
+        else:
+            over.append(c)
+    return local, sorted(over)
+
+
+def _osmt_tiles(g):
+    """Overpass tiles (s, w, n, e): the need bounds split into equal parts no larger than OSMT_TILE_DEG a side, kept
+    where they intersect the need geometry (a 10 km disc is one request)."""
+    import math
+    from shapely.geometry import box
+    w, s, e, n = g.bounds
+    ny, nx = max(1, math.ceil((n - s) / OSMT_TILE_DEG)), max(1, math.ceil((e - w) / OSMT_TILE_DEG))
+    dy, dx = (n - s) / ny, (e - w) / nx
+    out = []
+    for i in range(ny):
+        for j in range(nx):
+            b = (s + i * dy, w + j * dx, s + (i + 1) * dy, w + (j + 1) * dx)
+            if g.intersects(box(b[1], b[0], b[3], b[2])):
+                out.append(tuple(round(v, 6) for v in b))
+    return out
+
+
+def _tile_km2(b):
+    import math
+    s, w, n, e = b
+    return (n - s) * 111.32 * (e - w) * 111.32 * math.cos(math.radians((s + n) / 2))
+
+
+def _overpass_query(b):
+    bb = ",".join(f"{v:.6f}" for v in b)
+    hw = "|".join(sorted({h.replace("_link", "") for h in OSMT_ROAD}))
+    return (f'[out:json][timeout:180];(way["highway"~"^({hw})(_link)?$"]({bb});way["landuse"="industrial"]({bb});'
+            f'relation["landuse"="industrial"]["type"="multipolygon"]({bb}););out geom qt;')
+
+
+def _overpass_get(b, depth=0):
+    """One tile, one request at a time; backoff on 429/504/timeouts, then the next mirror. A server-side timeout or
+    memory remark splits the tile in four (twice at most). Returns (elements, osm_base, endpoint, bytes)."""
+    q = _overpass_query(b)
+    last = None
+    for ep in OVERPASS_EPS:
+        for k in range(4):
+            guard()
+            try:
+                r = S.post(ep, data={"data": q}, timeout=240)
+                if r.status_code in (429, 502, 503, 504):
+                    last = f"HTTP {r.status_code}"
+                    log(f"    overpass {ep.split('/')[2]}: {last}, retry {k + 1}")
+                    time.sleep(min(240, 30 * 2 ** k))
+                    continue
+                r.raise_for_status()
+                j = r.json()
+                rem = j.get("remark", "")
+                if "runtime error" in rem or "out of memory" in rem.lower() or "timed out" in rem.lower():
+                    if depth >= 2:
+                        raise RuntimeError(f"Overpass remark on a small tile: {rem[:120]}")
+                    s, w, n, e = b
+                    ms, mw = (s + n) / 2, (w + e) / 2
+                    els, base, used, nb = [], None, ep, 0
+                    for sub in ((s, w, ms, mw), (s, mw, ms, e), (ms, w, n, mw), (ms, mw, n, e)):
+                        a, base, used, x = _overpass_get(sub, depth + 1)
+                        els += a
+                        nb += x
+                    return els, base, used, nb
+                time.sleep(2)                                    # etiquette: never back to back
+                return j.get("elements", []), j.get("osm3s", {}).get("timestamp_osm_base"), ep, len(r.content)
+            except (requests.ConnectionError, requests.Timeout, ValueError) as e:
+                last = f"{type(e).__name__}"
+                log(f"    overpass {ep.split('/')[2]}: {last}, retry {k + 1}")
+                time.sleep(min(240, 30 * 2 ** k))
+        log(f"    overpass {ep.split('/')[2]}: giving up on this mirror ({last})")
+    raise RuntimeError(f"all Overpass mirrors failed ({last})")
+
+
+def _overpass_features(els):
+    """Overpass `out geom` elements -> [(osm_type, osm_id, kind, highway, shapely geometry)]."""
+    from shapely.geometry import LineString, Polygon
+    from shapely.ops import linemerge, polygonize, unary_union
+    from shapely.validation import make_valid
+    out = []
+    for el in els:
+        t = el.get("tags", {})
+        if el["type"] == "way" and el.get("geometry"):
+            xy = [(p["lon"], p["lat"]) for p in el["geometry"]]
+            if len(xy) < 2:
+                continue
+            if t.get("highway") in OSMT_ROAD:
+                out.append(("way", el["id"], "road", t["highway"], LineString(xy)))
+            if t.get("landuse") == "industrial" and len(xy) >= 4 and xy[0] == xy[-1]:
+                out.append(("way", el["id"], "industrial", None, make_valid(Polygon(xy))))
+        elif el["type"] == "relation" and t.get("landuse") == "industrial":
+            rings = {"outer": [], "inner": []}
+            for m in el.get("members", []):
+                if m.get("type") == "way" and m.get("geometry") and len(m["geometry"]) >= 2:
+                    rings["inner" if m.get("role") == "inner" else "outer"].append(
+                        LineString([(p["lon"], p["lat"]) for p in m["geometry"]]))
+            if not rings["outer"]:
+                continue
+            outer = unary_union(list(polygonize(linemerge(rings["outer"]))))
+            if rings["inner"]:
+                outer = outer.difference(unary_union(list(polygonize(linemerge(rings["inner"])))))
+            if not outer.is_empty:
+                out.append(("relation", el["id"], "industrial", None, make_valid(outer)))
+    return out
+
+
+def _osmt_write(cand, g, feats, source, tag):
+    """Clip to the need area, de-duplicate by (type, id, kind) and write GeoParquet atomically."""
+    import geopandas as gpd
+    from shapely.prepared import prep
+    seen, rows = set(), []
+    pg = prep(g)
+    for ot, oid, kind, hw, geom in feats:
+        key = (ot, oid, kind)
+        if key in seen or geom.is_empty or not pg.intersects(geom):
+            continue
+        seen.add(key)
+        c = geom if pg.contains(geom) else geom.intersection(g)
+        if c.is_empty:
+            continue
+        if kind == "road":
+            c = c if c.geom_type in ("LineString", "MultiLineString") else \
+                _lines_only(c)
+        else:
+            c = c if c.geom_type in ("Polygon", "MultiPolygon") else _polys_only(c)
+        if c is None or c.is_empty:
+            continue
+        rows.append(dict(osm_type=ot, osm_id=int(oid), kind=kind, highway=hw, geometry=c))
+    df = gpd.GeoDataFrame(rows, columns=["osm_type", "osm_id", "kind", "highway", "geometry"], geometry="geometry",
+                          crs=4326)
+    dest = OSMT / tag / f"{cand}.parquet"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(dest.name + ".part")
+    df.to_parquet(tmp, index=False)
+    os.replace(tmp, dest)
+    km = df[df.kind == "road"].to_crs(df.estimate_utm_crs()).length.sum() / 1000 if len(df) else 0.0
+    prov = OSMT / tag / "provenance.csv"
+    line = pd.DataFrame([dict(cand_id=cand, source=source, n_road=int((df.kind == "road").sum()),
+                              n_industrial=int((df.kind == "industrial").sum()), road_km=round(km, 2),
+                              bytes=dest.stat().st_size, written=time.strftime("%Y-%m-%dT%H:%M:%S"))])
+    old = pd.read_csv(prov) if prov.exists() else None
+    write_df(prov, line if old is None else pd.concat([old[old.cand_id != cand], line]))
+    return df, km
+
+
+def _lines_only(c):
+    from shapely.geometry import MultiLineString
+    ls = [x for x in getattr(c, "geoms", [c]) if x.geom_type == "LineString"]
+    ls += [y for x in getattr(c, "geoms", []) if x.geom_type == "MultiLineString" for y in x.geoms]
+    return MultiLineString(ls) if ls else None
+
+
+def _polys_only(c):
+    from shapely.geometry import MultiPolygon
+    ps = [x for x in getattr(c, "geoms", [c]) if x.geom_type == "Polygon"]
+    ps += [y for x in getattr(c, "geoms", []) if x.geom_type == "MultiPolygon" for y in x.geoms]
+    return MultiPolygon(ps) if ps else None
+
+
+def _osmt_local_pass(reg, cands, need, tag):
+    """One tag-filtered pyosmium pass over a local extract for all its centres (pattern: paper1_osm_local.py; the
+    EntityFilter/KeyFilter after with_areas keeps multipolygon relations: checked on ningxia, same counts unfiltered).
+    Node locations in memory (flex_mem): a sparse_file_array store stays open on Windows and would leave GBs on disk."""
+    import gc
+    import osmium
+    from shapely import wkb
+    from shapely.prepared import prep
+    base = osmium.io.Reader(str(reg["pbf"]), osmium.osm.NOTHING).header().get("osmosis_replication_timestamp", "")
+    env = {c: need[c][0].bounds for c in cands}
+    pg = {c: prep(need[c][0]) for c in cands}
+    got = {c: [] for c in cands}
+    wf = osmium.geom.WKBFactory()
+    fp = (osmium.FileProcessor(str(reg["pbf"])).with_locations("flex_mem")
+          .with_areas(osmium.filter.TagFilter(("landuse", "industrial")))
+          .with_filter(osmium.filter.EntityFilter(osmium.osm.WAY | osmium.osm.AREA))
+          .with_filter(osmium.filter.KeyFilter("highway", "landuse")))
+    t0 = time.time()
+    for o in fp:
+        try:
+            if o.is_area():
+                if o.tags.get("landuse") != "industrial":
+                    continue
+                g = wkb.loads(wf.create_multipolygon(o), hex=True)
+                rec = ("way" if o.from_way() else "relation", o.orig_id(), "industrial", None)
+            elif o.is_way() and o.tags.get("highway") in OSMT_ROAD:
+                g = wkb.loads(wf.create_linestring(o), hex=True)
+                rec = ("way", o.id, "road", o.tags.get("highway"))
+            else:
+                continue
+        except Exception:                                        # noqa: BLE001  (invalid/missing locations)
+            continue
+        w, s, e, n = g.bounds
+        for c in cands:
+            W, S_, E, N = env[c]
+            if e < W or w > E or n < S_ or s > N:
+                continue
+            if pg[c].intersects(g):
+                got[c].append((*rec, g))
+    del fp
+    gc.collect()
+    log(f"  osm_targeted local {reg['id']} ({reg['mb']:.0f} MB): pass {(time.time() - t0) / 60:.1f} min")
+    for c in cands:
+        df, km = _osmt_write(c, need[c][0], got[c], f"local:{reg['id']}@{base}", tag)
+        log(f"    {c}: {int((df.kind == 'road').sum())} road ways ({km:.0f} km), "
+            f"{int((df.kind == 'industrial').sum())} industrial")
+
+
+def _osmt_overpass_centre(c, g, tag):
+    from shapely.geometry import box
+    feats, bases, eps, nb = [], set(), set(), 0
+    for b in _osmt_tiles(g):
+        els, base, ep, n = _overpass_get(b)
+        feats += _overpass_features(els)
+        bases.add(base)
+        eps.add(ep.split("/")[2])
+        nb += n
+    df, km = _osmt_write(c, g, feats, f"overpass:{'|'.join(sorted(eps))}@{'|'.join(sorted(map(str, bases)))}", tag)
+    log(f"    {c}: overpass {mb(nb)} -> {int((df.kind == 'road').sum())} road ways ({km:.0f} km), "
+        f"{int((df.kind == 'industrial').sum())} industrial")
+    return nb
+
+
+def osm_targeted(dry, only=None):
+    """Replaces `osm` (2026-12-17). Major roads (motorway, trunk, primary, secondary, + links) and landuse=industrial,
+    clipped to each centre's need area = UC polygon (+2 km; the 10 km disc before UCDB exists) united with a 1 km disc
+    around each of its monitoring sites. Local Geofabrik extracts where one contains the need area; the Overpass API
+    otherwise. Then the GRIP4 road-density rasters (~11 MB) as a density-only fallback. `only` = cand_ids (testing)."""
+    tag, rows = geometry()
+    if only:
+        rows = [r for r in rows if r["cand_id"] in only]
+    need = _osmt_need(rows)
+    done = {c for c in need if (OSMT / tag / f"{c}.parquet").exists()}
+    todo = {c: v for c, v in need.items() if c not in done}
+    local, over = _osmt_plan(todo)
+    tiles = {c: _osmt_tiles(todo[c][0]) for c in over}
+    n_req = sum(len(v) for v in tiles.values())
+    est = sum(_tile_km2(b) for v in tiles.values() for b in v) * OSMT_EST_KB_PER_KM2 * 1e3
+    n_loc = sum(len(v[1]) for v in local.values())
+    log(f"  osm_targeted [{tag}]: {len(need)} centres, {len(done)} done; local {n_loc} centres in {len(local)} extracts "
+        f"({sum(v[0]['mb'] for v in local.values()) / 1e3:.1f} GB read, nothing downloaded); Overpass {len(over)} "
+        f"centres, {n_req} tile requests, ~{est / 1e6:.0f} MB transfer (output: clipped GeoParquet, a few MB)")
+    if dry:
+        note_size("osm_targeted", est)
+        for i, (r, cs) in sorted(local.items(), key=lambda x: x[1][0]["mb"]):
+            log(f"    local {i}: {len(cs)} centres, {r['mb']:.0f} MB pass")
+        big = sorted(tiles.items(), key=lambda x: -len(x[1]))[:5]
+        log("    largest Overpass centres (tiles): " + ", ".join(f"{c} {len(v)}" for c, v in big))
+        for f in GRIP4_FILES:
+            dest = OSMT / "grip4" / f"{f}.zip"
+            if not dest.exists():
+                code, n = head(GRIP4.format(f))
+                note_size("osm_targeted", n)
+                log(f"    grip4 {f}.zip: HEAD {code} {mb(n)}")
+        return DONE
+    status = DONE
+    for i, (r, cs) in sorted(local.items(), key=lambda x: x[1][0]["mb"]):
+        guard()
+        try:
+            _osmt_local_pass(r, cs, need, tag)
+        except SystemExit:
+            raise
+        except Exception as e:                                           # noqa: BLE001
+            log(f"  osm_targeted local {i}: FAILED {type(e).__name__}: {str(e)[:160]} (pending)")
+            status = PENDING
+    for c in over:
+        guard()
+        try:
+            _osmt_overpass_centre(c, todo[c][0], tag)
+        except SystemExit:
+            raise
+        except Exception as e:                                           # noqa: BLE001
+            log(f"  osm_targeted {c}: FAILED {type(e).__name__}: {str(e)[:160]} (pending)")
+            status = PENDING
+    if only is None:
+        st = simple_files("osm_targeted", [(GRIP4.format(f), OSMT / "grip4" / f"{f}.zip") for f in GRIP4_FILES], dry)
+        status = PENDING if st == PENDING else status
     return status
 
 
@@ -1501,21 +1875,22 @@ ORDER = [
     "ghs_pop",
     # priority 2
     "natearth", "worldbank", "gppd", "ghs_built", "dem", "viirs", "imerg", "cams_nrt", "era5", "edgar", "koppen",
-    "merra2", "gfas", "osm",
+    "merra2", "gfas", "osm_targeted",
     # priority 3
     "oni", "who_gho", "landscan", "maiac", "geoscf", "firms", "firms_viirs", "cams_glob_ant", "era5_pl", "worldpop",
     # local finish
     "gee_drain", "aggregate",
 ]
 GEE_ITEMS = ["ghs_built", "dem", "viirs", "imerg", "cams_nrt", "era5", "merra2", "maiac", "geoscf", "firms"]
-FUNCS = {k: globals()[k] for k in ORDER}
+EXPLICIT_ONLY = ["osm"]   # deprecated: 93 Geofabrik extracts, ~23.6 GB; never part of `all`
+FUNCS = {k: globals()[k] for k in ORDER + EXPLICIT_ONLY}
 
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("item", choices=ORDER + ["all"])
+    ap.add_argument("item", choices=ORDER + EXPLICIT_ONLY + ["all"])
     a = ap.parse_args()
     items = ORDER if a.item == "all" else [a.item]
     dl = night_guard.deadline()
