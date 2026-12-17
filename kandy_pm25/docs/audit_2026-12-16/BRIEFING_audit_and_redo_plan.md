@@ -158,3 +158,18 @@ note, not a headline.
 
 Sources: Bajgain et al. 2026, *ACS ES&T Air* 3(10):2513, doi 10.1021/acsestair.6c00035; Campmier et al. 2023, *AMT*
 16:4357; Barkjohn et al. 2021, *AMT* 14:4617.
+
+## Decision 1 resolved (2026-12-17): the 2027 model stays V6-H
+
+Verified with the frozen scorer's functions, CEA 2019–2023:
+
+| arm | within-month r (pre / all) | night/midday (obs 0.77) | P1 vs blend, post-restart | D1 vs V5, all | day-to-day guard (spec) |
+|---|---|---|---|---|---|
+| V6 (pre-specified) | 0.624 / 0.584 | 0.87 | +0.0117 [−0.007, +0.030] | −0.021 [−0.027, −0.015] | **fails** (+0.007, upper 0.013 > 0.01) |
+| V6-H (chosen after scoring) | 0.634 / 0.591 | 0.96 | +0.0058 [−0.011, +0.023] | −0.012 [−0.015, −0.010] | passes |
+
+The reviewer's claim that V6 has the better within-month r is **false**. The night spec contains no rule for choosing
+among arms when V6 fails, so V6-H is a post-hoc choice. The registration discloses this. A prospective test on new data
+is the correct way to confirm a post-hoc choice. V6-H keeps day-to-day skill, while V6 trades some of it for a larger
+night fix. **V6-H stays primary.** V6 is not carried forward: it would need its own frozen boosters on the L1 label, and
+it failed its own guard.

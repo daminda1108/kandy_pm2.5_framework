@@ -7860,3 +7860,21 @@ the hour (1,190 of them). Fixed by flooring stamps to the hour first (sha `902ea
 - The label changes amplitude, not timing.
 - The Akurana sensor read directly: daily r 0.83 on its 268 days.
 - 21 % of hours are RH-clamped.
+
+## F.185 — the 2027 model stays V6-H after verification (2026-12-17)
+
+**Reviewer's claim, checked.** The reviewer argued for V6 on the grounds that it has the better within-month r. That
+is false:
+
+| window | V6 within-month r | V6-H within-month r |
+|---|---|---|
+| 2019–21 | 0.624 | 0.634 |
+| all | 0.584 | 0.591 |
+
+**Trade-off between the two arms.**
+- **V6** has the larger night fix: night/midday 0.87 vs V6-H 0.96 (observed 0.77); D1 −0.021 vs −0.012.
+- **V6 fails its own day-to-day guard:** upper bound 0.013, against a limit of 0.01.
+- **The selection is post-hoc.** The spec has no rule for choosing among arms when V6 fails.
+
+**Decision.** V6-H stays primary. The post-hoc selection is disclosed in the registration, and the 2027 prospective
+data are the test. Details: `docs/audit_2026-12-16/BRIEFING_audit_and_redo_plan.md`.
