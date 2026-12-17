@@ -1,0 +1,45 @@
+item,source,url_or_dataset,size_gb,priority,night
+OpenAQ archive reference sites 2023-07..2026-06,OpenAQ S3 (unsigned),s3://openaq-data-archive/ (p1v2_fetch.py openaq),2.0,1,yes
+EEA E1a+E2a PM2.5 hourly all countries,EEA Download Service,https://eeadmz1-downloads-api-appservice.azurewebsites.net (p1v2_fetch.py eea),2.4,1,yes
+EEA station metadata (type/area/method),EEA,https://discomap.eea.europa.eu/map/fme/metadata/PanEuropean_metadata.csv,0.02,1,yes
+EPA AQS hourly 88101 2023-2026 (T640-aligned),US EPA AirData,https://aqs.epa.gov/aqsweb/airdata hourly_88101_{2023..2026}.zip,0.25,1,yes
+EPA AQS sites + monitors tables (location setting/method),US EPA AirData,https://aqs.epa.gov/aqsweb/airdata aqs_sites.zip aqs_monitors.zip,0.02,1,yes
+Brazil MonitorAr 2023-2026,MMA CKAN (CC BY),https://dados.mma.gov.br (p1v2_fetch.py monitorar),0.1,1,yes
+NSW air quality API PM2.5,NSW DCCEEW,https://data.airquality.nsw.gov.au/api/Data (p1v2_fetch.py nsw),0.05,1,yes
+Mexico City SIMAT/RAMA hourly,CDMX open data,http://datosabiertos.aire.cdmx.gob.mx:8080/opendata (p1v2_fetch.py simat),0.1,1,yes
+Bogota RMCAB hourly,SDA Bogota,http://rmcab.ambientebogota.gov.co (p1v2_fetch.py rmcab),0.05,1,yes
+Taiwan MOENV aqx_p_547 PM2.5 + station list,MOENV,https://data.moenv.gov.tw/api/v2/aqx_p_547 (p1v2_fetch.py taiwan),0.5,1,yes
+Turkiye SIM PM2.5 per-station export (check terms first),CSB,sim.csb.gov.tr,0.1,1,yes
+Victoria EPA AirWatch annual hourly XLSX,data.vic (CC BY 4.0),data.vic.gov.au EPA AirWatch,0.05,1,yes
+Hong Kong EPD EPIC PM2.5 hourly,HK EPD,https://cd.epic.epd.gov.hk/EPICDI/air/station/,0.02,1,yes
+Japan soramame station list (general vs roadside),MoE Japan,soramame.env.go.jp station master,0.01,1,yes
+AirKorea station list (urban vs roadside),AirKorea,airkorea.or.kr station information,0.01,1,yes
+GHS-UCDB R2024A urban centres (GPKG),JRC GHSL,GHS_UCDB_GLOBE_R2024A,0.3,1,yes
+GHS-POP R2023A epoch 2025 and 2020 100 m (clips per UC via GEE),JRC GHSL / GEE,JRC/GHSL/P2023A/GHS_POP,0.5,1,yes
+GHS-BUILT-S R2023A (UC reductions via GEE),JRC GHSL / GEE,JRC/GHSL/P2023A/GHS_BUILT_S,0.01,2,yes
+CAMS NRT PM2.5/PM10/AOD species population-weighted per UC hourly,ECMWF via GEE,ECMWF/CAMS/NRT,0.1,2,yes
+ERA5 hourly single levels population-weighted per UC,ECMWF via GEE,ECMWF/ERA5/HOURLY,0.1,2,yes
+GFAS v1.2 daily PM2.5 fire emission (regional boxes),CAMS ADS,cams-global-fire-emissions-gfas,2.0,2,yes
+EDGAR v8.1 PM2.5 sector grids 2022 (RCO TRO ENE IND AWB),JRC EDGAR,EDGAR v8.1 air pollutants sector gridmaps,0.3,2,yes
+Copernicus GLO-30 DEM (UC reductions),Copernicus via GEE,COPERNICUS/DEM/GLO30,0.01,2,yes
+VIIRS VNL v2 annual 2023 (UC reductions),EOG via GEE,NOAA/VIIRS/DNB/ANNUAL_V22 [verify asset],0.01,2,yes
+OSM extracts for panel countries not yet local,Geofabrik,https://download.geofabrik.de,5.0,2,yes
+WRI Global Power Plant Database v1.3,WRI,global_power_plant_database_v_1_3,0.01,2,yes
+Koppen-Geiger 1 km 1991-2020 (Beck et al. 2023),GloH2O / figshare,koppen_geiger_1991_2020 1 km GeoTIFF,0.1,2,yes
+World Bank income groups FY2026 + WDI GDP pc PPP,World Bank,CLASS.xlsx; NY.GDP.PCAP.PP.KD,0.001,2,yes
+Holiday/festival official dates 2023-2028 (Diwali LNY Eid NYE),national calendars (hand-built CSV),fireworks_days.csv,0.001,2,no
+Natural Earth 10 m coastline,Natural Earth,ne_10m_coastline (local cartopy cache),0.01,2,yes
+GPM IMERG V07 Final (UC reductions),NASA via GEE,NASA/GPM_L3/IMERG_V07,0.02,2,yes
+MERRA-2 M2T1NXAER extinction (TOT DU OC BC) per UC,NASA GES DISC (Earthdata login) or GEE if hosted,M2T1NXAER [verify GEE hosting],1.5,2,yes
+CAMS observability: MODIS/VIIRS cloud or MAIAC retrieval share per UC,NASA via GEE,MODIS/061/MCD19A2_GRANULES [verify],0.05,3,yes
+ERA5 pressure levels 500/850/925 hPa u v t 6-hourly regional boxes,ECMWF CDS,reanalysis-era5-pressure-levels,3.0,3,yes
+LandScan Global 2023 (truth-weight sensitivity),ORNL via GEE community catalogue,projects/sat-io/open-datasets/ORNL/LANDSCAN_GLOBAL [verify licence],0.05,3,yes
+WorldPop 2025 constrained 100 m panel countries (sensitivity),WorldPop,https://hub.worldpop.org,3.0,3,yes
+MAIAC AOD + GEOS-CF v1/v2 (F1+ sensitivity),NASA via GEE,MODIS/061/MCD19A2_GRANULES; NASA/GEOS-CF/v1/rpl/tavg1hr,0.1,3,yes
+CAMS-GLOB-ANT v6.2 PM2.5 (inventory sensitivity),ECCAD,CAMS-GLOB-ANT v6.2 [verify years],0.5,3,yes
+FIRMS VIIRS active fire archive (smoke-day confirmation),NASA FIRMS,https://firms.modaps.eosdis.nasa.gov/download/,1.5,3,yes
+NOAA CPC ONI + WHO GHO polluting cooking fuel,NOAA / WHO,oni.ascii.txt; GHO fuel indicator,0.001,3,yes
+ACAG V6.GL.02.04 2019-2023 (F1-ACAG sensitivity),WashU ACAG,already local,0.0,3,no
+CmdStan + cmdstanpy + C++ toolchain (D: drive),Stan / PyPI,https://github.com/stan-dev/cmdstan/releases; pip cmdstanpy,1.0,1,no
+R 4.5.x + metafor clubSandwich wildmeta (D: drive),CRAN,https://cran.r-project.org,0.15,1,no
+arviz,PyPI,pip arviz,0.05,2,no
