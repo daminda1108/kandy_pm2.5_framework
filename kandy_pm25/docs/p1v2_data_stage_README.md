@@ -67,3 +67,15 @@ Total ~7–13 GB, dominated by OpenAQ, well inside the 80 GB allowance. Raw file
 6. **Provider allow-list:** providers marked `review` (Hanoi, HCMC, Peru OEFA/Senamhi, Mongolia, Trinidad, Rwanda,
    ACUMAR, Cyprus DLI, Bosnia Tuzlanski) stay out of the primary set until their instruments are confirmed.
 7. Run the GHSL `build`, freeze the panel and the D/Cn split by hash, then commit and tag (order of work, step 3).
+
+## Existing local data used as well (2026-12-17, the author's direction: "utilize existing data")
+
+- **Already used by `p1v2_panel.py`:** the CNEMC archive (2022-01 → 2026-05) and the OpenAQ unit cache (6,122
+  location-years). `p1v2_fetch.py openaq` fetches only units missing from the cache.
+- **To be added by the readers, next step:**
+  - SIATA Medellín (`data/external/medellin/pm25/siata_entregadata_pm25_pull2026-07.json`): 17 stations, hourly,
+    2023-07-31 → 2024-07-31. Values −9999 → NaN; `calidad` flag. Use it where the OpenAQ copy is missing or shorter,
+    and de-duplicate by coordinates.
+  - `medellin_bam_clean.csv`: check its span and use it if it extends the record.
+- **Not usable for the panel:** single-site records (AirNow Colombo, CEA Kandy). They are Kandy-paper data and fail the
+  ≥ 5-site city rule.
