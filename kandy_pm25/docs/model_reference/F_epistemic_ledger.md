@@ -7878,3 +7878,24 @@ is false:
 
 **Decision.** V6-H stays primary. The post-hoc selection is disclosed in the registration, and the 2027 prospective
 data are the test. Details: `docs/audit_2026-12-16/BRIEFING_audit_and_redo_plan.md`.
+
+## F.186 — Paper 1 redesigned after three hostile reviews (2026-12-17)
+
+**The old estimand is retired:** k stations vs the held-out network mean, against Bud0.
+- Bajgain et al. 2026 pre-empts it.
+- Its target is circular.
+- Its comparator is weak.
+- Most headlines were produced by how the rungs were built: H4/H5 about 100 %; the "−42 %" used three stations.
+
+**Verified by the lead:**
+- All 12 CNEMC "fresh" cities of `ueyfr` had been ladder-scored in the 2026-08-18 pilot (`validation_ladder.csv`).
+  Without them, the background-over-first-two margin halves, 24.6 → 11.5.
+- Bud1 = 2 was Kandy's sensor count, fixed before any result. The data never showed a step at k = 2; the step there
+  is smaller than the mean of its neighbours, −6.0 [−9.0, −3.3].
+- The local data support only about 33 reference cities, or about 6–8 effective networks.
+
+**New question:** what one reference monitor adds over the best free estimate (leave-one-network-out), for a city's
+population-weighted daily PM2.5. The unit is the network, and confirmation is on held-out networks plus 2027.
+
+The unlodged curve registration is withdrawn. Decision record: `docs/p1v2_DECISION_2026-12-17.md`; reviews in
+`docs/audit_2026-12-16/p1_review_*.md`.
