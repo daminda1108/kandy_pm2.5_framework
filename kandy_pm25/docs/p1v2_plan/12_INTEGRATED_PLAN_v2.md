@@ -758,3 +758,12 @@ These items in `10_INTEGRATED_PLAN.md` still apply unless a section above change
 - **Metrics:** v1 §8.
 - **Exceedance skill rules.**
 - **Known-failure table:** v1 §15, now extended by R2/R3 guards.
+
+---
+
+## 17. Freeze record (2026-12-17)
+
+- **A1, A2 and A4–A7:** the author accepted the recommended defaults.
+- **A3:** the author decided "No" (request-only networks are skipped).
+- This plan is now frozen. Any later change goes in a dated amendment below this line, made before the step it affects
+  and never after the results it would influence.
