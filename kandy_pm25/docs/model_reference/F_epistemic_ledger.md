@@ -7899,3 +7899,12 @@ population-weighted daily PM2.5. The unit is the network, and confirmation is on
 
 The unlodged curve registration is withdrawn. Decision record: `docs/p1v2_DECISION_2026-12-17.md`; reviews in
 `docs/audit_2026-12-16/p1_review_*.md`.
+
+## F.187 — V6-H pre-lodging review: two fatal defects fixed (2026-12-17)
+
+Review: `docs/audit_2026-12-16/review_v6h_2027_model.md`.
+
+- **F1 (rounded hour factors in the manifest):** fixed by manifest r3, which reproduces the reference predictions
+  exactly.
+- **F2 (no "not scorable" outcome):** fixed by a scorer gate. Scorer sha 7f83d528; parity unchanged.
+- **Majors M1–M8** remain open before lodging. M2, the GEOS-CF v1→v2 level shift, can flip D1 on its own.

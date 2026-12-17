@@ -7,7 +7,7 @@ to 2027-12-31) then decides.
 **Redesign r2 (2026-12-15, after the outside review F.179).** Primary endpoint now within-month; intervals cluster-t
 over months; relative non-inferiority margin; window 12 months; V6-H's own claim (nights) gets its own confirmatory
 endpoint. **Model decided 2026-12-16 by the author: option (a), V6-H.** Every statistic is computed by the frozen
-scorer `scripts/prospective_2027_score.py` (sha256 `902ea63703a869b85b1147e525b77fc0a457385989059e846536a44acdecd8da`); its `--parity` mode produced the expected values in §5 from
+scorer `scripts/prospective_2027_score.py` (sha256 `7f83d528754345ec93d4dff936d36b6bb180f069fbd32ed55e35898bf9bf52f3`); its `--parity` mode produced the expected values in §5 from
 2019–2023, and its `--score` mode refuses to run until `frozen_v6h/REGISTERED.json` (holding this registration's DOI)
 exists.
 
@@ -23,7 +23,7 @@ uncalibrated model, on days that did not exist when the model was frozen?
 ## 2. What is frozen (before lodging)
 - **Model: V6-H** = the V5 temporal anchor times a fixed hour-of-day factor. Manifest
   `kandy_pm25/data/processed/experiments/v5_audit_2026-12-15/frozen_v6h/MANIFEST.json`
-  (revision r2, sha256 `13557c2f809ad72ccee08d5c897b32d44139c5c09a99790f44fc09ed018181a7`, frozen 2026-12-15; r1 superseded before
+  (revision r2, sha256 `eb00307345d3c86f0aee83ad90282d2dde6e05099371b9d2cbc5caca9f67ef33`, frozen 2026-12-15; r1 superseded before
   use, DEVIATIONS D3; reference predictions 2019–2025 stored with sha `17ba42fe…` for the bug rule). It points to the V5
   manifest `frozen/MANIFEST.json` (frozen 12:33 +05:30: nine LightGBM boosters q05/q50/q95 x seeds 1-3 with sha256s, the
   level constant C8 = 0.828731, the Colombo label fit, the feature list) and records its sha256. It adds 24 hour factors
@@ -126,3 +126,21 @@ about 0.0071 (half-width ≈ 0.016). Against a margin of ≈ 0.012 the test can 
 difference is below about −0.004, and can declare "worse" only if it is above about +0.028. It resolves differences of
 the 2019–21 size against raw CAMS (−0.086 level-free), not the within-month differences seen against the blend. This
 is stated now so that an inconclusive result is not read as a failure of the design.
+
+## Pre-lodging amendment r3 (2026-12-17, from `docs/audit_2026-12-16/review_v6h_2027_model.md`)
+
+- **F1 (fatal) fixed.** The frozen manifest carried hour factors rounded to 6 decimals, so a rebuild missed the
+  reference predictions by ~3e-5, against the 1e-9 bug rule. Manifest r3 (`scripts/v6h_freeze_r3.py`) adds
+  full-precision factors and the sha256 of the three out-of-fold files they come from. A rebuild from the manifest now
+  reproduces the reference predictions exactly (max |diff| 0.0). r2 is kept as `MANIFEST_r2.json`. New manifest sha256
+  eb003073…; no model output changed.
+- **F2 (fatal) fixed.** The scorer now returns `NOT SCORABLE` when the minimum-data rule fails (≥ 120 valid days in
+  ≥ 8 months), instead of a verdict. New scorer sha256 7f83d528…; parity verdicts on 2019–23 are unchanged.
+- **Still open before lodging** (majors M1–M8):
+  - the GEOS-CF v1→v2 bridge (fit and freeze it on the overlap; verify the v2 band name);
+  - rules for dead-satellite inputs;
+  - α and decision-rule wording;
+  - the comparator series built inside frozen code, and a tz-aware input guard;
+  - the CEA pull overwrite;
+  - a phase check;
+  - the minimum-data reality: the feed's last 12 months give only 7 counting months.

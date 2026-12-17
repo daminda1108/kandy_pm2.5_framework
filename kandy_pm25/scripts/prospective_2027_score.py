@@ -37,7 +37,7 @@ sys.path.insert(0, str(REPO)); sys.path.insert(0, str(REPO / "scripts"))
 import v5_corrected_rebuild as V  # noqa: E402  (cea_hourly, to_local, GRIDS, EXP)
 
 FROZEN = V.EXP / "frozen_v6h"
-MANIFEST_SHA = "13557c2f809ad72ccee08d5c897b32d44139c5c09a99790f44fc09ed018181a7"
+MANIFEST_SHA = "eb00307345d3c86f0aee83ad90282d2dde6e05099371b9d2cbc5caca9f67ef33"  # r3 (2026-12-17, review F1)
 WINDOW_2027 = ("2027-01-01", "2027-12-31")
 NBOOT, SEED, MARGIN = 4000, 20261215, 0.10
 
@@ -148,12 +148,19 @@ def holm(ps: dict) -> dict:
     return out
 
 
+MIN_DAYS, MIN_MONTHS = 120, 8
+
+
 def score(v6h_h, v5_h, blend_d, oh_raw, win, stuck=True) -> dict:
     a, b = pd.Timestamp(win[0]), pd.Timestamp(win[1]) + pd.Timedelta(hours=23)
     sl = lambda s: s[(s.index >= a) & (s.index <= b)]
     oh = truth_hourly(sl(oh_raw), stuck)
     od = counting_days(daily(oh))
-    res = {"window": list(win), "valid_days": int(len(od)), "months": int(od.index.to_period("M").nunique()),
+    n_d, n_m = int(len(od)), int(od.index.to_period("M").nunique())
+    if n_d < MIN_DAYS or n_m < MIN_MONTHS:                         # review F2 (2026-12-17): registered minimum data
+        return {"window": list(win), "valid_days": n_d, "months": n_m, "status": "NOT SCORABLE",
+                "rule": f">= {MIN_DAYS} valid days in >= {MIN_MONTHS} months (a month counts with >= 8 valid days)"}
+    res = {"window": list(win), "valid_days": n_d, "months": n_m, "status": "scored",
            "P1": p1(daily(sl(v6h_h)), sl(blend_d), od), "D1": d1(sl(v6h_h), sl(v5_h), oh, od)}
     res["holm"] = holm({"P1": res["P1"]["p_vs_margin"], "D1": res["D1"]["p_below_0"]})
     res["P1_vs_V5_wm"] = p1(daily(sl(v6h_h)), daily(sl(v5_h)), od)["est"]
