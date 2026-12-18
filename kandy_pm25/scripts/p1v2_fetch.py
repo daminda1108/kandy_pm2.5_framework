@@ -15,7 +15,8 @@ before each unit; under night_window.sh the run stops with exit 75 when the wind
     eea        EEA Download Service E1a (verified) + E2a (up-to-date) PM2.5    ~2.4 GB all countries (summary API)
     openaq     OpenAQ archive units for the census pool (plan_p1v2.csv)        ~1-3 GB
     ucdb       GHS-UCDB R2024A V1-2 urban-centre GPKG zip (the frozen plan's city unit)   277 MB
-    cpcb       CPCB CCR gap pull: skipped (needs the post-OpenAQ gap analysis first)
+    cpcb       CPCB gap plan (raw/cpcb/gap_plan.csv) + official-host reachability probe; no data pull (no
+               verified unauthenticated route, 2026-12-18)
     ghsl       GEE export of GHS-SMOD class-30 polygons for the candidate centres, then the Drive download
     all        the above in this order (small no-account sources first)
 
@@ -547,9 +548,84 @@ def openaq(dry: bool, workers: int = 48) -> str:
     return DONE if left == 0 else PENDING
 
 
+# ── India CPCB CCR (gap pull) ─────────────────────────────────────────────────────────────────
+# Gap analysis 2026-12-18: the OpenAQ S3 archive holds NO CPCB rows before 2025-02-19 for any of the 640 Indian
+# CPCB/caaqm locations fetched (2023 and 2024 units all empty); 158 coordinate groups (<= 100 m) of the pool lose
+# 94,880 site-days before 2025-03 and 15,979 after. The official CCR host (airquality.cpcb.gov.in, 115.112.199.4)
+# timed out on 443 and 80 from Sri Lanka and from a US fetcher (2026-12-18 daytime). app.cpcbccr.com is a Vercel
+# front page of unclear provenance (ad-supported) and is NOT used. data.gov.in needs an API key (an account) and
+# serves current values only. No request format was verified, so this step only (1) writes the gap plan and
+# (2) records whether the official host answers in the night window. It never pulls data until a route is checked
+# by hand and the hour convention verified (O3/PM phase vs the OpenAQ copy, then HOUR_ENDING in p1v2_panel).
+CPCB_HOST = "https://airquality.cpcb.gov.in"
+CPCB_MERGE_KM = 0.1
+
+
+def cpcb_gap_plan() -> pd.DataFrame:
+    """Per coordinate group (<= 100 m, churned OpenAQ IDs pooled) x month: local days with no complete OpenAQ day
+    in the eligibility window (stored units only; nothing is downloaded)."""
+    import numpy as np
+    import p1v2_panel as pp
+    P = pd.read_csv(P1 / "census_pool.csv")
+    P = P[(P.iso == "IN") & (P.network == "CPCB|IN")].reset_index(drop=True)
+    P["loc"] = P.site_id.str[4:].astype(int)
+    P["grp"] = -1
+    g = 0
+    for _, q in P.groupby("cand"):
+        lab = pp.complete_link(q.lat.to_numpy(), q.lon.to_numpy(), CPCB_MERGE_KM)
+        for k in np.unique(lab):
+            P.loc[q.index[lab == k], "grp"] = g
+            g += 1
+    days = pd.date_range(pp.ELIG_W0, pp.ELIG_W1, freq="D")
+    have = []
+    for r in P.itertuples():
+        raw = pp.openaq_load(str(r.loc), YEARS)
+        if raw.empty:
+            continue
+        dd, _ = pp.hourly_to_daily(raw.assign(site_id=r.site_id), "Asia/Kolkata", False,
+                                   hour_ending=pp.HOUR_ENDING["openaq"])
+        have.append(pd.DataFrame(dict(grp=r.grp, date=dd.loc[dd.complete, "date"])))
+    H = pd.concat(have).drop_duplicates() if have else pd.DataFrame(columns=["grp", "date"])
+    rows = []
+    for grp, q in P.groupby("grp"):
+        got = set(H.loc[H.grp == grp, "date"])
+        miss = pd.Series([d not in got for d in days], index=days)
+        for p, m in miss.groupby(days.to_period("M")):
+            if m.any():
+                rows.append(dict(grp=grp, cand=q.cand.iat[0], lat=q.lat.mean(), lon=q.lon.mean(),
+                                 oaq_ids=",".join(map(str, q["loc"])), month=str(p), missing_days=int(m.sum()),
+                                 days=int(len(m))))
+    return pd.DataFrame(rows)
+
+
 def cpcb(dry: bool) -> str:
-    log("  cpcb: SKIPPED - the CCR gap pull needs the post-OpenAQ de-duplication analysis first "
-        "(availability scout A8); not automated")
+    out = RAW / "cpcb"
+    try:
+        plan = cpcb_gap_plan()
+    except Exception as e:                                               # noqa: BLE001 (analysis only; no data lost)
+        log(f"  cpcb: gap plan failed ({type(e).__name__}: {str(e)[:120]})")
+        plan = pd.DataFrame(columns=["grp", "missing_days"])
+    n_sm, n_d = len(plan), int(plan.missing_days.sum()) if len(plan) else 0
+    log(f"  cpcb: gap plan {plan.grp.nunique() if len(plan) else 0} coordinate groups, {n_sm:,} station-months, "
+        f"{n_d:,} site-days missing (~{n_d * 96 * 25 / 1e9:.2f} GB at 15-min, ~{n_d * 24 * 40 / 1e6:.0f} MB hourly)")
+    if not dry:
+        out.mkdir(parents=True, exist_ok=True)
+        tmp = out / "gap_plan.csv.tmp"
+        plan.to_csv(tmp, index=False)
+        _replace(tmp, out / "gap_plan.csv")
+        guard()
+    rec = dict(utc=pd.Timestamp.now("UTC").isoformat(), host=CPCB_HOST)
+    try:
+        r = S.get(f"{CPCB_HOST}/robots.txt", timeout=30)
+        rec.update(status=r.status_code, robots=r.text[:500] if r.status_code == 200 else None)
+    except Exception as e:                                               # noqa: BLE001
+        rec.update(status=None, error=type(e).__name__)
+    log(f"  cpcb: official host probe -> {rec.get('status') or rec.get('error')}")
+    if not dry:
+        with open(out / "reachability.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec) + "\n")
+    log("  cpcb: SKIPPED - no verified, unauthenticated CCR route (request format and hour convention unchecked); "
+        "gap plan + reachability recorded only")
     return SKIPPED
 
 

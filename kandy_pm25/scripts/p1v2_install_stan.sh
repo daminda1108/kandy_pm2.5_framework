@@ -7,14 +7,20 @@
 #     install_cxx_toolchain.main({...}) (that submodule is not imported by `import cmdstanpy`, and its dict keys
 #     changed across versions); later code must set CMDSTAN and CMDSTAN_TOOLCHAIN (written to stan_paths.env);
 #   * exit codes captured explicitly ("$(date) $?" reports date's status, not the step's);
-#   * R: winget (no user-scope installer in the manifest, so it may need elevation) with a timeout, then a direct
-#     per-user Inno install (/CURRENTUSER) as fallback; Rscript looked up in every place either can put it.
+#   * R (P8, 2026-12-18): the 00:31 run failed (winget tried to "upgrade" the machine-wide R 4.5.1, which needs
+#     admin; the Inno fallback returned 2). Now: use the EXISTING R 4.5.x (registry InstallPath, then the usual
+#     roots), never winget, never upgrade; packages into D:/Programs/R/library. Downstream R code must set
+#     R_LIBS_USER=D:/Programs/R/library.
+#   * CmdStan finished 2026-12-18 00:31 (stan_paths.env written): that block is skipped on a re-run.
 cd /d/ProjectCD/kandy_pm25 || exit 1
 log=data/processed/p1v2/logs/install_stan.log
 mkdir -p data/processed/p1v2/logs /d/Programs/tmp /d/Programs/cmdstan /d/Programs/R/library
 export TMP='D:\Programs\tmp' TEMP='D:\Programs\tmp' PIP_CACHE_DIR='E:\caches\pip'
 PY=.venv/Scripts/python.exe
 CMDSTAN_DIR='D:/Programs/cmdstan'
+if [ -s data/processed/p1v2/stan_paths.env ]; then
+  echo "=== $(date) cmdstan already installed ($(tr '\n' ' ' < data/processed/p1v2/stan_paths.env)); skipped" >> "$log"
+else
 {
   echo "=== $(date) start"
   $PY -m pip freeze > data/processed/p1v2/logs/pip_freeze_before_stan.txt
@@ -39,32 +45,22 @@ sys.exit(0 if ok else 1)
 "; rc=$?
   echo "=== $(date) cmdstan exit $rc"
 } >> "$log" 2>&1
+fi
 {
   echo "=== $(date) R start"
-  RV=4.6.2
-  find_rs() { ls -d "/d/Programs/R/R-$RV/bin/Rscript.exe" "$(cygpath -u "$LOCALAPPDATA")/Programs/R/R-$RV/bin/Rscript.exe" \
-                    "/c/Program Files/R/R-$RV/bin/Rscript.exe" 2>/dev/null | head -1; }
-  RS=$(find_rs)
-  if [ -z "$RS" ]; then
-    timeout 1800 winget install --id RProject.R --version $RV --silent --disable-interactivity \
-      --accept-package-agreements --accept-source-agreements --location "D:\\Programs\\R\\R-$RV"
-    echo "winget rc=$?"
-    RS=$(find_rs)
-  fi
-  if [ -z "$RS" ]; then                 # per-user Inno install, no elevation
-    inst=/d/Programs/tmp/R-$RV-win.exe
-    curl -fsSL --retry 3 -o "$inst" "https://cloud.r-project.org/bin/windows/base/old/$RV/R-$RV-win.exe"
-    echo "b0b0053baa1963b6d8a28c9642d50107ef9ce2f41c8b9a90e952846c8918b38a  $inst" | sha256sum -c - && \
-      timeout 1800 "$inst" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /CURRENTUSER "/DIR=D:\\Programs\\R\\R-$RV"
-    echo "inno rc=$?"
-    RS=$(find_rs)
-  fi
+  # existing R first: registry InstallPath, then the usual roots; never upgrade (machine-wide 4.5.1 needs admin)
+  reg=$(powershell -NoProfile -Command "(Get-ItemProperty 'HKLM:\Software\R-core\R','HKCU:\Software\R-core\R' -ErrorAction SilentlyContinue | Select-Object -First 1).InstallPath" | tr -d '\r')
+  RS=""
+  for c in "${reg:+$(cygpath -u "$reg")/bin/Rscript.exe}" /d/Program\ Files/R/R-4.5*/bin/Rscript.exe \
+           /c/Program\ Files/R/R-4.5*/bin/Rscript.exe /d/Programs/R/R-4.5*/bin/Rscript.exe; do
+    [ -n "$c" ] && [ -x "$c" ] && { RS="$c"; break; }
+  done
   echo "Rscript: ${RS:-NOT FOUND}"
-  if [ -n "$RS" ]; then
-    R_LIBS_USER='D:/Programs/R/library' "$RS" -e "install.packages(c('metafor','clubSandwich','wildmeta','jsonlite','arrow'), lib='D:/Programs/R/library', repos='https://cloud.r-project.org'); for (p in c('metafor','clubSandwich','wildmeta')) library(p, lib.loc='D:/Programs/R/library', character.only=TRUE); print(sapply(c('metafor','clubSandwich','wildmeta','jsonlite','arrow'), function(p) as.character(packageVersion(p, lib.loc='D:/Programs/R/library')))); cat('R packages OK\n')"
-    rc=$?
+  if [ -z "$RS" ]; then echo "no R 4.5.x found: install by hand (admin), do not automate"; rc=1
   else
-    rc=1
+    "$RS" --version
+    R_LIBS_USER='D:/Programs/R/library' "$RS" -e "install.packages(c('metafor','clubSandwich','wildmeta','arrow'), lib='D:/Programs/R/library', repos='https://cloud.r-project.org', type='binary'); for (p in c('metafor','clubSandwich','wildmeta','jsonlite','arrow')) library(p, lib.loc=c('D:/Programs/R/library', .libPaths()), character.only=TRUE); print(sapply(c('metafor','clubSandwich','wildmeta','arrow'), function(p) as.character(packageVersion(p, lib.loc='D:/Programs/R/library'))))"
+    rc=$?
   fi
   echo "=== $(date) R exit $rc"
 } >> "$log" 2>&1
