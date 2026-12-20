@@ -39,6 +39,10 @@ uncalibrated model, on days that did not exist when the model was frozen?
   (spec `docs/spec_v6_nights_2026-12-15.md`, written before scoring). The registered primary arm, V6, failed its skill
   rule. V6-H passed both rules: night/midday 1.00 vs V5 1.07 (CEA 0.77), and paired error vs V5 -0.0003
   [-0.0006, +0.0001]. That choice used CEA data, which is why this prospective test exists.
+- **Hashes and line endings.** Every sha256 in this registration is of the file's raw bytes. The scripts and specs
+  hashed here are in the public repository `daminda1108/kandy_pm2.5_framework` at commit `008fe62` (r4). Their line
+  endings are pinned by the repository's `.gitattributes` (CRLF for `scripts/v6h_predict.py`, LF for the others), so
+  any checkout reproduces the registered hashes.
 - **Specs:** `docs/spec_v5_corrected_rebuild_2026-12-15.md` (sha `298764b7…`), addendum A1 (sha `de85077d…`), addendum
   A2 baselines (sha `79cb7969…`, source of the blend comparator) and the night spec (sha `3c71a09a…`).
 - **Comparator model for D1:** V5 (`frozen/MANIFEST.json`), the same boosters without the hour factors.
@@ -141,10 +145,11 @@ uncalibrated model, on days that did not exist when the model was frozen?
 - **D1's prior, stated (review m1).** In 2019–2023 V6-H's profile error is below V5's in 37 of 37 months (in-sample:
   the hour factors were chosen on these data). D1 is supported whenever the station's nights stay below V5's; it is a
   weak test of the hour calibration, and is reported as such.
-- **Secondary, near-real-time variant (scorable by March 2027).** The same frozen model with `cams_pm25_raw` taken from
-  the CAMS global composition *forecast analysis* (published daily). Window 2027-01-01 → 2027-02-28. It is scored
-  against CEA and against the blend built from the same forecast product. This is reported as a distribution-shifted
-  variant, not as the primary.
+- **Exploratory, near-real-time variant (not confirmatory).** The same frozen model with `cams_pm25_raw` taken from
+  the CAMS global composition *forecast analysis* (published daily). Window 2027-01-01 → 2027-02-28. Neither the frozen
+  predictor nor the frozen scorer builds this input, so the code that does will be written after lodging. It is
+  therefore labelled **exploratory**: it carries no verdict, is not part of the confirmatory family, and is reported as
+  a distribution-shifted variant, with the code that produced it.
 - **Secondary (each reported with an interval, no correction, no verdict):**
   - the old primary (paired level-free daily error over the window) against the blend, raw CAMS, GEOS-CF;
   - the same within-month error against raw CAMS, against GEOS-CF (bridged v2) and against a CEA climatology (2026 month means, the last full

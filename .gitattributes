@@ -1,0 +1,12 @@
+# V6-H 2027 registration (kandy_pm25/docs/prereg_v5_prospective_DRAFT_2026-12-15.md, section 2).
+# The registered sha256 of each file below is of its bytes with these exact line endings, and the frozen
+# scorer hashes raw bytes. Pin them so every checkout (Windows or Linux) reproduces the registered hashes.
+# v6h_predict.py was hashed with Windows (CRLF) endings; the others with LF. Do not change these lines.
+kandy_pm25/scripts/v6h_predict.py                              text eol=crlf
+kandy_pm25/scripts/prospective_2027_score.py                   text eol=lf
+kandy_pm25/scripts/pull_cea_kandy_aqms.py                      text eol=lf
+kandy_pm25/scripts/v6h_geoscf_bridge.py                        text eol=lf
+kandy_pm25/docs/spec_v5_corrected_rebuild_2026-12-15.md        text eol=lf
+kandy_pm25/docs/spec_v5_addendum_seeds_forward_2026-12-15.md   text eol=lf
+kandy_pm25/docs/spec_v5_addendum_A2_baselines_2026-12-15.md    text eol=lf
+kandy_pm25/docs/spec_v6_nights_2026-12-15.md                   text eol=lf
