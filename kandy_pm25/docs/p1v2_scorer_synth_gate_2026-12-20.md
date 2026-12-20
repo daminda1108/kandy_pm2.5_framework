@@ -1,6 +1,6 @@
 # Paper 1 v2: scorer, engine and synthetic gate (2026-12-20)
 
-**Status.** Code for plan steps 12–15 and 18 (`12_INTEGRATED_PLAN_v2.md` §14) with Amendment 3 applied, tested on
+**Status.** Updated 2026-12-20 with the author's decisions and a gate rerun (§3.5, §3.6). Code for plan steps 12–15 and 18 (`12_INTEGRATED_PLAN_v2.md` §14) with Amendment 3 applied, tested on
 **synthetic data only**. No panel PM2.5 was read or scored. Nothing is frozen or tagged; `p1v2-spec` still has to
 move the constants listed in §4 into `p1v2_spec.yaml`, and the gate must be re-run at the realised Cn network count at
 `p1v2-panel-freeze`.
@@ -114,18 +114,44 @@ interval, where the shortfall shows as the low H3 pass rate.
 
 The scorer recovers every population value except H-M1, whose 0.012 gap is the bank offset above.
 
-### 3.5 What the author needs to decide before `p1v2-spec`
+### 3.5 Decisions taken (author, 2026-12-20: "proceed with the best options")
 
-1. **H2 at small network counts.** Options: (a) a count rule — H2 confirmatory only with ≥ 19 Cn networks (else
-   descriptive); (b) a skew-robust test (wild cluster bootstrap on network means) for H2 alone; (c) accept ≈ 0.07.
-   Recommended: (a), because the r22 panel expects 19 networks and the rule costs nothing there.
-2. **Gate null placement.** Use the bank's own window mean (self-centred) and check bank bias separately, or build a
-   bank large enough that its offset is < 0.005. Recommended: self-centred plus a separate bias check.
-3. **Bootstrap block length** for V_c: 30 days (frozen, F2) covers 0.84–0.86 against 0.90; 45 days reaches
-   0.85–0.87 and 60 days adds nothing. Options: keep 30 (accept, disclose); move to 45 (an amendment to F2);
-   or keep 30 and widen H3's interval by the measured variance ratio (~1.1). Recommended: keep 30 and disclose,
-   since confirmatory tests do not use V_c and the gain from 45 is one point.
-4. **`wildmeta`:** install on the D: machine; it never fired here but must exist for the real run.
+1. **H2 is confirmatory only with ≥ 19 Cn networks**; below that it is reported descriptively
+   (`COUNT_RULE_H2_CN_NETS`, `p1v2_meta.membership`). Why, in physical terms: how much a free estimate gains over
+   one monitor depends on whether a network's PM2.5 is regionally or locally driven. Where haze is regional and
+   CAMS follows it, the free estimate is very good; where local traffic, cooking and terrain dominate, it is not. So
+   the network gains are right-skewed, and a mean over a handful of networks is too often carried by a few
+   regionally dominated ones. The r22 panel expects 19 networks, so the rule costs nothing there. A skew-robust test
+   (wild cluster bootstrap) was the alternative; it adds a second engine for one hypothesis.
+2. **The gate places nulls at the bank's own window mean** (`Bank.pop(centre="window")`) and checks the scorer's
+   bias against the oracle separately (`Bank.bias_check`: |bias| ≤ 2 network SE or < 0.01).
+3. **Bootstrap blocks stay at 30 days** (F2 as frozen). City coverage 0.84–0.86 against 0.90 is disclosed; 45 days
+   gains one point, and confirmatory tests use pooled V and CR2, not V_c. The shortfall falls on H3's interval,
+   which is the reason H3 has its own count rule and band.
+4. **`wildmeta`:** to be installed on the D: machine before the real run; CR2 df < 4 occurred in ≤ 0.8 % of fits.
+
+### 3.6 Gate rerun on the final rules (1,000 replicates per size; engine 52 min)
+
+Rules as in §3.5 and §4 (F\* and arm bound at 0.95, λ ties to largest, H2 count rule, self-centred nulls).
+
+| Cn networks | 8 | 12 | 19 | 28 |
+|---|---|---|---|---|
+| H1 size | 0.029 | 0.032 | 0.034 | 0.029 |
+| H2 size (descriptive below 19) | (0.075) | (0.057) | 0.049 | 0.045 |
+| H4 size | 0.026 | 0.018 | 0.020 | 0.028 |
+| H-M1 size | 0.012 | 0.021 | 0.021 | 0.027 |
+| H5 size | 0.021 | 0.034 | 0.031 | 0.032 |
+| family-wise error | 0.008 | 0.009 | 0.021 | 0.019 |
+| H1 power (planning world) | 0.967 | 0.998 | 1.000 | 1.000 |
+| H3 pass rate | 0.17 | 0.27 | 0.39 | 0.52 |
+| arm X chosen | 0.955 | 0.949 | 1.000 | 1.000 |
+
+Bias check (network-weighted window − oracle, 156 networks): θ M(1) +0.002 ± 0.006, θ X(1) +0.001 ± 0.006,
+H2 −0.001 ± 0.001, H4 +0.002 ± 0.004, H-M1 −0.012 ± 0.011, H5 +0.000 ± 0.009; all pass.
+
+**Verdict:** type-I error and family-wise error ≤ 0.05 at every size, strictly; scorer unbiased; H1 power ≥ 0.97.
+City coverage stays below the 0.85 floor (0.845 for θ M(1)), accepted and disclosed per decision 3. The gate must be
+rerun at the realised Cn network count at `p1v2-panel-freeze`. Run-1 outputs are kept as `run1_gate_base_*`.
 
 ## 4. Open spec choices made in code (to freeze at `p1v2-spec`)
 
