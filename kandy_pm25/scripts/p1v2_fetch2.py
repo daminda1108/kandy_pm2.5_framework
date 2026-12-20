@@ -1982,6 +1982,101 @@ def _osmt_overpass_centre(c, g, tag):
     return nb
 
 
+# ohsome API v2 (HeiGIT; key HEIGIT_OHSOME_KEY in API.txt), added 2026-12-20 after overpass-api.de began refusing
+# automated use and both mirrors broke. Checked by hand the same day: POST JSON {filter, aoi = GeoJSON geometry,
+# time = "latest", clip} returns GeoParquet (osm_type, osm_id, tags, geom, plus editor metadata that is NOT kept);
+# a form-encoded POST is refused (422). Quota: header x-ratelimit-limit 250 per rolling day, and 15 requests a minute.
+OHSOME_URL = "https://api.heigit.org/ohsome-api/v2/extraction/features.parquet"
+OHSOME_FILTER = ("(type:way and highway in (" + ", ".join(OSMT_ROAD) + ")) or "
+                 "(landuse=industrial and geometry:polygon)")
+OHSOME_GAP_S = 4.5          # 15 requests a minute
+OHSOME_KEEP = 3             # stop with this many requests of the day's quota left
+
+
+class OhsomeQuota(RuntimeError):
+    pass
+
+
+_ohsome_last = [0.0]
+
+
+def _ohsome_post(geom, depth=0):
+    """One area -> [(osm_type, osm_id, kind, highway, geometry)]. A server timeout or 413/504 splits the area into
+    four bounding-box quarters (up to depth 3); 429 waits for the minute window."""
+    import geopandas as gpd
+    from shapely.geometry import box, mapping
+    key = api_key("HEIGIT_OHSOME_KEY")
+    if not key:
+        raise RuntimeError("no HEIGIT_OHSOME_KEY in API.txt")
+    g = geom.simplify(0.0002, preserve_topology=True)
+    body = {"filter": OHSOME_FILTER, "aoi": mapping(g), "time": "latest", "clip": True}
+    for k in range(4):
+        guard()
+        time.sleep(max(0.0, OHSOME_GAP_S - (time.time() - _ohsome_last[0])))
+        _ohsome_last[0] = time.time()
+        try:
+            r = S.post(OHSOME_URL, json=body, headers={"Authorization": key}, timeout=300)
+        except requests.Timeout:
+            r = None
+        except requests.ConnectionError as e:
+            log(f"    ohsome: {type(e).__name__}, retry {k + 1}")
+            time.sleep(30 * (k + 1))
+            continue
+        rem = None if r is None else r.headers.get("x-ratelimit-remaining")
+        if rem is not None and int(rem) < OHSOME_KEEP:
+            raise OhsomeQuota(f"daily quota nearly spent ({rem} left, resets "
+                              f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(int(r.headers.get('x-ratelimit-reset', 0))))})")
+        if r is not None and r.status_code == 429:
+            log("    ohsome: HTTP 429, waiting 65 s")
+            time.sleep(65)
+            continue
+        cut = r is not None and r.status_code == 200 and not r.content.endswith(b"PAR1")
+        if r is None or r.status_code in (413, 504, 502) or cut:
+            # A 200 whose body is not a complete parquet: the stream was cut (seen 2026-12-20 at 10.6 MB over a
+            # Tokyo-area centre). Treated as an over-large area, like a timeout.
+            why = ("client timeout" if r is None else
+                   f"truncated body ({len(r.content) / 1e6:.1f} MB)" if cut else f"HTTP {r.status_code}")
+            if depth >= 3:
+                raise RuntimeError(f"ohsome: {why} even on a small area")
+            w, s, e, n = g.bounds
+            mx, my = (w + e) / 2, (s + n) / 2
+            log(f"    ohsome: {why}; splitting area, depth {depth + 1}")
+            out = []
+            for q in (box(w, s, mx, my), box(mx, s, e, my), box(w, my, mx, n), box(mx, my, e, n)):
+                part = geom.intersection(q)
+                if not part.is_empty and part.area > 0:
+                    out += _ohsome_post(part, depth + 1)
+            return out
+        if r.status_code != 200:
+            raise RuntimeError(f"ohsome HTTP {r.status_code}: {r.text[:200]}")
+        _ohsome_bytes[0] += len(r.content)
+        df = gpd.read_parquet(io.BytesIO(r.content))
+        feats = []
+        for ot, oid, tags, gg in zip(df.osm_type, df.osm_id, df["tags"], df.geometry):
+            t = dict(tags) if tags is not None else {}
+            if gg is None or gg.is_empty:
+                continue
+            hw = t.get("highway")
+            if hw in OSMT_ROAD and gg.geom_type in ("LineString", "MultiLineString"):
+                feats.append((ot, oid, "road", hw, gg))
+            elif t.get("landuse") == "industrial" and gg.geom_type in ("Polygon", "MultiPolygon"):
+                feats.append((ot, oid, "industrial", None, gg))
+        return feats
+    raise RuntimeError("ohsome: retries exhausted")
+
+
+_ohsome_bytes = [0]
+
+
+def _osmt_ohsome_centre(c, g, tag):
+    _ohsome_bytes[0] = 0
+    feats = _ohsome_post(g)
+    df, km = _osmt_write(c, g, feats, f"ohsome:api.heigit.org@latest {time.strftime('%Y-%m-%d')}", tag)
+    log(f"    {c}: ohsome {mb(_ohsome_bytes[0])} -> {int((df.kind == 'road').sum())} road ways ({km:.0f} km), "
+        f"{int((df.kind == 'industrial').sum())} industrial")
+    return _ohsome_bytes[0]
+
+
 def osm_targeted(dry, only=None):
     """Replaces `osm` (2026-12-17). Major roads (motorway, trunk, primary, secondary, + links) and landuse=industrial,
     clipped to each centre's need area = UC polygon (+2 km; the 10 km disc before UCDB exists) united with a 1 km disc
@@ -2024,14 +2119,23 @@ def osm_targeted(dry, only=None):
         except Exception as e:                                           # noqa: BLE001
             log(f"  osm_targeted local {i}: FAILED {type(e).__name__}: {str(e)[:160]} (pending)")
             status = PENDING
-    br = Breaker("osm_targeted (Overpass)")
+    use_ohsome = bool(api_key("HEIGIT_OHSOME_KEY"))
+    br = Breaker(f"osm_targeted ({'ohsome' if use_ohsome else 'Overpass'})")
+    if use_ohsome:
+        log(f"  osm_targeted: {len(over)} centres via the ohsome API (one request each unless split)")
     for c in sorted(over, key=lambda c: (len(tiles[c]), c)):   # cheapest first
         guard()
         try:
-            _osmt_overpass_centre(c, todo[c][0], tag)
+            if use_ohsome:
+                _osmt_ohsome_centre(c, todo[c][0], tag)
+            else:
+                _osmt_overpass_centre(c, todo[c][0], tag)
             br.ok()
         except (SystemExit, ItemBudget):
             raise
+        except OhsomeQuota as e:
+            log(f"  osm_targeted: ohsome {e}; the rest stay PENDING for the next run")
+            return PENDING
         except OverpassRefused as e:
             log(f"  osm_targeted: {e}; remaining {len(over)} Overpass centres left PENDING (needs another source)")
             return PENDING
