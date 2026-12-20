@@ -15,6 +15,12 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO)); sys.path.insert(0, str(REPO / "scripts"))
+# The V6-H code reads the stored lag-free feature list and the frozen objects at import; both live under results/ and
+# data/, which are not redistributed. In a clean clone (CI) the module is skipped with this reason instead of failing.
+_NEEDS = [REPO / "results" / "models" / "stage1_v3" / "lgbm_lagfree_features.json",
+          REPO / "data" / "processed" / "experiments" / "v5_audit_2026-12-15" / "frozen_v6h" / "MANIFEST.json"]
+if not all(p.exists() for p in _NEEDS):
+    pytest.skip("requires the local V6-H model files and frozen objects (not redistributed)", allow_module_level=True)
 import prospective_2027_score as P  # noqa: E402
 import pull_cea_kandy_aqms as PULL  # noqa: E402
 import v6h_geoscf_bridge as BR  # noqa: E402
