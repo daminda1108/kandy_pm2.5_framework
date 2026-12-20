@@ -85,9 +85,10 @@ def network_means(d: pd.DataFrame, col: str = "est") -> pd.Series:
     return d.groupby("network")[col].mean()
 
 
-def upper_bound(d: pd.DataFrame, level: float = 0.90, n_boot: int = 2000, seed: int = 20261217,
+def upper_bound(d: pd.DataFrame, level: float = 0.95, n_boot: int = 10000, seed: int = 20261218,
                 force: Optional[str] = None) -> float:
-    """One-sided upper `level` bound of the network-weighted mean (cluster-t below 15 networks, else bootstrap)."""
+    """Upper end of the two-sided 90 % interval (spec PR #1: upper_quantile 0.95, B 10000, seed 20261218)
+    of the network-weighted mean (cluster-t below 15 networks, else bootstrap)."""
     nm = network_means(d).to_numpy()
     M = len(nm)
     method = force or ("t" if M < 15 else "boot")
@@ -114,7 +115,9 @@ def choose_lambda(theta_x_minus_m: pd.DataFrame) -> dict:
     out = {}
     for k, g in theta_x_minus_m.groupby("k"):
         nm = g.groupby(["lam", "network"]).est.mean().groupby("lam").mean()
-        out[int(k)] = float(nm.idxmin())
+        best = nm.min()
+        # tie -> largest lambda (spec: nearest pure reading)
+        out[int(k)] = float(nm[np.isclose(nm, best, rtol=0, atol=1e-12)].index.max())
     return out
 
 

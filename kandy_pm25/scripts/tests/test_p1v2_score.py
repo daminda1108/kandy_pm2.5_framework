@@ -249,3 +249,9 @@ def test_engine_contain_df_and_both_must_reject():
     r = pm.run_engine(pm.make_job("t", d, "less")).iloc[0]
     assert r.df_reml == 9                            # F9: contain df = networks - 1 for the intercept model
     assert r.p == max(r.p_reml, r.p_cr2)
+
+
+def test_choose_lambda_tie_goes_to_largest():
+    rows = [dict(city=f"c{n}", network=f"n{n}", k=1, lam=lam, est=0.0 if lam >= 0.5 else 1.0)
+            for n in range(3) for lam in (0.0, 0.5, 0.8, 1.0)]
+    assert pm.choose_lambda(pd.DataFrame(rows))[1] == pytest.approx(1.0)
