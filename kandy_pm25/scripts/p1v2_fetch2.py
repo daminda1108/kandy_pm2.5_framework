@@ -1759,6 +1759,10 @@ def _overpass_query(b):
             f'relation["landuse"="industrial"]["type"="multipolygon"]({bb}););out geom qt;')
 
 
+class OverpassRefused(RuntimeError):
+    pass
+
+
 def _overpass_split(b, depth, why):
     if depth >= 3:
         raise RuntimeError(f"Overpass overloaded even on a small tile ({why})")
@@ -1795,6 +1799,9 @@ def _overpass_get(b, depth=0):
                         return _overpass_split(b, depth, "client timeout")
                 time.sleep(min(120, 20 * 2 ** k))
                 continue
+            if "automated or high-volume use" in r.text[:2000] or "browser-based and human-operated" in r.text[:2000]:
+                # overpass-api.de policy (seen 2026-12-20): the public endpoint refuses automated use. Respect it.
+                raise OverpassRefused(f"{host} refuses automated use")
             if r.status_code in (502, 504):
                 last = f"HTTP {r.status_code}"
                 heavy += 1
@@ -2025,6 +2032,9 @@ def osm_targeted(dry, only=None):
             br.ok()
         except (SystemExit, ItemBudget):
             raise
+        except OverpassRefused as e:
+            log(f"  osm_targeted: {e}; remaining {len(over)} Overpass centres left PENDING (needs another source)")
+            return PENDING
         except Exception as e:                                           # noqa: BLE001
             log(f"  osm_targeted {c}: FAILED {type(e).__name__}: {str(e)[:160]} (pending)")
             status = PENDING
