@@ -3,6 +3,7 @@
 Known-answer checks (closed form), the §12.5 planted-leak tests that live at this level, Amendment 3 rules
 (F3 pooled V, F5/F7 margins, A2/A6 choice rules, A3/A5 free-estimate guards)."""
 import shutil
+import subprocess
 
 import numpy as np
 import pandas as pd
@@ -242,7 +243,16 @@ def test_choose_lambda_minimises_network_mean():
     assert pm.choose_lambda(pd.DataFrame(rows))[1] == pytest.approx(0.6)
 
 
-@pytest.mark.skipif(shutil.which("Rscript") is None, reason="R not installed")
+def _r_engine_available() -> bool:
+    """Rscript with metafor and clubSandwich (CI runners have R but not these packages)."""
+    if shutil.which("Rscript") is None:
+        return False
+    r = subprocess.run(["Rscript", "-e", "quit(status = !all(sapply(c('metafor','clubSandwich'), requireNamespace, quietly = TRUE)))"],
+                       capture_output=True)
+    return r.returncode == 0
+
+
+@pytest.mark.skipif(not _r_engine_available(), reason="R with metafor and clubSandwich not installed")
 def test_engine_contain_df_and_both_must_reject():
     rng = np.random.default_rng(0)
     d = pd.DataFrame(dict(city=[f"c{i}" for i in range(30)], network=np.repeat(range(10), 3),
