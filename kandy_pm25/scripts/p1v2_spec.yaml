@@ -1,0 +1,193 @@
+# Paper 1 v2 -- frozen specification (gate `p1v2-spec`).
+#
+# Sources: docs/p1v2_plan/12_INTEGRATED_PLAN_v2.md (frozen plan, tag p1v2-plan-frozen) with
+# docs/p1v2_plan/14_AMENDMENT_2026-12-18.md (Amendment 3) applied. Where the two differ, the amendment wins.
+# Every value below is read by scripts/p1v2_spec.py, and scripts/tests/test_p1v2_spec.py checks that the code
+# constants equal these values. Change both together, before the step they affect, by a dated amendment.
+#
+# Status: DRAFT until the author reads it and the tag `p1v2-spec` is set. Nothing has been scored.
+
+spec_version: "p1v2-spec-2026-12-20-draft"
+plan: "docs/p1v2_plan/12_INTEGRATED_PLAN_v2.md"
+plan_sha256_prefix: "3e215b8e"
+amendments: ["docs/p1v2_plan/14_AMENDMENT_2026-12-18.md"]
+
+# ── novelty statement (plan §2, verbatim) ───────────────────────────────────────────────────────
+novelty: |
+  Prior work this study builds on and must be distinguished from:
+  - Bajgain et al. 2026 (ACS ES&T Air, doi 10.1021/acsestair.6c00035): the error of a subsample of a monitoring
+    network against the network's own mean. It addresses the k >= 1 segment of our curve.
+  - US EPA network assessment guidance and the NetAssess tools (removal bias, area served) [verify current version and
+    citation]: which existing monitors are redundant within a network.
+  - Malings et al. 2020 [verify which 2020 paper is meant and what it estimates before citing; re-read it per R12].
+  - Model-monitor fusion: the space-time downscaler of Berrocal, Gelfand & Holland (2010, JABES), EPA's fused
+    air-quality surfaces, and satellite-ground products calibrated to monitors (van Donkelaar/ACAG) [verify citations].
+    These estimate a field given monitors.
+
+  What this study adds:
+  1. The k = 0 -> 1 step, measured against the best admissible free estimate. The value of the first monitor is
+     measured against a free estimate that uses every input available for an unmonitored city: CAMS, ERA5, fire,
+     inventories, calendar and geography. It is trained out of network and out of footprint, and every arm runs under
+     one information clock. Prior network-thinning work starts from a network that already exists. Fusion work assumes
+     the monitors exist.
+  2. How much that value varies between networks, and whether it can be predicted for a city with no monitor. This is
+     tested on networks that the prediction never saw (H3), and in time on a year that had not happened when the
+     models were frozen.
+  3. A reference-grade, population-weighted truth, blocked at 2 km and fixed across k, scored on local days across
+     many networks and continents, with the free-estimate and station arms on one scale.
+  4. Where the stations come from: an operator siting rule against random siting, relative to F*, and the dependence
+     of the curve on ventilation, episodes and human activity (registered secondary and exploratory).
+
+  What it does not claim:
+  - The k >= 2 shape is the Bajgain-type curve, re-expressed relative to F* on reference networks. It is presented
+    that way.
+  - The error is measured against the network's own composite, not against an independent exposure field (§3.6).
+
+# Plan §3.6 + Amendment 3 F8: wording for the spec, abstract and limitations.
+estimand_wording: |
+  The target is the population-weighted composite of the network's own held-out reference sites. It shares the
+  network's instruments, calibration and siting philosophy with the input stations. theta therefore contains an
+  "agreement with your own network's scale" component that F* cannot have; theta_inf is a lower bound on the error
+  against the true population-weighted field; a bias shared by all monitors of a network is invisible to this
+  estimand. The noise-corrected theta* is an upper bound on the curve's steepness and raw theta a lower bound.
+
+# ── provenance lines (plan §5.4, R16; A4 cycle record) ─────────────────────────────────────────
+provenance:
+  CAMS_NRT: "assimilates satellite AOD and trace gases, not surface PM [verify for Cy49R1/50R1 against cycle notes]"
+  GFAS: "fire radiative power x emission factors"
+  EDGAR: "activity x emission factors"
+  ERA5: "no aerosol observations used as PM"
+  calendar: "no PM (holidays package pinned; fireworks_days.csv frozen at p1v2-spec)"
+
+# A4 (i): every CAMS cycle and GFAS version change with its date (first run on the new cycle).
+cams_cycles:
+  - {cycle: "48R1", start: null, end: "2024-11-11"}
+  - {cycle: "49R1", start: "2024-11-12", end: "2026-05-11"}
+  - {cycle: "50R1", start: "2026-05-12", end: null,
+     note: "first 12 UTC run 2026-05-12 per ECMWF CKB 'Implementation of IFS cycle 50R1 for CAMS'; brings GFAS 1.4.2 (MODIS + VIIRS FRP)"}
+gfas_versions:
+  - {version: "1.2", until: "2026-05-11", note: "[verify the GFAS version on 48R1/49R1 against the cycle notes]"}
+  - {version: "1.4.2", from: "2026-05-12"}
+# A4 (iv): ECMWF says e-suite (test) output is reachable via MARS/ADS; whether a 50R1 overlap with 49R1 is still
+# retrievable, and for which dates, is NOT yet verified. Until it is, (iii) the PM-free harmonisation is the rule.
+cams_parallel_run_overlap: {status: "unverified", fallback: "pm_free_subregion_month_ratio"}
+
+# ── calendar ───────────────────────────────────────────────────────────────────────────────────
+holidays_version: "0.107"
+fireworks_days_csv: "scripts/fireworks_days.csv"
+fireworks_range: ["2023-07-01", "2028-06-30"]
+
+# ── window and dates (plan §6) ─────────────────────────────────────────────────────────────────
+window:
+  data: ["2023-07-01", "2026-06-30"]
+  burn_in_days: 30
+  primary_scored: ["2023-07-31", "2026-05-11"]
+  out_of_era: ["2026-05-12", "2026-06-30"]
+  prospective: ["2027-04-01", "2028-03-31"]
+  prospective_slip: ["2027-07-01", "2028-06-30"]
+  prospective_slip_if_not_frozen_by: "2027-03-31"
+  prospective_scoring_after: "2028-06-30"
+
+# ── truth, partitions, panels (plan §3, §4) ────────────────────────────────────────────────────
+truth:
+  m_T: 3
+  m_T_sensitivity: 5
+  block_km: 2.0
+  partitions: 5
+  partitions_raised: 10
+  partition_attempts: 200
+  valid_day_weight_share: 0.80
+  weight_cap_share: 0.50
+  month_mean_min_days: 10
+  coverage_radius_km: 5.0
+  coverage_flag_below: 0.5
+  background_primary_if: {p1_city_share: 0.80, network_share: 0.90}
+k_grid: [0, 1, 2, 3, 5]
+k_exploratory: [8]
+orderings: 100
+orderings_raised: 400
+network_city_cap: 6
+
+# ── free estimate (plan §5.1; Amendment 3 A1, A2, A5) ──────────────────────────────────────────
+free_estimate:
+  exclusion_km: 300
+  exclusion_km_sensitivity: [100, 600]
+  max_training_cities_per_network: 10
+  min_truth_sites_per_training_city: 3
+  lightgbm:
+    n_estimators: 500
+    learning_rate: 0.03
+    num_leaves: 15
+    min_data_in_leaf: 200
+    feature_fraction: 0.8
+    bagging_fraction: 0.8
+    n_jobs: 1
+    deterministic: true
+    force_col_wise: true
+    seeds: [1, 2, 3, 4, 5]
+    monotone_increasing: ["cams_pm25_mean", "cams_pm25_3d_mean"]
+  time_block: {unit: "calendar_quarter", margin_days: 14}
+  # A2: candidates and choice rule, applied once on D. Delta = network-weighted mean over D cities of
+  # log(MSE_candidate / MSE_current), LONO + 300 km, time-blocked. A switch needs the bootstrap upper bound < 0.
+  fstar:
+    candidates: ["F1-log", "F1", "F1-linear", "F0"]
+    default: "F1"
+    sequence: [["F1-log", "F1"], ["F0", "current"]]
+    fallback: {"F1": "F1-linear", "F1-log": "F1-linear"}
+    upper_quantile: 0.95          # upper end of the two-sided 90 % network-bootstrap interval
+    # Why 0.95 (author: 'best option', 2026-12-20): F* is the denominator of every theta, so it should move off the
+    # default only on clear evidence. PM2.5 errors are multiplicative (episodes, dilution, CAMS level bias scale with
+    # concentration), so F1-log should clear even this bar if its old-frame gain (-0.19 [-0.30, -0.08]) holds on D.
+    bootstrap_B: 10000
+    bootstrap_seed: 20261218
+    log_back_transform: "duan_smearing_per_training_set"
+
+# ── station arms (plan §5.2; Amendment 3 A6) ───────────────────────────────────────────────────
+arms:
+  recal_window_days: 90
+  recal_shrink_n0: 14
+  floor_ugm3: 1.0
+  lambda:
+    grid_step: 0.02              # lambda_k in {0, 0.02, ..., 1}
+    objective: "network_weighted_mean_theta_X_vs_M"
+    tie_break: "largest"         # ties go to the lambda nearest pure reading (lambda = 1, X = M)
+    # A tie means the free estimate adds nothing on those days; the station's own reading is the physical measurement.
+  primary_arm_rule: {upper_quantile: 0.95, cluster_t_below_networks: 15}
+
+# ── uncertainty (plan §7; Amendment 3 F2, F3) ──────────────────────────────────────────────────
+bootstrap:
+  kind: "moving_block_days"
+  block_days: 30
+  B: 500
+  seed: 20261218
+  same_days_all_arms_and_k: true
+  v_c: "v_boot_only"              # S_part reported separately, enters only via the R rule
+confirmatory_v: "pooled_mean_of_entering_cities"   # F3; city V_c stays in descriptive fits and H3's PI
+
+# ── hypotheses and count rules (plan §4, §9; Amendment 3 F1, F5, F6, F7, Holm family) ──────────
+alpha: 0.05
+sesoi:
+  H2: -0.05129329438755058      # log 0.95; H2 tests theta_bar(X1 vs M1) < log 0.95 (F5)
+  H4: -0.10536051565782628      # log 0.90
+  HM1: 0.10
+branch_rule: {A_min_cn_networks: 8, A_min_cn_p1_cities: 25, A_needs_balance: true}
+count_rules:
+  H3_min_never_seen_networks: 20     # F7 (was 10)
+  H3_null_coverage: 0.70             # F7 cluster-t, df = networks - 1
+  H3_band: [0.70, 0.92]
+  H4_min_confirmation_p3_networks: 20  # F1 (replaces §4's 10)
+  HM1_power_alpha: 0.0125
+  HM1_min_power: 0.5
+  HM1_effect: 0.10
+  HM1_branch_A: "secondary"
+  family2_min_unseen_networks_branch_B: 10   # F6
+  P5_min_networks: 8
+  P8_min_networks: 5
+  P8_min_cities: 10
+engine:
+  cwb_R: 4999
+  cwb_seed: 20261217
+  cr2_min_df: 4
+  wildmeta_weights: null          # Webb if wildmeta offers it, else Rademacher; fixed at install
+  metafor_version: null           # recorded at install (F9)
+  r_size_rerun: {orderings: 100, bootstrap_draws: 500}
