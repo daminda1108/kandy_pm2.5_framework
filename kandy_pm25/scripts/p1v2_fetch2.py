@@ -2,8 +2,14 @@
 
 Companion to p1v2_fetch.py (station feeds; NOT edited here). Same contract: every unit is written atomically (temp file +
 os.replace), an existing output means the unit is done, `night_guard.check()` runs before each unit (exit 75 when the
-night window closes), a source that fails is logged and left PENDING without blocking the others, and --dry-run touches
-only metadata (HEAD, catalogue, Earth Engine asset info, CDS/ADS cost estimates). It writes nothing in a dry run.
+night window closes), a source that fails is logged and left PENDING without blocking the others.
+
+Failure containment (2026-12-19, after a night lost to one item): every item has a circuit breaker (BREAKER_N consecutive
+failures -> PENDING, next item); an Earth Engine or CDS/ADS unit whose remote job failed UNIT_MAX_FAILS times is not
+resubmitted; the long items have a wall-clock budget per run (ITEM_BUDGET_S); CDS/ADS keep at most DS_MAX_QUEUED jobs
+queued per item. --dry-run checks metadata (HEAD, catalogue, asset info, CDS/ADS cost estimates) AND runs one real test
+unit per item where cheap: Earth Engine series = one centre x one day computed synchronously and passed through the
+local-day aggregation; static reductions = one centre; clips = one clip. Nothing is stored in a dry run.
 
   python scripts/p1v2_fetch2.py [--dry-run] ITEM          (ITEM list: `python scripts/p1v2_fetch2.py -h`; `all` = ORDER)
 
@@ -72,8 +78,39 @@ def log(msg: str) -> None:
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
+BREAKER_N = 5               # consecutive failures that stop an item for this run (left PENDING; next item starts)
+UNIT_MAX_FAILS = 3          # an Earth Engine / CDS unit whose task failed this often is not resubmitted (PENDING)
+ITEM_BUDGET_S = {           # wall-clock cap per item per run, so one long item cannot starve the rest of the night
+    "osm_targeted": 75 * 60, "ghs_pop": 100 * 60, "landscan": 30 * 60, "worldpop": 90 * 60,
+}
+_ITEM_DEADLINE: float | None = None
+
+
+class ItemBudget(BaseException):
+    """Raised by guard() when the current item has used its ITEM_BUDGET_S; main() marks the item PENDING."""
+
+
+class Breaker:
+    """N consecutive failures -> tripped. ok() resets the count."""
+
+    def __init__(self, item: str, n: int = BREAKER_N):
+        self.item, self.n, self.k = item, n, 0
+
+    def ok(self) -> None:
+        self.k = 0
+
+    def fail(self) -> bool:
+        self.k += 1
+        if self.k >= self.n:
+            log(f"  {self.item}: {self.n} consecutive failures - circuit breaker, item left PENDING, moving on")
+            return True
+        return False
+
+
 def guard() -> None:
     night_guard.check(MARGIN_S)
+    if _ITEM_DEADLINE is not None and time.time() > _ITEM_DEADLINE:
+        raise ItemBudget("item time budget used")
 
 
 def write_bytes(dest: Path, data: bytes) -> None:
@@ -155,6 +192,7 @@ def note_size(item: str, n) -> None:
 def simple_files(item: str, units: list[tuple[str, Path]], dry: bool) -> str:
     """Plain URL -> file units."""
     status = DONE
+    br = Breaker(item)
     for url, dest in units:
         if dest.exists():
             log(f"  {item} {dest.name}: cached")
@@ -165,13 +203,20 @@ def simple_files(item: str, units: list[tuple[str, Path]], dry: bool) -> str:
             log(f"  {item} {dest.name}: HEAD {code} {mb(n)}  {url}")
             if code != 200:
                 status = PENDING
+                if br.fail():
+                    break
+            else:
+                br.ok()
             continue
         guard()
         try:
             log(f"  {item} {dest.name}: {mb(download(url, dest))}")
+            br.ok()
         except Exception as e:                                           # noqa: BLE001
             log(f"  {item} {dest.name}: FAILED {type(e).__name__}: {str(e)[:120]} (pending)")
             status = PENDING
+            if br.fail():
+                break
     return status
 
 
@@ -369,13 +414,28 @@ def drive_files(prefix: str) -> dict[str, str]:
     return out
 
 
-class GeeTable:
-    """One Drive table per unit (a month, or 'static'); state in <dir>/tasks.json; output <dir>/raw/<unit>.csv."""
+INFLIGHT: dict[str, int] = {}     # item -> export tasks submitted and not yet terminal (read by gee_drain)
 
-    def __init__(self, name: str, units: list[str], build, tag: str):
-        self.name, self.units, self.build, self.tag = name, units, build, tag
+
+class GeeTable:
+    """One Drive table per unit (a month, or 'static'); state in <dir>/tasks.json; output <dir>/raw/<unit>.csv.
+
+    Circuit breakers: a unit whose export FAILED UNIT_MAX_FAILS times is not resubmitted (logged, PENDING; delete its
+    `fails` entry in tasks.json to retry); BREAKER_N consecutive submit errors stop submitting for this run."""
+
+    def __init__(self, name: str, units: list[str], build, tag: str, sel: list[str] | None = None):
+        self.name, self.base_units, self.build, self.tag, self.sel = name, units, build, tag, sel
         self.dir = DRV / tag / name
         self.state_f = self.dir / "tasks.json"
+        self.split = set(read_json(self.state_f, {}).get("_split", []))
+
+    @property
+    def units(self):
+        """Quarter units, except a quarter whose export failed, which is split into its months."""
+        out = []
+        for u in self.base_units:
+            out += unit_months(u) if u in self.split else [u]
+        return out
 
     def out(self, u):
         return self.dir / "raw" / f"{u}.csv"
@@ -384,21 +444,27 @@ class GeeTable:
         return f"p1v2_{self.name}_{self.tag}_{u}"
 
     def selectors(self, fc):
-        """All property names of the first feature except system:index (and no .geo: features carry no geometry)."""
+        """Explicit column list when the item gives one (cheap, and keeps columns that the first feature lacks, e.g.
+        the CAMS centroid rows); else all property names of the first feature except system:* (computes one row)."""
+        if self.sel:
+            return list(self.sel)
         names = ee_init().Feature(fc.first()).propertyNames().getInfo()
         return [x for x in names if not x.startswith("system:")]
 
     def todo(self):
         return [u for u in self.units if not self.out(u).exists()]
 
-    def run(self, dry: bool, max_submit: int = 40) -> str:
+    def run(self, dry: bool, max_submit: int | None = None) -> str:
         """Submit / poll / download. Free Drive space is checked before submitting (exports are kept small: no
         system:index or geometry column), and an export is moved to the Drive TRASH (reversible) once its local copy
         has parsed."""
         todo = self.todo()
         st = read_json(self.state_f, {})
+        fails = st.setdefault("_fails", {})
+        self.split = set(st.setdefault("_split", []))
         log(f"  {self.name} [{self.tag}]: {len(self.units)} units, {len(self.units) - len(todo)} done, {len(todo)} left; "
             f"{sum(1 for u in todo if u in st)} tasks already submitted")
+        INFLIGHT[self.name] = 0
         if dry or not todo:
             return DONE
         ee = ee_init()
@@ -409,62 +475,127 @@ class GeeTable:
                 status[s["id"]] = s
         ready = []
         for u in todo:
-            s = status.get(st.get(u, {}).get("task"))
-            if s is None:
+            if u not in st:
                 continue
-            if s["state"] == "COMPLETED":
+            s = status.get(st[u]["task"])
+            if s is None or s["state"] == "UNKNOWN":
+                log(f"  {self.name} {u}: task {st[u]['task']} unknown to Earth Engine (resubmitting)")
+                st.pop(u)
+            elif s["state"] == "COMPLETED":
                 ready.append(u)
             elif s["state"] in ("FAILED", "CANCELLED"):
-                log(f"  {self.name} {u}: task {s['state']}: {s.get('error_message', '')[:160]} (resubmitting)")
+                fails[u] = fails.get(u, 0) + 1
+                log(f"  {self.name} {u}: task {s['state']} ({fails[u]}/{UNIT_MAX_FAILS}): "
+                    f"{s.get('error_message', '')[:200]}")
                 st.pop(u)
+                if "Q" in u and s["state"] == "FAILED":            # a failed quarter is retried as three months
+                    self.split.add(u)
+                    st["_split"] = sorted(self.split)
+                    log(f"  {self.name} {u}: split into months {unit_months(u)}")
+            else:
+                INFLIGHT[self.name] += 1
         if ready:
             files = drive_files(f"p1v2_{self.name}_{self.tag}_")
             svc = drive_service()
             for u in ready:
                 fid = files.get(self.prefix(u))
                 if not fid:
+                    # Drive listing can lag the task by a minute; give it UNIT_MAX_FAILS polls, then resubmit
+                    st[u]["nofile"] = st[u].get("nofile", 0) + 1
+                    log(f"  {self.name} {u}: task COMPLETED but no Drive file yet (poll {st[u]['nofile']})")
+                    if st[u]["nofile"] > UNIT_MAX_FAILS:
+                        fails[u] = fails.get(u, 0) + 1
+                        st.pop(u)
+                    else:
+                        INFLIGHT[self.name] += 1
                     continue
                 guard()
                 data = svc.files().get_media(fileId=fid).execute()
                 pd.read_csv(io.BytesIO(data), nrows=5)                   # must parse before it lands
                 write_bytes(self.out(u), data)
+                st.pop(u)
                 log(f"  {self.name} {u}: {mb(len(data))}")
                 try:
                     svc.files().update(fileId=fid, body={"trashed": True}).execute()
                 except Exception as e:                                   # noqa: BLE001
                     log(f"  {self.name} {u}: could not move the Drive copy to trash ({type(e).__name__})")
+        write_json(self.state_f, st)
+        if max_submit is None:                                       # keep at most GEE_MAX_INFLIGHT per item queued,
+            max_submit = max(0, GEE_MAX_INFLIGHT - INFLIGHT[self.name])  # so the FIFO queue interleaves the items
         n = 0
         free = drive_free_gb()
-        if free is not None and free < DRIVE_MIN_FREE_GB:
+        if free is None:
+            log(f"  {self.name}: Drive quota unreadable; submitting anyway")
+        elif free < DRIVE_MIN_FREE_GB:
             log(f"  {self.name}: Drive has {free:.1f} GB free (< {DRIVE_MIN_FREE_GB} GB); no new exports this run. "
                 "User action if this persists: empty the Drive trash (finished exports are moved there).")
             max_submit = 0
+        gave_up = [u for u in self.todo() if u not in st and fails.get(u, 0) >= UNIT_MAX_FAILS]
+        if gave_up:
+            log(f"  {self.name}: {len(gave_up)} units failed {UNIT_MAX_FAILS}x and are not resubmitted: {gave_up[:6]}")
+        br = Breaker(self.name)
         for u in self.todo():
-            if u in st or n >= max_submit:
+            if u in st or u in gave_up or n >= max_submit:
                 continue
             guard()
-            fc = self.build(u)
-            task = ee.batch.Export.table.toDrive(collection=fc, description=self.prefix(u)[:100], folder=GEE_FOLDER,
-                                                 fileNamePrefix=self.prefix(u), fileFormat="CSV",
-                                                 selectors=self.selectors(fc))
-            task.start()
+            try:
+                fc = self.build(u)
+                task = ee.batch.Export.table.toDrive(collection=fc, description=self.prefix(u)[:100],
+                                                     folder=GEE_FOLDER, fileNamePrefix=self.prefix(u),
+                                                     fileFormat="CSV", selectors=self.selectors(fc))
+                task.start()
+                br.ok()
+            except (SystemExit, ItemBudget):
+                raise
+            except Exception as e:                                       # noqa: BLE001
+                log(f"  {self.name} {u}: submit FAILED {type(e).__name__}: {str(e)[:200]}")
+                if br.fail():
+                    break
+                continue
             st[u] = {"task": task.id, "submitted": time.strftime("%Y-%m-%d %H:%M:%S")}
             write_json(self.state_f, st)
             n += 1
+            INFLIGHT[self.name] += 1
         if n:
             log(f"  {self.name}: submitted {n} export tasks")
         write_json(self.state_f, st)
         return DONE if not self.todo() else PENDING
 
 
+GEE_MAX_INFLIGHT = 4        # export tasks queued per item at a time (drain tops up): the Earth Engine batch queue is
+                            # FIFO and dispatched ~1 task per 15 min on 2026-12-19, so one item must not fill it
+
+
 def month_units():
-    return [p.strftime("%Y%m") for p in MONTHS]
+    """Export units: calendar QUARTERS clipped to MONTHS (13 per series instead of 38: on 2026-12-19 the batch queue,
+    not compute, was the bottleneck). A quarter whose export fails is split into months (GeeTable)."""
+    return [str(q) for q in pd.period_range(MONTHS[0], MONTHS[-1], freq="Q")]
+
+
+def unit_months(u) -> list[str]:
+    a, b = month_bounds(u)
+    return [m.strftime("%Y%m") for m in pd.period_range(a, b - pd.Timedelta(days=1), freq="M")]
+
+
+_PROBE_DAY = False     # dry-run test unit: month_range() returns the first DAY of the unit only
+
+
+def month_bounds(u) -> tuple[pd.Timestamp, pd.Timestamp]:
+    """[start, end) of a unit: 'YYYYQn' (clipped to MONTHS) or 'YYYYMM'."""
+    if "Q" in u:
+        q = pd.Period(u, "Q")
+        a = max(q.start_time, MONTHS[0].start_time)
+        b = min((q + 1).start_time, (MONTHS[-1] + 1).start_time)
+    else:
+        p = pd.Period(u, "M")
+        a, b = p.start_time, (p + 1).start_time
+    return a, (a + pd.Timedelta(days=1)) if _PROBE_DAY else b
 
 
 def month_range(u):
     ee = ee_init()
-    p = pd.Period(u, "M")
-    return ee.Date(p.start_time.strftime("%Y-%m-%d")), ee.Date((p + 1).start_time.strftime("%Y-%m-%d"))
+    a, b = month_bounds(u)
+    return ee.Date(a.strftime("%Y-%m-%d")), ee.Date(b.strftime("%Y-%m-%d"))
 
 
 def check_ic(asset, bands, first, last, dry_label):
@@ -481,17 +612,72 @@ def check_ic(asset, bands, first, last, dry_label):
     return not miss and info["n0"] > 0 and info["n1"] > 0
 
 
-def gee_series(name, asset, bands, build, dry, rows_per_unit, first=None, last=None, units=None):
+PROBE_CAND = "px_AT_+047.07_+0015.43"     # dry-run test centre (Graz: populated, UTC+1 with DST)
+
+
+def probe_rows(rows):
+    return [r for r in rows if r["cand_id"] == PROBE_CAND] or rows[:1]
+
+
+def gee_probe(name, fc_fn, sel, rows, src=None) -> bool:
+    """Dry-run test unit: ONE centre x ONE day computed synchronously (getInfo; nothing exported or stored), checked
+    against the export column list, then run through the same local-day aggregation as the real files."""
+    global _PROBE_DAY
+    import numpy as np
+    _PROBE_DAY = True
+    try:
+        t0 = time.time()
+        feats = fc_fn().getInfo()["features"]
+    finally:
+        _PROBE_DAY = False
+    X = pd.DataFrame([f["properties"] for f in feats])
+    if not len(X):
+        log(f"  {name}: TEST UNIT returned no rows")
+        return False
+    if sel:
+        X = X[[c for c in sel if c in X.columns]]
+        miss = [c for c in sel if c not in X.columns and c not in _CENTROID_ONLY]
+        if miss:
+            log(f"  {name}: TEST UNIT export columns missing {miss}")
+            return False
+    D = daily_frame([X], src or name, _tz_map(rows), "uc")
+    means = {c: float(f"{float(D[c].iloc[0]):.4g}") for c in D.columns if c.endswith(("_mean", "_mm"))} if D is not None \
+        else {}
+    ok = D is not None and any(np.isfinite(v) for v in means.values())
+    if "kind" in X.columns:
+        C = daily_frame([X], src or name, _tz_map(rows), "centroid")
+        cm = {c: float(f"{float(C[c].iloc[0]):.4g}") for c in C.columns if c.endswith("_mean")} if C is not None else {}
+        ok = ok and any(np.isfinite(v) for v in cm.values())
+        log(f"  {name}: TEST UNIT centroid {str(cm)[:300]}")
+    log(f"  {name}: TEST UNIT {len(X)} rows in {time.time() - t0:.0f} s -> "
+        f"{'none' if D is None else len(D)} local days; {str(means)[:600]} -> {'OK' if ok else 'FAILED'}")
+    return ok
+
+
+_CENTROID_ONLY: set[str] = set()
+
+
+def pw_sel(bands, extra=()):
+    """Export columns of a popweighted() series."""
+    return [f"{b}_ws" for b in bands] + ["w", "cand_id", "t_ms"] + list(extra)
+
+
+def gee_series(name, asset, bands, build, dry, rows_per_unit, first=None, last=None, units=None, sel=None, src=None):
     tag, rows = geometry()
     units = units or month_units()
     if dry:
         ok = check_ic(asset, bands, first or MONTHS[0].start_time, last or (MONTHS[-1] + 1).start_time, name)
         cols = 2 * len(bands) + 3
-        note_size(name, len(GeeTable(name, units, None, tag).todo()) * rows_per_unit * len(rows) * cols * 11)
-        log(f"  {name}: geometry {tag} ({len(rows)} centres); {len(units)} monthly Drive exports; "
-            f"~{rows_per_unit * len(rows):,} rows each")
+        months = sum(len(unit_months(u)) for u in GeeTable(name, units, None, tag).todo())
+        note_size(name, months * rows_per_unit * len(rows) * cols * 11)
+        log(f"  {name}: geometry {tag} ({len(rows)} centres); {len(units)} quarterly Drive exports "
+            f"(~{rows_per_unit * len(rows) * 3:,} rows each)")
         if not ok:
             log(f"  {name}: asset check FAILED (see above)")
+            return PENDING
+        pr = probe_rows(rows)
+        u = units[len(units) // 2]
+        if not gee_probe(name, lambda: build(u, ee_polys(pr), pr), sel, pr, src):
             return PENDING
     polys = None
 
@@ -500,7 +686,7 @@ def gee_series(name, asset, bands, build, dry, rows_per_unit, first=None, last=N
         if polys is None:
             polys = ee_polys(rows)
         return build(u, polys, rows)
-    return GeeTable(name, units, b, tag).run(dry)
+    return GeeTable(name, units, b, tag, sel=sel).run(dry)
 
 
 # CAMS NRT ─────────────────────────────────────────────────────────────────────────────────────
@@ -533,7 +719,8 @@ def cams_nrt(dry):
                     "fh": img.get("model_forecast_hour")}
             return f1.map(lambda f: f.set(meta).set("kind", "uc")).merge(f2.map(lambda f: f.set(meta)))
         return col.map(one).flatten()
-    return gee_series("cams_nrt", "ECMWF/CAMS/NRT", CAMS_BANDS, build, dry, rows_per_unit=31 * 8 * 2)
+    return gee_series("cams_nrt", "ECMWF/CAMS/NRT", CAMS_BANDS, build, dry, rows_per_unit=31 * 8 * 2,
+                      sel=pw_sel(CAMS_BANDS, ("init", "fh", "kind")) + CAMS_BANDS)
 
 
 ERA5_BANDS = ["boundary_layer_height", "temperature_2m", "dewpoint_temperature_2m", "u_component_of_wind_10m",
@@ -548,7 +735,8 @@ def era5(dry):
         a, b = month_range(u)
         col = ee.ImageCollection("ECMWF/ERA5/HOURLY").filterDate(a, b).select(ERA5_BANDS)
         return col.map(lambda img: popweighted(img, ERA5_BANDS, polys)).flatten()
-    return gee_series("era5", "ECMWF/ERA5/HOURLY", ERA5_BANDS, build, dry, rows_per_unit=31 * 24)
+    return gee_series("era5", "ECMWF/ERA5/HOURLY", ERA5_BANDS, build, dry, rows_per_unit=31 * 24,
+                      sel=pw_sel(ERA5_BANDS))
 
 
 def imerg(dry):
@@ -560,7 +748,7 @@ def imerg(dry):
         a, b = month_range(u)
         col = ee.ImageCollection("NASA/GPM_L3/IMERG_V07").filterDate(a, b).select(bands)
         return col.map(lambda img: popweighted(img, bands, polys, valid_band="precipitation")).flatten()
-    return gee_series("imerg", "NASA/GPM_L3/IMERG_V07", bands, build, dry, rows_per_unit=31 * 48)
+    return gee_series("imerg", "NASA/GPM_L3/IMERG_V07", bands, build, dry, rows_per_unit=31 * 48, sel=pw_sel(bands))
 
 
 MERRA_BANDS = ["TOTEXTTAU", "DUEXTTAU", "OCEXTTAU", "BCEXTTAU", "SUEXTTAU", "SSEXTTAU", "DUSMASS25", "SO4SMASS"]
@@ -573,7 +761,8 @@ def merra2(dry):
         a, b = month_range(u)
         col = ee.ImageCollection("NASA/GSFC/MERRA/aer/2").filterDate(a, b).select(MERRA_BANDS)
         return col.map(lambda img: popweighted(img, MERRA_BANDS, polys)).flatten()
-    return gee_series("merra2", "NASA/GSFC/MERRA/aer/2", MERRA_BANDS, build, dry, rows_per_unit=31 * 24)
+    return gee_series("merra2", "NASA/GSFC/MERRA/aer/2", MERRA_BANDS, build, dry, rows_per_unit=31 * 24,
+                      sel=pw_sel(MERRA_BANDS))
 
 
 def maiac(dry):
@@ -583,8 +772,8 @@ def maiac(dry):
     def build(u, polys, rows):
         ee = ee_init()
         a, b = month_range(u)
-        p = pd.Period(u, "M")
-        days = ee.List([d.strftime("%Y-%m-%d") for d in pd.date_range(p.start_time, p.end_time.normalize())])
+        a0, b0 = month_bounds(u)
+        days = ee.List([d.strftime("%Y-%m-%d") for d in pd.date_range(a0, b0 - pd.Timedelta(days=1))])
         gran = ee.ImageCollection("MODIS/061/MCD19A2_GRANULES").filterDate(a, b).filterBounds(polys.geometry())
         pop = ee_pop()
 
@@ -602,22 +791,23 @@ def maiac(dry):
             return fc.map(lambda f: ee.Feature(None, f.toDictionary()).set("t_ms", d.millis()))
         return ee.FeatureCollection(days.map(day)).flatten()
     return gee_series("maiac", "MODIS/061/MCD19A2_GRANULES", ["Optical_Depth_055", "AOD_QA"], build, dry,
-                      rows_per_unit=31)
+                      rows_per_unit=31, sel=["aod_ws", "w_valid", "w_all", "n_valid", "n_all", "cand_id", "t_ms"])
 
 
+V1_END = pd.Timestamp("2026-01-02")
 V2_START = pd.Timestamp("2025-08-05")      # first v2 analysis image 2025-08-04T09 UTC (checked 2026-12-17)
 
 
 def geoscf(dry):
     """GEOS-CF (F1+ sensitivity only): v1 replay tavg1hr through 2026-01-02, then v2 analysis tavg1hr. Bands are
     the PM2.5 columns present in each version (matched by name)."""
-    v1u = [u for u in month_units() if u <= "202601"]
-    v2u = [u for u in month_units() if u >= "202508"]               # overlap months give a v1/v2 bridge
+    v1u = [u for u in month_units() if month_bounds(u)[0] < V1_END]
+    v2u = [u for u in month_units() if month_bounds(u)[1] > V2_START]  # overlap gives a v1/v2 bridge
     res = []
     for ver, asset, units in [("v1", "NASA/GEOS-CF/v1/rpl/tavg1hr", v1u), ("v2", "NASA/GEOS-CF/v2/ana/tavg1hr", v2u)]:
         try:
             ee = ee_init()
-            d0 = pd.Period(units[0], "M").start_time if ver == "v1" else V2_START
+            d0 = month_bounds(units[0])[0] if ver == "v1" else V2_START
             bn = ee.ImageCollection(asset).filterDate(d0.strftime("%Y-%m-%d"),
                                                       (d0 + pd.Timedelta(days=3)).strftime("%Y-%m-%d")).first().bandNames().getInfo()
         except Exception as e:                                           # noqa: BLE001
@@ -635,10 +825,9 @@ def geoscf(dry):
             a, b = month_range(u)
             col = ee.ImageCollection(asset).filterDate(a, b).select(bands)
             return col.map(lambda img: popweighted(img, bands, polys)).flatten()
-        last = min((pd.Period(units[-1], "M") + 1).start_time, pd.Timestamp("2026-01-02") if ver == "v1"
-                   else (pd.Period(units[-1], "M") + 1).start_time)
+        last = min(month_bounds(units[-1])[1], V1_END) if ver == "v1" else month_bounds(units[-1])[1]
         res.append(gee_series(f"geoscf_{ver}", asset, bands, build, dry, rows_per_unit=31 * 24, units=units,
-                              first=d0, last=last))
+                              first=d0, last=last, sel=pw_sel(bands)))
     return PENDING if PENDING in res else DONE
 
 
@@ -661,10 +850,15 @@ def firms(dry):
             fc = x.reduceRegions(collection=rings, reducer=ee.Reducer.sum(), scale=2000, tileScale=4)
             return fc.map(lambda f: ee.Feature(None, f.toDictionary()).set("t_ms", img.get("system:time_start")))
         return col.map(one).flatten()
+    sel = ["fire", "fire_c50", "r_km", "cand_id", "t_ms"]
     if dry:
-        check_ic("FIRMS", ["T21", "confidence"], MONTHS[0].start_time, (MONTHS[-1] + 1).start_time, "firms")
-        note_size("firms", len(month_units()) * 31 * 2 * len(rows) * 6 * 8)
-    return GeeTable("firms", month_units(), lambda u: build(u, None), tag).run(dry)
+        ok = check_ic("FIRMS", ["T21", "confidence"], MONTHS[0].start_time, (MONTHS[-1] + 1).start_time, "firms")
+        note_size("firms", len(MONTHS) * 31 * 2 * len(rows) * 6 * 8)
+        pr = probe_rows(rows)
+        u = month_units()[len(month_units()) // 2]
+        if not (ok and gee_probe("firms", lambda: build(u, None, pr), sel, pr)):
+            return PENDING
+    return GeeTable("firms", month_units(), lambda u: build(u, None), tag, sel=sel).run(dry)
 
 
 def firms_viirs(dry):
@@ -704,6 +898,16 @@ def gee_static(name, build, dry, cols):
     if dry:
         log(f"  {name}: geometry {tag} ({len(rows)} centres); 1 Drive export")
         note_size(name, len(rows) * cols * 12)
+        pr = probe_rows(rows)
+        t0 = time.time()
+        feats = build(ee_polys(pr), pr).getInfo()["features"]          # test unit: one centre, synchronous
+        props = [f["properties"] for f in feats]
+        num = {k: float(f"{v:.4g}") for p in props for k, v in p.items() if isinstance(v, (int, float))}
+        ok = bool(props) and any(v not in (0, None) for v in num.values())
+        log(f"  {name}: TEST UNIT {len(props)} rows in {time.time() - t0:.0f} s: {str(num)[:500]} -> "
+            f"{'OK' if ok else 'FAILED'}")
+        if not ok:
+            return PENDING
     polys = None
 
     def b(u):
@@ -769,37 +973,71 @@ def viirs(dry):
     return gee_static("viirs", build, dry, cols=5)
 
 
-def gee_clips(name, image_fn, scale_note, dry, per_clip_bytes):
-    """Per-centre GeoTIFF clips in the image's NATIVE grid (no resampling) via getDownloadURL (small, synchronous)."""
+def gee_clips(name, image_fn, scale_note, dry, per_clip_bytes, nodata=None):
+    """Per-centre clips in the image's NATIVE grid (no resampling), via getDownloadURL (small, synchronous).
+
+    Earth Engine cannot write GeoTIFFs in some native projections (GHS-POP's Mollweide WKT: HTTP 400 "Unable to write
+    GeoTIFFs in projection"), so every clip is fetched as NPY over the centre's bounding rectangle, together with the
+    native-grid pixel indices (ee.Image.pixelCoordinates), and stored as `<cand_id>.npz` with keys `value`, `col`,
+    `row` plus the projection (wkt or crs, transform). The rectangle is not masked: mask to the centre polygon
+    locally; source-masked pixels are NaN. A circuit breaker stops the item after 5 consecutive failures, so one broken item cannot use a night."""
+    import io
+    import json
+    import numpy as np
     tag, rows = geometry()
     out = STATIC / name / tag
-    todo = [r for r in rows if not (out / f"{r['cand_id']}.tif").exists()]
+    todo = [r for r in rows if not (out / f"{r['cand_id']}.npz").exists()]
     log(f"  {name}: {len(rows)} clips ({scale_note}), {len(todo)} to fetch")
     note_size(name, len(todo) * per_clip_bytes if dry else 0)
     if not todo:
         return DONE
     ee = ee_init()
     img = image_fn()
-    proj = img.projection().getInfo()
-    proj["crs"] = proj.get("crs") or proj.get("wkt")
-    status = DONE
-    for i, r in enumerate(todo):
+    pr = img.projection()
+    proj = pr.getInfo()
+    crs = proj.get("crs") or proj.get("wkt")
+    band = img.bandNames().getInfo()[0]
+    full = img.unmask(-9999).rename("value").addBands(ee.Image.pixelCoordinates(pr).toInt32().rename(["col", "row"]))
+    status, fails = DONE, 0
+    out.mkdir(parents=True, exist_ok=True)
+
+    def fetch(r):
         from shapely.geometry import shape
-        g = shape(r["geom"]).bounds
-        region = ee.Geometry.Rectangle(list(g), None, False)
+        region = ee.Geometry.Rectangle(list(shape(r["geom"]).buffer(0.01).bounds), None, False)
+        url = full.getDownloadURL({"region": region, "crs": crs, "crs_transform": proj["transform"], "format": "NPY"})
+        resp = S.get(url, timeout=300)
+        resp.raise_for_status()
+        a = np.load(io.BytesIO(resp.content))
+        v = np.asarray(a["value"], dtype="float32")
+        v[v <= -9998] = np.nan                                           # Earth Engine mask
+        if nodata is not None:
+            v[v == nodata] = np.nan                                      # in-band no-data (GHS-POP: -200)
+        return dict(value=v, col=np.asarray(a["col"], dtype="int32"),
+                    row=np.asarray(a["row"], dtype="int32"))
+
+    for i, r in enumerate(todo):
         if dry:
-            url = img.getDownloadURL({"region": region, "crs": proj["crs"], "crs_transform": proj["transform"],
-                                      "format": "GEO_TIFF"})
-            log(f"  {name}: download URL resolves for {r['cand_id']} (not fetched)")
+            d = fetch(r)                                                 # one real clip: the dry run tests the path
+            log(f"  {name}: test clip {r['cand_id']} {d['value'].shape}, sum {float(np.nansum(d['value'])):.4g} "
+                f"(not stored)")
             return DONE
         guard()
         try:
-            url = img.clip(ee.Geometry(r["geom"], None, False).buffer(1000)).getDownloadURL(
-                {"region": region, "crs": proj["crs"], "crs_transform": proj["transform"], "format": "GEO_TIFF"})
-            download(url, out / f"{r['cand_id']}.tif")
+            d = fetch(r)
+            if not np.isfinite(d["value"]).any():
+                raise ValueError("clip is entirely masked")
+            tmp = out / f"{r['cand_id']}.tmp.npz"
+            np.savez_compressed(tmp, **d, crs=crs, transform=np.asarray(proj["transform"], dtype="float64"),
+                                band=band, meta=json.dumps(dict(source=name, cand_id=r["cand_id"], tag=tag)))
+            os.replace(tmp, out / f"{r['cand_id']}.npz")
+            fails = 0
         except Exception as e:                                           # noqa: BLE001
-            log(f"  {name} {r['cand_id']}: FAILED {type(e).__name__}: {str(e)[:120]}")
+            fails += 1
+            log(f"  {name} {r['cand_id']}: FAILED {type(e).__name__}: {str(e)[:160]}")
             status = PENDING
+            if fails >= 5:
+                log(f"  {name}: 5 consecutive failures; item stopped (PENDING), moving on")
+                break
         if (i + 1) % 50 == 0:
             log(f"  {name}: {i + 1}/{len(todo)}")
     return status
@@ -813,7 +1051,10 @@ def ghs_pop(dry):
             ee = ee_init()
             return (ee.ImageCollection("JRC/GHSL/P2023A/GHS_POP").filterDate(f"{ep}-01-01", f"{ep + 1}-01-01").first()
                     .select("population_count").toFloat())
-        res.append(gee_clips(f"ghs_pop_{ep}", fn, "100 m Mollweide, native grid", dry, per_clip_bytes=600_000))
+        # GHS-POP stores no-data as the value -200 inside the band (not masked in Earth Engine): 185 of 469 clips
+        # carried it (sea, outside the data), and summing them gave negative populations (2026-12-20)
+        res.append(gee_clips(f"ghs_pop_{ep}", fn, "100 m Mollweide, native grid", dry, per_clip_bytes=600_000,
+                             nodata=-200.0))
     return PENDING if PENDING in res else DONE
 
 
@@ -844,8 +1085,28 @@ def ds_client(url):
     return Client(url=url, key=key, progress=False, maximum_tries=3)
 
 
+def _check_download(p: Path) -> str:
+    """A downloaded CDS/ADS file must open: zip -> member list; netCDF -> variables (times not decoded: the
+    CAMS-GLOB-ANT files use 'months since', which pandas cannot decode). Raises on a bad file."""
+    if zipfile.is_zipfile(p):
+        with zipfile.ZipFile(p) as z:
+            bad = z.testzip()
+            if bad:
+                raise ValueError(f"corrupt zip member {bad}")
+            return f"zip {len(z.namelist())} members"
+    import xarray as xr
+    with xr.open_dataset(p, decode_times=False) as ds:
+        return f"netCDF vars {list(ds.data_vars)[:6]} dims {dict(ds.sizes)}"
+
+
+DS_MAX_QUEUED = 4           # CDS/ADS jobs kept queued per item. 12 was too many: on 2026-12-20 the CDS rejected
+                            # jobs with "Maximum number queued requests for this dataset has been reached"
+
+
 class DsJobs:
-    """Async CDS/ADS jobs: submit, remember request_id in state, download when ready. Never blocks on a queue."""
+    """Async CDS/ADS jobs: submit, remember request_id in state, download when ready. Never blocks on a queue.
+    Circuit breakers: a unit whose job failed UNIT_MAX_FAILS times is not resubmitted; BREAKER_N consecutive errors
+    (submit, poll or download) stop the item for this run."""
 
     def __init__(self, name, url, collection, units):
         self.name, self.url, self.collection, self.units = name, url, collection, units   # units: {unit: (req, dest)}
@@ -854,6 +1115,7 @@ class DsJobs:
     def run(self, dry):
         todo = {u: v for u, v in self.units.items() if not v[1].exists()}
         log(f"  {self.name}: {len(self.units)} requests, {len(todo)} left")
+        INFLIGHT[self.name] = 0
         if not todo:
             return DONE
         c = ds_client(self.url)
@@ -873,8 +1135,16 @@ class DsJobs:
                 return PENDING
             return DONE
         st = read_json(self.state_f, {})
+        fails = st.setdefault("_fails", {})
         status = DONE
+        br = Breaker(self.name)
+        queue_full = False
         for u, (req, dest) in todo.items():
+            if u not in st and fails.get(u, 0) >= UNIT_MAX_FAILS:
+                log(f"  {self.name} {u}: failed {fails[u]}x, not resubmitted (delete its _fails entry in "
+                    f"{self.state_f.name} to retry)")
+                status = PENDING
+                continue
             guard()
             try:
                 if u in st:
@@ -884,21 +1154,41 @@ class DsJobs:
                         tmp = dest.with_name(dest.name + ".part")
                         dest.parent.mkdir(parents=True, exist_ok=True)
                         r.download(str(tmp))
+                        info = _check_download(tmp)
                         os.replace(tmp, dest)
-                        log(f"  {self.name} {u}: {mb(dest.stat().st_size)}")
+                        log(f"  {self.name} {u}: {mb(dest.stat().st_size)} ({info})")
                         st.pop(u)
                     elif s in ("failed", "rejected", "dismissed", "deleted"):
-                        log(f"  {self.name} {u}: job {s}; resubmitting next run")
+                        why = ""
+                        try:
+                            r.get_results()
+                        except Exception as e:                       # noqa: BLE001
+                            why = str(e)
                         st.pop(u)
                         status = PENDING
+                        if "maximum number queued" in why.lower() or "queued requests" in why.lower():
+                            # the service's per-user queue was full: not a fault of the request, so not counted
+                            log(f"  {self.name} {u}: job {s} (service queue full; not counted); resubmitting later")
+                            queue_full = True
+                        else:
+                            fails[u] = fails.get(u, 0) + 1
+                            log(f"  {self.name} {u}: job {s} ({fails[u]}/{UNIT_MAX_FAILS}): {why[-200:]!r}; "
+                                f"resubmitting next run")
                     else:
                         status = PENDING
+                        INFLIGHT[self.name] += 1
                 else:
+                    if queue_full or sum(1 for k in st if not k.startswith("_")) >= DS_MAX_QUEUED:
+                        status = PENDING                         # queue cap: submit more as these finish
+                        continue
                     r = c.submit(self.collection, req)
                     st[u] = r.request_id
                     log(f"  {self.name} {u}: submitted")
                     status = PENDING
-            except SystemExit:
+                    INFLIGHT[self.name] += 1
+                br.ok()
+            except (SystemExit, ItemBudget):
+                write_json(self.state_f, st)
                 raise
             except Exception as e:                                       # noqa: BLE001
                 msg = str(e)
@@ -909,6 +1199,9 @@ class DsJobs:
                     return PENDING
                 log(f"  {self.name} {u}: {type(e).__name__}: {msg[:200]}")
                 status = PENDING
+                if br.fail():
+                    write_json(self.state_f, st)
+                    break
             write_json(self.state_f, st)
         return status
 
@@ -944,6 +1237,8 @@ def era5_pl(dry):
 
 
 def gfas(dry):
+    """GFAS daily PM2.5 wildfire flux (kg m-2 s-1). Tested 2026-12-19: a request for dates D1/D2 returns valid_time
+    D1+1 and D2+1 at 00 UTC (cfgrib stamps the END of the daily mean): the field for day D is at valid_time D+1."""
     boxes = regional_boxes()
     units = {}
     for b in boxes.itertuples():
@@ -969,15 +1264,52 @@ def cams_glob_ant(dry):
         units[str(y)] = (req, RAW / "cams_glob_ant" / f"cams_glob_ant_v6.2_{y}.zip")
     log("  cams_glob_ant: PM2.5 total is not in the ADS copy; ECCAD (eccad.sedoo.fr) needs an account - user action "
         "if the PM2.5 field itself is wanted")
-    note_size("cams_glob_ant", 2 * 5 * 60e6 if dry else 0)
+    note_size("cams_glob_ant", 2 * 5 * 445e6 if dry else 0)       # measured 2026-12-19: 445 MB per species-year (global 0.1 deg, monthly)
     return DsJobs("cams_glob_ant", ADS_URL, "cams-global-emission-inventories", units).run(dry)
 
 
 # ── direct downloads ──────────────────────────────────────────────────────────────────────────
+EEA_META_URL = "https://ereporting.blob.core.windows.net/downloadservice/metadata.csv"
+EEA_STATIONS = ("https://air.discomap.eea.europa.eu/arcgis/rest/services/AirQuality/"
+                "AirQualityDownloadServiceEUMonitoringStations/MapServer/0/query")
+
+
 def eea_meta(dry):
-    dest = RAW / "eea" / "PanEuropean_metadata.csv"
-    return simple_files("eea_meta", [("https://discomap.eea.europa.eu/map/fme/metadata/PanEuropean_metadata.csv",
-                                      dest)], dry)
+    """EEA station metadata. The old discomap FME path answers 403 (2026-12-19). (1) the e-Reporting download-service
+    metadata.csv (tab-separated, sampling-point level, station type/area, coordinates; Last-Modified 2022-11-03, so
+    stations added since are missing); (2) the current station layer of the EEA download service (ArcGIS REST,
+    ~7,000 stations, EoI code + stationClass + point), paged 2,000 at a time -> eea_stations_arcgis.json."""
+    st = simple_files("eea_meta", [(EEA_META_URL, RAW / "eea" / "eea_metadata.csv")], dry)
+    dest = RAW / "eea" / "eea_stations_arcgis.json"
+    if dest.exists():
+        return st
+    base = dict(where="1=1", outFields="*", outSR="4326", f="json", orderByFields="OBJECTID")
+    if dry:
+        r = S.get(EEA_STATIONS, params=dict(where="1=1", returnCountOnly="true", f="json"), timeout=60)
+        n = r.json().get("count")
+        r = S.get(EEA_STATIONS, params=dict(base, resultRecordCount=2), timeout=60)
+        f = r.json().get("features", [])
+        log(f"  eea_meta stations layer: {n} stations; test page {len(f)} rows, fields {list(f[0]['attributes'])[:9] if f else '-'}")
+        return st if (n and f) else PENDING
+    guard()
+    feats, off = [], 0
+    try:
+        while True:
+            r = S.get(EEA_STATIONS, params=dict(base, resultOffset=off, resultRecordCount=2000), timeout=TIMEOUT)
+            r.raise_for_status()
+            j = r.json()
+            if "error" in j:
+                raise RuntimeError(str(j["error"])[:200])
+            feats += j.get("features", [])
+            if not j.get("exceededTransferLimit") or not j.get("features"):
+                break
+            off += len(j["features"])
+        write_json(dest, dict(source=EEA_STATIONS, retrieved=time.strftime("%Y-%m-%d"), features=feats))
+        log(f"  eea_meta stations layer: {len(feats)} stations")
+    except Exception as e:                                               # noqa: BLE001
+        log(f"  eea_meta stations layer: FAILED {type(e).__name__}: {str(e)[:160]} (pending)")
+        return PENDING
+    return st
 
 
 def aqs_meta(dry):
@@ -1179,6 +1511,7 @@ def worldpop(dry):
     """WorldPop R2025A constrained 100 m, 2025, one GeoTIFF per panel country (hub REST API gives the path)."""
     isos = sorted(centres().iso.unique())
     status, units = DONE, []
+    br = Breaker("worldpop")
     for iso2 in isos:
         iso3 = ISO3[iso2]
         dest = RAW / "worldpop" / f"{iso3.lower()}_pop_2025_CN_100m_R2025A_v1.tif"
@@ -1188,8 +1521,13 @@ def worldpop(dry):
             js = S.get("https://hub.worldpop.org/rest/data/pop/G2_CN_POP_R25A_100m", params={"iso3": iso3},
                        timeout=60).json()["data"]
             rec = next((x for x in js if x.get("popyear") == "2025"), None)
-        except Exception:                                                # noqa: BLE001
-            rec = None
+        except Exception as e:                                           # noqa: BLE001
+            log(f"  worldpop {iso3}: hub lookup FAILED {type(e).__name__}")
+            status = PENDING
+            if br.fail():
+                return PENDING
+            continue
+        br.ok()
         if not rec:
             log(f"  worldpop {iso3}: no R2025A 2025 record")
             continue
@@ -1201,7 +1539,8 @@ def worldpop(dry):
             "night run retries)")
         note_size("worldpop", 3.0e9)
         return DONE if code == 200 else PENDING
-    return simple_files("worldpop", units, dry)
+    st = simple_files("worldpop", units, dry)
+    return PENDING if PENDING in (st, status) else DONE
 
 
 def oni(dry):
@@ -1306,12 +1645,15 @@ OSMT = STATIC / "osm_targeted"
 OSMT_ROAD = ("motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary",
              "secondary_link")
 OSMT_SITE_KM = 1.0          # disc around each monitoring site (covers the 50 m / 100 m / 500 m siting rules)
-OSMT_TILE_DEG = 0.5         # Overpass request tile (side, degrees); clipped to the need bounds, split on a remark
+OSMT_TILE_DEG = 0.25        # Overpass request tile (side, degrees); 0.5 deg returned 502/HTML errors over dense
+                            # cities (Melbourne, 2026-12-20); heavy tiles are also split on any overload signal
 OSMT_LOCAL_MAX_MB = 400     # a local pass costs ~0.55 s per MB of pbf; above this many MB per centre, Overpass is cheaper
 OSMT_EST_KB_PER_KM2 = 6.0   # Overpass JSON per km2 of tile: 1.5 measured at Calama (sparse, 2026-12-17), x4 for cities
 OVERPASS_EPS = ["https://overpass-api.de/api/interpreter",
-                "https://overpass.private.coffee/api/interpreter",
                 "https://overpass.kumi.systems/api/interpreter"]
+# overpass.private.coffee dropped 2026-12-20: it answers HTTP 200 with an HTML page "runtime error: open64 ...
+# osm3s_osm_base" (its database is missing), which read as JSONDecodeError and burned the night's budget.
+OVERPASS_HEAVY = ("timed out", "timeout", "out of memory", "runtime limit", "dispatcher")
 GRIP4 = "https://dataportaal.pbl.nl/downloads/GRIP4/{}.zip"   # Meijer et al. 2018, 5 arcmin road density (fallback)
 GRIP4_FILES = ["GRIP4_density_total", "GRIP4_density_tp1", "GRIP4_density_tp2", "GRIP4_density_tp3"]
 
@@ -1417,42 +1759,71 @@ def _overpass_query(b):
             f'relation["landuse"="industrial"]["type"="multipolygon"]({bb}););out geom qt;')
 
 
+def _overpass_split(b, depth, why):
+    if depth >= 3:
+        raise RuntimeError(f"Overpass overloaded even on a small tile ({why})")
+    s, w, n, e = b
+    ms, mw = (s + n) / 2, (w + e) / 2
+    log(f"    overpass: splitting tile ({why}), depth {depth + 1}")
+    els, base, used, nb = [], None, None, 0
+    for sub in ((s, w, ms, mw), (s, mw, ms, e), (ms, w, n, mw), (ms, mw, n, e)):
+        a, base, used, x = _overpass_get(sub, depth + 1)
+        els += a
+        nb += x
+    return els, base, used, nb
+
+
 def _overpass_get(b, depth=0):
-    """One tile, one request at a time; backoff on 429/504/timeouts, then the next mirror. A server-side timeout or
-    memory remark splits the tile in four (twice at most). Returns (elements, osm_base, endpoint, bytes)."""
+    """One tile, one request at a time. A heavy-tile signal (HTTP 502/504, or a 200 whose body is an Overpass error
+    page or remark mentioning a timeout/memory limit) splits the tile in four, up to three times, instead of repeating
+    the same request. 429 and connection errors back off, then go to the next mirror. A 200 that is HTML for any
+    other reason (a broken mirror) skips that mirror at once. Returns (elements, osm_base, endpoint, bytes)."""
     q = _overpass_query(b)
-    last = None
+    last, heavy = None, 0
     for ep in OVERPASS_EPS:
-        for k in range(4):
+        host = ep.split('/')[2]
+        for k in range(3):
             guard()
             try:
                 r = S.post(ep, data={"data": q}, timeout=240)
-                if r.status_code in (429, 502, 503, 504):
-                    last = f"HTTP {r.status_code}"
-                    log(f"    overpass {ep.split('/')[2]}: {last}, retry {k + 1}")
-                    time.sleep(min(240, 30 * 2 ** k))
-                    continue
-                r.raise_for_status()
-                j = r.json()
-                rem = j.get("remark", "")
-                if "runtime error" in rem or "out of memory" in rem.lower() or "timed out" in rem.lower():
-                    if depth >= 2:
-                        raise RuntimeError(f"Overpass remark on a small tile: {rem[:120]}")
-                    s, w, n, e = b
-                    ms, mw = (s + n) / 2, (w + e) / 2
-                    els, base, used, nb = [], None, ep, 0
-                    for sub in ((s, w, ms, mw), (s, mw, ms, e), (ms, w, n, mw), (ms, mw, n, e)):
-                        a, base, used, x = _overpass_get(sub, depth + 1)
-                        els += a
-                        nb += x
-                    return els, base, used, nb
-                time.sleep(2)                                    # etiquette: never back to back
-                return j.get("elements", []), j.get("osm3s", {}).get("timestamp_osm_base"), ep, len(r.content)
-            except (requests.ConnectionError, requests.Timeout, ValueError) as e:
-                last = f"{type(e).__name__}"
-                log(f"    overpass {ep.split('/')[2]}: {last}, retry {k + 1}")
+            except (requests.ConnectionError, requests.Timeout) as e:
+                last = type(e).__name__
+                log(f"    overpass {host}: {last}, retry {k + 1}")
+                if isinstance(e, requests.Timeout):
+                    heavy += 1
+                    if heavy >= 2:
+                        return _overpass_split(b, depth, "client timeout")
+                time.sleep(min(120, 20 * 2 ** k))
+                continue
+            if r.status_code in (502, 504):
+                last = f"HTTP {r.status_code}"
+                heavy += 1
+                log(f"    overpass {host}: {last} (heavy tile?)")
+                if heavy >= 2:
+                    return _overpass_split(b, depth, last)
+                time.sleep(20)
+                continue
+            if r.status_code in (429, 503):
+                last = f"HTTP {r.status_code}"
+                log(f"    overpass {host}: {last}, retry {k + 1}")
                 time.sleep(min(240, 30 * 2 ** k))
-        log(f"    overpass {ep.split('/')[2]}: giving up on this mirror ({last})")
+                continue
+            r.raise_for_status()
+            try:
+                j = r.json()
+            except ValueError:
+                body = r.text[:2000].lower()
+                if any(h in body for h in OVERPASS_HEAVY):
+                    return _overpass_split(b, depth, "error page: timeout/memory")
+                last = "non-JSON error page"
+                log(f"    overpass {host}: {last} ({r.text[-300:].strip()[:120]!r}); next mirror")
+                break
+            rem = j.get("remark", "") or ""
+            if any(h in rem.lower() for h in OVERPASS_HEAVY) or "runtime error" in rem:
+                return _overpass_split(b, depth, f"remark: {rem[:60]}")
+            time.sleep(2)                                    # etiquette: never back to back
+            return j.get("elements", []), j.get("osm3s", {}).get("timestamp_osm_base"), ep, len(r.content)
+        log(f"    overpass {host}: giving up on this mirror ({last})")
     raise RuntimeError(f"all Overpass mirrors failed ({last})")
 
 
@@ -1641,20 +2012,24 @@ def osm_targeted(dry, only=None):
         guard()
         try:
             _osmt_local_pass(r, cs, need, tag)
-        except SystemExit:
+        except (SystemExit, ItemBudget):
             raise
         except Exception as e:                                           # noqa: BLE001
             log(f"  osm_targeted local {i}: FAILED {type(e).__name__}: {str(e)[:160]} (pending)")
             status = PENDING
-    for c in over:
+    br = Breaker("osm_targeted (Overpass)")
+    for c in sorted(over, key=lambda c: (len(tiles[c]), c)):   # cheapest first
         guard()
         try:
             _osmt_overpass_centre(c, todo[c][0], tag)
-        except SystemExit:
+            br.ok()
+        except (SystemExit, ItemBudget):
             raise
         except Exception as e:                                           # noqa: BLE001
             log(f"  osm_targeted {c}: FAILED {type(e).__name__}: {str(e)[:160]} (pending)")
             status = PENDING
+            if br.fail():
+                break
     if only is None:
         st = simple_files("osm_targeted", [(GRIP4.format(f), OSMT / "grip4" / f"{f}.zip") for f in GRIP4_FILES], dry)
         status = PENDING if st == PENDING else status
@@ -1780,21 +2155,119 @@ def fireworks(dry):
 
 
 # ── local-day aggregation ─────────────────────────────────────────────────────────────────────
-def aggregate(dry):
-    """drivers/<tag>/<src>/raw/*.csv (UTC, sums) -> drivers/<tag>/<src>_daily.parquet (local day, DST-aware)."""
-    import numpy as np
+DAILY_SRC = ("maiac", "firms")          # one image per UTC day (time_start 00 UTC): the UTC date IS the day (the MODIS
+                                        # overpasses ~10:30/13:30 local fall on the same calendar date for |UTC offset| < 10 h)
+STATIC_SRC = ("ghs_built", "dem", "viirs")
+META_COLS = {"cand_id", "t_ms", "init", "fh", "kind", "w", "r_km"}
+PRECIP_MM = (("total_precipitation", 1000.0), ("precipitation", 0.5))   # ERA5 m per hour; IMERG mm/h per 30-min step
+
+
+def _tz_map(rows):
     from timezonefinder import TimezoneFinder
-    tag, rows = geometry()
     tf = TimezoneFinder()
-    tz = {r["cand_id"]: tf.timezone_at(lng=r["lon"], lat=r["lat"]) or "UTC" for r in rows}
+    return {r["cand_id"]: tf.timezone_at(lng=r["lon"], lat=r["lat"]) or "UTC" for r in rows}
+
+
+def _values(X, src, kind):
+    """Raw export rows (UTC) -> per-row values: pop-weighted means = sum(v*pop)/sum(pop); centroid rows as sampled."""
+    import numpy as np
+    vals = {}
+    if kind == "centroid":
+        for c in X.columns:
+            if c not in META_COLS and not c.endswith("_ws") and pd.api.types.is_numeric_dtype(X[c]):
+                vals[c] = X[c]
+    else:
+        wcol = "w_valid" if "w_valid" in X.columns else ("w" if "w" in X.columns else None)
+        for c in [c for c in X.columns if c.endswith("_ws")]:
+            vals[c[:-3]] = X[c] / X[wcol].replace(0, np.nan)
+        for c in ("fire", "fire_c50", "n_valid", "n_all", "w_valid", "w_all"):
+            if c in X.columns:
+                vals[c] = X[c]
+    V = pd.DataFrame(vals, index=X.index)
+    V["cand_id"] = X.cand_id.values
+    if "r_km" in X.columns:
+        V["r_km"] = X.r_km.values
+    return V
+
+
+def _local_days(X, V, src, tz):
+    t = pd.to_datetime(X.t_ms, unit="ms", utc=True)
+    if src in DAILY_SRC:
+        V["local_date"] = t.dt.date.values
+        V["local_hour"] = 12
+        return V
+    V["local_date"], V["local_hour"] = None, -1
+    zones = X.cand_id.map(tz).fillna("UTC").values
+    for z in pd.unique(zones):                                           # vectorised per time zone (DST-aware)
+        m = zones == z
+        lt = t[m].dt.tz_convert(z)
+        V.loc[m, "local_date"] = lt.dt.date.values
+        V.loc[m, "local_hour"] = lt.dt.hour.values
+    return V
+
+
+def _partial(V):
+    """Combinable per-file partials: sum / n / min / max per (centre, local day[, ring])."""
+    keys = ["cand_id", "local_date"] + (["r_km"] if "r_km" in V.columns else [])
+    num = [c for c in V.columns if c not in keys + ["local_hour"]]
+    g = V.groupby(keys)[num]
+    P = pd.concat({"sum": g.sum(min_count=1), "n": g.count(), "min": g.min(), "max": g.max()}, axis=1)
+    P.columns = [f"{v}__{s}" for s, v in P.columns]
+    if "boundary_layer_height" in V.columns:                              # plan: BLH min 00-06 local
+        P["blh0006__min"] = V[V.local_hour.between(0, 5)].groupby(keys).boundary_layer_height.min()
+    return P
+
+
+def _combine(parts):
+    import numpy as np
+    P = pd.concat(parts)
+    keys = list(P.index.names)
+    how = {c: ("sum" if c.endswith(("__sum", "__n")) else "min" if c.endswith("__min") else "max") for c in P.columns}
+    S = P.groupby(level=keys).agg(how)
+    # sum(min_count=1) per column: a NaN partial must not turn into 0
+    for c in [c for c in S.columns if c.endswith("__sum")]:
+        S.loc[P[c].groupby(level=keys).count() == 0, c] = np.nan
+    out = pd.DataFrame(index=S.index)
+    for v in sorted({c.split("__")[0] for c in S.columns if c.endswith("__n")}):
+        out[f"{v}_mean"] = S[f"{v}__sum"] / S[f"{v}__n"].replace(0, np.nan)
+        out[f"{v}_min"], out[f"{v}_max"], out[f"{v}_count"] = S[f"{v}__min"], S[f"{v}__max"], S[f"{v}__n"]
+        for c, f in PRECIP_MM:
+            if v == c:
+                out[f"{c}_mm"] = S[f"{v}__sum"] * f
+    if "blh0006__min" in S.columns:
+        out["blh_min_0006"] = S["blh0006__min"]
+    return out.reset_index()
+
+
+def daily_frame(files_or_frames, src, tz, kind="uc"):
+    """Stream raw monthly exports -> local-day table (memory: one month at a time)."""
+    parts = []
+    for f in files_or_frames:
+        X = pd.read_csv(f) if not isinstance(f, pd.DataFrame) else f
+        if "kind" in X.columns:
+            X = X[X.kind.fillna("uc") == kind]
+        elif kind != "uc":
+            continue
+        if not len(X):
+            continue
+        X = X.reset_index(drop=True)
+        parts.append(_partial(_local_days(X, _values(X, src, kind), src, tz)))
+    return _combine(parts) if parts else None
+
+
+def aggregate(dry):
+    """drivers/<tag>/<src>/raw/*.csv (UTC, sums) -> drivers/<tag>/<src>_daily.parquet (local day, DST-aware) and, for
+    CAMS, <src>_centroid_daily.parquet. Daily products (MAIAC, FIRMS) keep their UTC date as the day."""
+    tag, rows = geometry()
+    tz = _tz_map(rows)
     status = DONE
     for d in sorted((DRV / tag).glob("*/raw")):
         src = d.parent.name
         files = sorted(d.glob("*.csv"))
-        dest = DRV / tag / f"{src}_daily.parquet"
-        if not files or src in ("ghs_built", "dem", "viirs"):
+        if not files or src in STATIC_SRC:
             continue
-        sig = f"{len(files)}:{max(f.stat().st_mtime for f in files):.0f}"
+        dest = DRV / tag / f"{src}_daily.parquet"
+        sig = f"v2:{len(files)}:{max(f.stat().st_mtime for f in files):.0f}"
         mark = dest.with_suffix(".sig")
         if dest.exists() and mark.exists() and mark.read_text() == sig:
             continue
@@ -1802,94 +2275,167 @@ def aggregate(dry):
         if dry:
             continue
         guard()
-        X = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
-        if "kind" in X.columns:
-            X = X[X.kind.fillna("uc") == "uc"]
-        X["t"] = pd.to_datetime(X.t_ms, unit="ms", utc=True)
-        wcol = "w_valid" if "w_valid" in X.columns else ("w" if "w" in X.columns else None)
-        vals = {}
-        for c in [c for c in X.columns if c.endswith("_ws")]:
-            vals[c[:-3]] = X[c] / X[wcol].replace(0, np.nan)
-        for c in ("fire", "fire_c50", "n_valid", "n_all", "w_valid", "w_all", "r_km"):
-            if c in X.columns:
-                vals[c] = X[c]
-        V = pd.DataFrame(vals)
-        V["cand_id"] = X.cand_id.values
-        V["local_date"], V["local_hour"] = None, -1
-        zones = X.cand_id.map(tz).fillna("UTC").values
-        for z in pd.unique(zones):                                       # vectorised per time zone (DST-aware)
-            m = zones == z
-            lt = X.t[m].dt.tz_convert(z)
-            V.loc[m, "local_date"] = lt.dt.date.values
-            V.loc[m, "local_hour"] = lt.dt.hour.values
-        keys = ["cand_id", "local_date"] + (["r_km"] if "r_km" in V.columns else [])
-        num = [c for c in V.columns if c not in keys + ["local_hour"]]
-        agg = V.groupby(keys)[num].agg(["mean", "min", "max", "count"])
-        agg.columns = [f"{a}_{b}" for a, b in agg.columns]
-        agg = agg.reset_index()
-        if "boundary_layer_height" in V.columns:                          # plan: BLH min 00-06 local
-            n = V[V.local_hour < 6].groupby(keys).boundary_layer_height.min().rename("blh_min_0006")
-            agg = agg.merge(n.reset_index(), on=keys, how="left")
-        # daily totals in mm: ERA5 tp is metres per hour; IMERG is a rate (mm/h) per 30-min step
-        for c, f in (("total_precipitation", 1000.0), ("precipitation", 0.5)):
-            if c in V.columns:
-                s = (V.groupby(keys)[c].sum(min_count=1) * f).rename(f"{c}_mm").reset_index()
-                agg = agg.merge(s, on=keys, how="left")
-        agg["tz"] = agg.cand_id.map(tz)
-        agg["geom_tag"] = tag
-        write_df(dest, agg)
-        mark.write_text(sig)
-        log(f"  aggregate {src}: {len(agg):,} centre-days -> {dest.name}")
+        try:
+            for kind, out in (("uc", dest), ("centroid", DRV / tag / f"{src}_centroid_daily.parquet")):
+                agg = daily_frame(files, src, tz, kind)
+                if agg is None:
+                    continue
+                agg["tz"] = agg.cand_id.map(tz)
+                agg["geom_tag"] = tag
+                write_df(out, agg)
+                log(f"  aggregate {src} [{kind}]: {len(agg):,} centre-days -> {out.name}")
+            write_bytes(mark, sig.encode())
+        except (SystemExit, ItemBudget):
+            raise
+        except Exception as e:                                           # noqa: BLE001
+            log(f"  aggregate {src}: FAILED {type(e).__name__}: {str(e)[:200]} (pending)")
+            status = PENDING
     return status
 
 
 def gee_drain(dry):
-    """After everything else: poll the Earth Engine export queues until all are downloaded or the window closes."""
+    """After everything else: poll the Earth Engine export queues (submitting further months as slots free) and the
+    CDS/ADS jobs until all are downloaded, nothing is in flight any more, or 2 x MARGIN_S before the deadline (so
+    `aggregate` still runs)."""
     if dry:
         return DONE
-    srcs = [s for s in GEE_ITEMS]
+    srcs = list(GEE_ITEMS) + list(DS_ITEMS)
     for _ in range(10_000):
         res = {}
         for s in srcs:
             try:
                 res[s] = FUNCS[s](False)
-            except SystemExit:
+            except (SystemExit, ItemBudget):
                 raise
             except Exception as e:                                       # noqa: BLE001
                 log(f"  drain {s}: {type(e).__name__}: {str(e)[:120]}")
                 res[s] = PENDING
         srcs = [s for s, v in res.items() if v == PENDING]
+        waiting = [s for s in srcs if inflight(s) > 0]
         if not srcs:
             return DONE
-        log(f"  drain: still waiting on {srcs}")
+        if not waiting:
+            log(f"  drain: nothing in flight; still pending (blocked or given up): {srcs}")
+            return PENDING
+        if night_guard.remaining() < 2 * MARGIN_S + POLL_S:
+            log(f"  drain: stopping to leave time for aggregate; in flight {waiting}")
+            return PENDING
+        log(f"  drain: waiting on {waiting}" + (f"; blocked {sorted(set(srcs) - set(waiting))}"
+                                                if set(srcs) - set(waiting) else ""))
         guard()
         time.sleep(POLL_S)
         guard()
     return PENDING
 
 
-# priority (13_downloads.csv) then size
+def inflight(item: str) -> int:
+    """Tasks/jobs of an item still running remotely (GEE exports, CDS/ADS jobs), as of its last run()."""
+    if item == "geoscf":
+        return INFLIGHT.get("geoscf_v1", 0) + INFLIGHT.get("geoscf_v2", 0)
+    return INFLIGHT.get(item, 0)
+
+
+def worldpop_clip(dry):
+    """Local, no download: cut each centre's bounding rectangle (+0.01 deg, as gee_clips) out of the WorldPop country
+    GeoTIFF that covers it, in the file's native grid, and store `<cand_id>.npz` in the gee_clips format (value, col,
+    row, crs, transform, band, meta; no-data -> NaN). A centre whose rectangle crosses a border is cut from every country
+    file it touches, the grids are aligned through the shared WorldPop global 3 arc-second lattice, and summed where
+    both have data. Once every centre is clipped the country files are only needed to re-clip."""
+    import json
+    import numpy as np
+    import rasterio
+    from rasterio.windows import from_bounds
+    from shapely.geometry import box, shape
+    tag, rows = geometry()
+    out = STATIC / "worldpop_2025" / tag
+    tifs = sorted((RAW / "worldpop").glob("*_pop_2025_CN_100m_R2025A_v1.tif"))
+    todo = [r for r in rows if not (out / f"{r['cand_id']}.npz").exists()]
+    log(f"  worldpop_clip: {len(rows)} centres, {len(todo)} to clip from {len(tifs)} country files")
+    if not todo or dry:
+        return DONE
+    out.mkdir(parents=True, exist_ok=True)
+    srcs = [rasterio.open(t) for t in tifs]
+    status = DONE
+    try:
+        for i, r in enumerate(todo):
+            guard()
+            w, s_, e, n = shape(r["geom"]).buffer(0.01).bounds
+            hits = [d for d in srcs if box(*d.bounds).intersects(box(w, s_, e, n))]
+            if not hits:
+                log(f"  worldpop_clip {r['cand_id']}: no country file covers it (PENDING)")
+                status = PENDING
+                continue
+            ref = hits[0]
+            px = ref.transform.a
+            col0 = int(np.floor((w - ref.transform.c) / px + 1e-6))
+            row0 = int(np.floor((ref.transform.f - n) / px + 1e-6))
+            col1 = int(np.ceil((e - ref.transform.c) / px - 1e-6))
+            row1 = int(np.ceil((ref.transform.f - s_) / px - 1e-6))
+            v = np.full((row1 - row0, col1 - col0), np.nan, dtype="float32")
+            for d in hits:
+                if abs(d.transform.a - px) > 1e-12 or abs(d.transform.e + px) > 1e-12:
+                    raise ValueError(f"{d.name}: pixel size differs from {ref.name}")
+                oc = (d.transform.c - ref.transform.c) / px
+                orr = (ref.transform.f - d.transform.f) / px
+                if abs(oc - round(oc)) > 1e-3 or abs(orr - round(orr)) > 1e-3:
+                    raise ValueError(f"{d.name}: grid not aligned with {ref.name}")
+                oc, orr = int(round(oc)), int(round(orr))
+                c0, r0 = max(col0 - oc, 0), max(row0 - orr, 0)
+                c1, r1 = min(col1 - oc, d.width), min(row1 - orr, d.height)
+                if c1 <= c0 or r1 <= r0:
+                    continue
+                a = d.read(1, window=((r0, r1), (c0, c1)), masked=True).astype("float32").filled(np.nan)
+                sl = (slice(r0 + orr - row0, r1 + orr - row0), slice(c0 + oc - col0, c1 + oc - col0))
+                cur = v[sl]
+                v[sl] = np.where(np.isnan(cur), a, np.where(np.isnan(a), cur, cur + a))
+            if not np.isfinite(v).any():
+                log(f"  worldpop_clip {r['cand_id']}: clip entirely no-data (PENDING)")
+                status = PENDING
+                continue
+            cols, rws = np.meshgrid(np.arange(col0, col1, dtype="int32"), np.arange(row0, row1, dtype="int32"))
+            tmp = out / f"{r['cand_id']}.tmp.npz"
+            tr = np.asarray([px, 0.0, ref.transform.c, 0.0, -px, ref.transform.f], dtype="float64")
+            np.savez_compressed(tmp, value=v, col=cols, row=rws, crs=str(ref.crs), transform=tr, band="population",
+                                meta=json.dumps(dict(source="worldpop_2025", cand_id=r["cand_id"], tag=tag,
+                                                     files=[os.path.basename(d.name) for d in hits])))
+            os.replace(tmp, out / f"{r['cand_id']}.npz")
+            if (i + 1) % 100 == 0:
+                log(f"  worldpop_clip: {i + 1}/{len(todo)}")
+    finally:
+        for d in srcs:
+            d.close()
+    return status
+
+
+# Order (2026-12-19): quick priority-1 metadata first; then every ASYNC submission (Earth Engine exports, CDS/ADS jobs)
+# so the remote queues work while the rest downloads; then small direct files; then the long, budgeted items
+# (ITEM_BUDGET_S: osm_targeted, ghs_pop, landscan, worldpop) so none can starve the others; finally the drain (polls
+# and keeps submitting) and the local-day aggregation.
 ORDER = [
-    # priority 1
+    # priority 1, fast
     "fireworks", "ucdb", "aqs_meta", "eea_meta", "japan_sites", "korea_sites", "victoria", "hk_epic", "turkiye",
-    "ghs_pop",
-    # priority 2
-    "natearth", "worldbank", "gppd", "ghs_built", "dem", "viirs", "imerg", "cams_nrt", "era5", "edgar", "koppen",
-    "merra2", "gfas", "osm_targeted",
-    # priority 3
-    "oni", "who_gho", "landscan", "maiac", "geoscf", "firms", "firms_viirs", "cams_glob_ant", "era5_pl", "worldpop",
+    # async submissions: Earth Engine (statics first, then series by priority), CDS/ADS
+    "ghs_built", "dem", "viirs", "imerg", "cams_nrt", "era5", "merra2", "maiac", "geoscf", "firms",
+    "gfas", "era5_pl", "cams_glob_ant",
+    # small direct downloads
+    "natearth", "worldbank", "gppd", "oni", "who_gho", "edgar", "koppen", "firms_viirs",
+    # long, time-budgeted
+    "osm_targeted", "ghs_pop", "landscan", "worldpop", "worldpop_clip",
     # local finish
     "gee_drain", "aggregate",
 ]
 GEE_ITEMS = ["ghs_built", "dem", "viirs", "imerg", "cams_nrt", "era5", "merra2", "maiac", "geoscf", "firms"]
+DS_ITEMS = ["gfas", "era5_pl", "cams_glob_ant"]
 EXPLICIT_ONLY = ["osm"]   # deprecated: 93 Geofabrik extracts, ~23.6 GB; never part of `all`
 FUNCS = {k: globals()[k] for k in ORDER + EXPLICIT_ONLY}
 
 
 def main() -> int:
+    global _ITEM_DEADLINE
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="metadata checks plus ONE real test unit per item where cheap (nothing stored)")
     ap.add_argument("item", choices=ORDER + EXPLICIT_ONLY + ["all"])
     a = ap.parse_args()
     items = ORDER if a.item == "all" else [a.item]
@@ -1899,19 +2445,30 @@ def main() -> int:
     res = {}
     for s in items:
         log(f"== {s}")
+        b = ITEM_BUDGET_S.get(s)
+        _ITEM_DEADLINE = None if (a.dry_run or b is None) else time.time() + b
+        t0 = time.time()
         try:
             res[s] = FUNCS[s](a.dry_run)
         except SystemExit:
             raise                                                        # night_guard: exit 75
+        except ItemBudget:
+            log(f"  {s}: time budget {b / 60:.0f} min used; left PENDING, next item")
+            res[s] = PENDING
         except Exception as e:                                           # noqa: BLE001
             log(f"  {s}: ERROR {type(e).__name__}: {str(e)[:240]} (left pending)")
             res[s] = PENDING
+        finally:
+            _ITEM_DEADLINE = None
+        log(f"  {s}: {res.get(s)} ({time.time() - t0:.0f} s)")
     log("summary: " + ", ".join(f"{k}={v}" for k, v in res.items()))
     if a.dry_run:
         tot = sum(SIZES.values())
         log("sizes (estimated, bytes not yet local): " + ", ".join(f"{k} {v / 1e9:.2f} GB" for k, v in
                                                                      sorted(SIZES.items(), key=lambda x: -x[1])))
         log(f"total estimated {tot / 1e9:.2f} GB")
+        bad = [k for k, v in res.items() if v == PENDING]
+        log(f"dry run: {'ALL ITEMS PASSED' if not bad else 'FAILED: ' + ', '.join(bad)}")
     return 3 if PENDING in res.values() else 0
 
 
