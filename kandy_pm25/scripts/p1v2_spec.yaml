@@ -135,6 +135,9 @@ free_estimate:
     sequence: [["F1-log", "F1"], ["F0", "current"]]
     fallback: {"F1": "F1-linear", "F1-log": "F1-linear"}
     upper_quantile: 0.95          # upper end of the two-sided 90 % network-bootstrap interval
+    # Why 0.95 (author: 'best option', 2026-12-20): F* is the denominator of every theta, so it should move off the
+    # default only on clear evidence. PM2.5 errors are multiplicative (episodes, dilution, CAMS level bias scale with
+    # concentration), so F1-log should clear even this bar if its old-frame gain (-0.19 [-0.30, -0.08]) holds on D.
     bootstrap_B: 10000
     bootstrap_seed: 20261218
     log_back_transform: "duan_smearing_per_training_set"
@@ -148,6 +151,7 @@ arms:
     grid_step: 0.02              # lambda_k in {0, 0.02, ..., 1}
     objective: "network_weighted_mean_theta_X_vs_M"
     tie_break: "largest"         # ties go to the lambda nearest pure reading (lambda = 1, X = M)
+    # A tie means the free estimate adds nothing on those days; the station's own reading is the physical measurement.
   primary_arm_rule: {upper_quantile: 0.95, cluster_t_below_networks: 15}
 
 # ── uncertainty (plan §7; Amendment 3 F2, F3) ──────────────────────────────────────────────────
