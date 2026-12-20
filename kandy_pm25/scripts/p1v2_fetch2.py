@@ -81,7 +81,7 @@ def log(msg: str) -> None:
 BREAKER_N = 5               # consecutive failures that stop an item for this run (left PENDING; next item starts)
 UNIT_MAX_FAILS = 3          # an Earth Engine / CDS unit whose task failed this often is not resubmitted (PENDING)
 ITEM_BUDGET_S = {           # wall-clock cap per item per run, so one long item cannot starve the rest of the night
-    "osm_targeted": 75 * 60, "ghs_pop": 100 * 60, "landscan": 30 * 60, "worldpop": 90 * 60,
+    "osm_targeted": 150 * 60, "ghs_pop": 100 * 60, "landscan": 30 * 60, "worldpop": 90 * 60,
 }
 _ITEM_DEADLINE: float | None = None
 
@@ -1998,6 +1998,7 @@ class OhsomeQuota(RuntimeError):
 
 
 _ohsome_last = [0.0]
+_ohsome_stop = [None]       # set when the quota is nearly spent: the response in hand is kept, the next request refused
 
 
 def _ohsome_post(geom, depth=0):
@@ -2012,6 +2013,8 @@ def _ohsome_post(geom, depth=0):
     body = {"filter": OHSOME_FILTER, "aoi": mapping(g), "time": "latest", "clip": True}
     for k in range(4):
         guard()
+        if _ohsome_stop[0]:
+            raise OhsomeQuota(_ohsome_stop[0])
         time.sleep(max(0.0, OHSOME_GAP_S - (time.time() - _ohsome_last[0])))
         _ohsome_last[0] = time.time()
         try:
@@ -2024,8 +2027,11 @@ def _ohsome_post(geom, depth=0):
             continue
         rem = None if r is None else r.headers.get("x-ratelimit-remaining")
         if rem is not None and int(rem) < OHSOME_KEEP:
-            raise OhsomeQuota(f"daily quota nearly spent ({rem} left, resets "
-                              f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(int(r.headers.get('x-ratelimit-reset', 0))))})")
+            _ohsome_stop[0] = (f"daily quota nearly spent ({rem} left, resets "
+                               f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(int(r.headers.get('x-ratelimit-reset', 0))))})")
+            if r.status_code != 200 or not r.content.endswith(b"PAR1"):
+                raise OhsomeQuota(_ohsome_stop[0])
+            # else: this complete response is already paid for, so it is used; the next request raises
         if r is not None and r.status_code == 429:
             log("    ohsome: HTTP 429, waiting 65 s")
             time.sleep(65)
@@ -2119,6 +2125,10 @@ def osm_targeted(dry, only=None):
         except Exception as e:                                           # noqa: BLE001
             log(f"  osm_targeted local {i}: FAILED {type(e).__name__}: {str(e)[:160]} (pending)")
             status = PENDING
+    if only is None:
+        # GRIP4 density fallback first: it must not wait behind the ohsome daily quota (2026-12-20)
+        st = simple_files("osm_targeted", [(GRIP4.format(f), OSMT / "grip4" / f"{f}.zip") for f in GRIP4_FILES], dry)
+        status = PENDING if st == PENDING else status
     use_ohsome = bool(api_key("HEIGIT_OHSOME_KEY"))
     br = Breaker(f"osm_targeted ({'ohsome' if use_ohsome else 'Overpass'})")
     if use_ohsome:
@@ -2144,9 +2154,6 @@ def osm_targeted(dry, only=None):
             status = PENDING
             if br.fail():
                 break
-    if only is None:
-        st = simple_files("osm_targeted", [(GRIP4.format(f), OSMT / "grip4" / f"{f}.zip") for f in GRIP4_FILES], dry)
-        status = PENDING if st == PENDING else status
     return status
 
 
