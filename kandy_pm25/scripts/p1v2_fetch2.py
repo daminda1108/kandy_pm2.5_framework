@@ -2084,6 +2084,33 @@ def _osmt_ohsome_centre(c, g, tag):
 
 
 def osm_targeted(dry, only=None):
+    """One process at a time (2026-12-20): the nightly `all` run and a dedicated `osm_targeted` run can overlap in the
+    same window, and two writers would redo the same centres, double-spend the ohsome quota and race on
+    provenance.csv. An OS file lock (released by the OS when the process ends, so it can never go stale) decides;
+    the loser logs it and returns PENDING."""
+    if dry:
+        return _osm_targeted(dry, only)
+    OSMT.mkdir(parents=True, exist_ok=True)
+    fh = open(OSMT / ".lock", "a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        fh.close()
+        log("  osm_targeted: another process holds the lock (running osm_targeted now); skipped here (pending)")
+        return PENDING
+    try:
+        return _osm_targeted(dry, only)
+    finally:
+        fh.close()
+
+
+def _osm_targeted(dry, only=None):
     """Replaces `osm` (2026-12-17). Major roads (motorway, trunk, primary, secondary, + links) and landuse=industrial,
     clipped to each centre's need area = UC polygon (+2 km; the 10 km disc before UCDB exists) united with a 1 km disc
     around each of its monitoring sites. Local Geofabrik extracts where one contains the need area; the Overpass API
