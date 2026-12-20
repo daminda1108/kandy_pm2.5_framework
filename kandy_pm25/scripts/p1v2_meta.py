@@ -36,6 +36,10 @@ H3_NULL = 0.70                       # Amendment 3 F7
 H3_BAND = (0.70, 0.92)
 H3_LEVEL = 0.80
 COUNT_RULE_H4_P3_NETS = 20           # Amendment 3 F1
+# H2 is confirmatory only with >= 19 Cn networks (author decision 2026-12-20, from the synthetic gate): the gain of
+# the free estimate is right-skewed across networks (a few regionally dominated networks where CAMS tracks the haze
+# well pull the mean), so a t-reference on fewer networks is too liberal (size 0.09 at 8, 0.066 at 12; <= 0.05 from 19).
+COUNT_RULE_H2_CN_NETS = 19
 COUNT_RULE_H3_CN_NETS = 20           # Amendment 3 F7
 HM1_POWER_MIN = 0.5                  # §9.1 power rule
 
@@ -175,7 +179,9 @@ def family(p_h1: float, family_p: dict, extra_success: Optional[dict] = None, al
 
 def membership(n_p3_networks_cn: int, n_cn_networks: int, hm1_power: Optional[float]) -> list:
     """Metadata-only demotions (Amendment 3 count rules, §9.1 power rule). Returns the family-1 members after H1."""
-    mem = ["H2"]
+    mem = []
+    if n_cn_networks >= COUNT_RULE_H2_CN_NETS:
+        mem.append("H2")
     if n_cn_networks >= COUNT_RULE_H3_CN_NETS:
         mem.append("H3")
     if n_p3_networks_cn >= COUNT_RULE_H4_P3_NETS:

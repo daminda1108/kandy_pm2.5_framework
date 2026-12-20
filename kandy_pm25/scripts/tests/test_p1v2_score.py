@@ -219,6 +219,7 @@ def test_holm_and_gate():
 
 def test_count_rules():
     assert pm.membership(19, 19, 0.4) == ["H2"]
+    assert pm.membership(18, 18, 0.4) == []
     assert pm.membership(20, 20, 0.6) == ["H2", "H3", "H4", "HM1"]
 
 

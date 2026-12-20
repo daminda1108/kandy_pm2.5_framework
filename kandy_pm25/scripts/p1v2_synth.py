@@ -317,13 +317,28 @@ class Bank:
     def get(self, quantity, arm, lam, k, ref):
         return self.idx[(quantity, arm, _lamkey(lam), k, ref)]
 
-    def pop(self, quantity, arm, lam, k, ref):
-        """Population value: network-weighted bank mean of the oracle."""
-        key = (quantity, arm, _lamkey(lam), k, ref)
+    def pop(self, quantity, arm, lam, k, ref, centre: str = "window"):
+        """Null location for the gate. 'window' (default, author decision 2026-12-20): network-weighted bank mean of
+        the window estimates, so each replicate is a draw from a bank whose own mean is exactly the null; the bank's
+        offset from the truth is checked separately (bias_check). 'oracle': network-weighted bank mean of the oracle
+        (the first run; a finite bank's sampling offset then leaks into the size, e.g. H-M1 0.10 at 28 networks)."""
+        col = {"window": "est", "oracle": "oracle"}[centre]
+        key = (quantity, arm, _lamkey(lam), k, ref, col)
         if key not in self._pop:
-            g = self.idx[key].dropna(subset=["oracle"])
-            self._pop[key] = float(g.groupby("network").oracle.mean().mean())
+            g = self.idx[key[:5]].dropna(subset=[col])
+            self._pop[key] = float(g.groupby("network")[col].mean().mean())
         return self._pop[key]
+
+    def bias_check(self, keys: dict) -> dict:
+        """Network-weighted mean of (window - oracle) per quantity, with a network-cluster SE. The scorer is
+        unbiased for a quantity if |bias| <= 2 SE or |bias| < 0.01 on the log scale."""
+        out = {}
+        for name, key in keys.items():
+            g = self.get(*key).dropna(subset=["est", "oracle"])
+            d = (g.est - g.oracle).groupby(g.network).mean()
+            b, se = float(d.mean()), float(d.std(ddof=1) / np.sqrt(len(d)))
+            out[name] = dict(bias=b, se=se, n_networks=int(len(d)), ok=bool(abs(b) <= 2 * se or abs(b) < 0.01))
+        return out
 
 
 def _sel(g, nets):
@@ -413,10 +428,14 @@ def run_gate(out: Path, bank_name: str, sizes, reps: int, procs: int, seed: int 
         h3 = pm.h3_test(pd.DataFrame(dict(network=gC.network, hit=(gC.est >= lo) & (gC.est <= hi))))
         row.update(p_H3=h3["p"], cov_H3=h3["coverage"], band_H3=h3["in_band"])
         # family (worst case: every member kept), H1 at its world value, H2/H4/HM1 at their nulls
-        fam = pm.family(w.p, {"H2": row["p_H2"], "H3": h3["p"], "H4": row["p_H4"], "HM1": row["p_HM1"]},
-                        extra_success={"H3": h3["in_band"]})
+        # H2 enters only at >= COUNT_RULE_H2_CN_NETS networks; the other members are kept (worst case)
+        fp = {"H3": h3["p"], "H4": row["p_H4"], "HM1": row["p_HM1"]}
+        if M_C >= pm.COUNT_RULE_H2_CN_NETS:
+            fp["H2"] = row["p_H2"]
+        fam = pm.family(w.p, fp, extra_success={"H3": h3["in_band"]})
         row["gate"] = fam["H1"]
-        row["false_any"] = bool(fam["H2"] or fam["H4"] or fam["HM1"])
+        row["H2_in_family"] = "H2" in fp
+        row["false_any"] = bool(fam.get("H2", False) or fam["H4"] or fam["HM1"])
         out_rows.append(row)
     G = pd.DataFrame(out_rows)
     G.to_csv(out / f"gate_{bank_name}_reps.csv", index=False)
@@ -425,6 +444,11 @@ def run_gate(out: Path, bank_name: str, sizes, reps: int, procs: int, seed: int 
     cov.to_csv(out / f"gate_{bank_name}_citycov.csv", index=False)
     summ = summarise(G, cov, reps)
     summ["known_answer"] = known_answer(bank)
+    summ["bias_check"] = bank.bias_check({
+        "theta M(1)": ("theta", "M", None, 1, "F1"), "theta X(1) l0.80": ("theta", "X", 0.8, 1, "F1"),
+        "H2 X1 vs M1 l0.80": ("h2", "X", 0.8, 1, ""), "H4 M": ("h4", "M", None, 3, "F1"),
+        "H-M1 M": ("hm1:via", "M", None, 1, "F1"), "H5 M": ("h5", "M", None, 1, "F1")})
+    summ["verdict"]["bias_ok"] = all(v["ok"] for v in summ["bias_check"].values())
     (out / f"gate_{bank_name}_summary.json").write_text(json.dumps(summ, indent=1, default=float))
     return summ
 
@@ -509,7 +533,9 @@ def summarise(G, cov, reps):
     cov_ok = all(0.85 <= c1[q] <= 0.95 for q in ("theta M(1)", "theta X(1) l0.80", "theta X(1) l0.50"))
     size_strict, size_mc = True, True
     for M_C, s in out["sizes"].items():
-        for h in ("H1", "H2", "H4", "H5"):
+        import p1v2_meta as pm
+        hs = ("H1", "H2", "H4", "H5") if M_C >= pm.COUNT_RULE_H2_CN_NETS else ("H1", "H4", "H5")
+        for h in hs:
             size_strict &= s[h]["size"] <= alpha
             size_mc &= s[h]["size"] <= alpha + 2 * s[h]["mc_se"]
         size_strict &= s["FWER"] <= alpha
