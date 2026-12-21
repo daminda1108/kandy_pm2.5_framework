@@ -3,6 +3,7 @@
 Known-answer checks (closed form), the §12.5 planted-leak tests that live at this level, Amendment 3 rules
 (F3 pooled V, F5/F7 margins, A2/A6 choice rules, A3/A5 free-estimate guards)."""
 import shutil
+import os
 import subprocess
 
 import numpy as np
@@ -260,6 +261,59 @@ def test_engine_contain_df_and_both_must_reject():
     r = pm.run_engine(pm.make_job("t", d, "less")).iloc[0]
     assert r.df_reml == 9                            # F9: contain df = networks - 1 for the intercept model
     assert r.p == max(r.p_reml, r.p_cr2)
+
+
+def test_engine_constants_match_spec():
+    """p1v2_meta.R hard-codes the engine settings; they must be the spec's (engine: block)."""
+    import re
+    import p1v2_spec as pspec
+    eng = pspec.load_spec()["engine"]
+    src = pm.R_SCRIPT.read_text(encoding="utf-8")
+    call = re.search(r"cwb <- tryCatch\(cwb_wald\((.*?)error = function", src, re.S).group(1)
+    assert f"R = {eng['cwb_R']}" in call and f"seed = {eng['cwb_seed']}" in call
+    assert f'auxiliary_dist = "{eng["wildmeta_weights"]}"' in call
+    assert f"rob$ddf < {eng['cr2_min_df']}" in src
+    assert f'res$cwb_weights <- "{eng["wildmeta_weights"]}"' in src
+
+
+def _wildmeta_available() -> bool:
+    if not _r_engine_available():
+        return False
+    return subprocess.run(["Rscript", "-e", "quit(status = !requireNamespace('wildmeta', quietly = TRUE))"],
+                          capture_output=True).returncode == 0
+
+
+@pytest.mark.skipif(not _wildmeta_available(), reason="R with metafor, clubSandwich and wildmeta not installed")
+@pytest.mark.skipif(os.environ.get("P1V2_SLOW") != "1", reason="4,999 refits (~23 min); set P1V2_SLOW=1")
+def test_engine_wild_bootstrap_below_df4_with_recorded_versions():
+    """Three networks give a CR2 df < 4, so the job goes to the Webb cluster wild bootstrap (p1v2_cwb.R, null mean
+    0), which must return a finite p with p = max(p_reml, p_cwb); the package versions the engine reports must be
+    the ones recorded in the spec (F9)."""
+    import p1v2_spec as pspec
+    eng = pspec.load_spec()["engine"]
+    rng = np.random.default_rng(1)
+    d = pd.DataFrame(dict(city=[f"c{i}" for i in range(9)], network=np.repeat(range(3), 3),
+                          est=rng.normal(-0.4, 0.5, 9), vboot=0.02))
+    r = pm.run_engine(pm.make_job("t", d, "less")).iloc[0]
+    assert r.df_cr2 < eng["cr2_min_df"]
+    assert r.cwb_weights == eng["wildmeta_weights"]
+    assert r.cwb == "yes", r.err
+    assert np.isfinite(r.p_cr2) and 0 <= r.p_cr2 <= 1 and r.p == max(r.p_reml, r.p_cr2)
+    assert r.cwb_failed_refits < 50                  # under 1 % of the 4,999 refits
+    assert str(r.metafor) == eng["metafor_version"]
+    assert str(r.clubSandwich) == eng["clubsandwich_version"]
+    assert str(r.wildmeta) == eng["wildmeta_version"]
+
+
+@pytest.mark.skipif(not _wildmeta_available(), reason="R with metafor, clubSandwich and wildmeta not installed")
+@pytest.mark.skipif(os.environ.get("P1V2_SLOW") != "1", reason="784 refits (~7 min); set P1V2_SLOW=1")
+def test_cwb_matches_wildmeta():
+    """p1v2_cwb.R reproduces wildmeta draw for draw where wildmeta works (a moderator in the model), for the slope
+    and for the intercept, Webb six and Rademacher, on network/city models (small R to keep the test short)."""
+    here = pm.R_SCRIPT.parent
+    r = subprocess.run(["Rscript", str(here / "p1v2_cwb_check.R"), str(here / "p1v2_cwb.R"), "49", "2"],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-2000:]
 
 
 def test_choose_lambda_tie_goes_to_largest():

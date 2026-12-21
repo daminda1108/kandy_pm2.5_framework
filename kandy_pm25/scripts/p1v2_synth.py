@@ -519,6 +519,7 @@ def summarise(G, cov, reps):
                         cr2_only=float((g[f"pcr2_{h}"] <= alpha).mean()),
                         cwb_fired=float((g[f"cwb_{h}"] == "yes").mean()),
                         cwb_unavailable=float((g[f"cwb_{h}"] == "unavailable").mean()),
+                        cwb_error=float((g[f"cwb_{h}"] == "error").mean()),
                         median_df_cr2=float(g[f"dfcr2_{h}"].median()),
                         ci90_reml=float(g[f"ci_reml_{h}"].mean()), ci90_cr2=float(g[f"ci_cr2_{h}"].mean()))
         s["H1_world_power"] = float((g.p_H1_world <= alpha).mean())

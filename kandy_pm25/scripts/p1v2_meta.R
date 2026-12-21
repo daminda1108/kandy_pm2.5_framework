@@ -8,11 +8,19 @@
 # The calls are the plan's, verbatim apart from the one-/two-sided mapping:
 #   rma.mv(yi, V, random = ~ 1 | network/city, method = "REML", test = "t", dfs = "contain", sparse = TRUE)
 #   robust(fit, cluster = network, clubSandwich = TRUE)                  # CR2 + Satterthwaite
-#   wildmeta::Wald_test_cwb(...) when the CR2 df < 4                      # cluster wild bootstrap
-# If the CR2 df < 4 and wildmeta is not installed the job is marked cwb = "unavailable" and p = NA: the engine
+#   wildmeta::Wald_test_cwb(..., auxiliary_dist = "Webb six") when the CR2 df < 4   # cluster wild bootstrap
+#     -> run as cwb_wald() from p1v2_cwb.R: wildmeta 0.3.2 cannot impose the null on an intercept-only model (its
+#        null model would have no columns); p1v2_cwb.R is the same algorithm with null fitted values 0, checked
+#        draw for draw against wildmeta on models with a moderator (p1v2_cwb_check.R).
+# Engine constants (R = 4999, seed, df < 4, Webb six weights) match spec engine: (test_p1v2_score.py checks).
+# If the bootstrap cannot be computed (every refit fails) the job is marked cwb = "error" and p = NA: the engine
 # never substitutes a different test silently.
 suppressPackageStartupMessages({ library(metafor); library(clubSandwich) })
 has_wm <- requireNamespace("wildmeta", quietly = TRUE)
+local({
+  f <- sub("^--file=", "", grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE))
+  source(file.path(dirname(normalizePath(f[1])), "p1v2_cwb.R"))
+})
 
 args <- commandArgs(trailingOnly = TRUE)
 inp <- read.csv(args[1], stringsAsFactors = FALSE)
@@ -29,14 +37,14 @@ run_job <- function(d) {
   y <- d$yi - d$margin
   out <- list(job = d$job[1], n_city = nrow(d), n_net = length(unique(d$network)), est = NA, se_reml = NA,
               df_reml = NA, p_reml = NA, se_cr2 = NA, df_cr2 = NA, p_cr2 = NA, cwb = "no", p = NA,
-              tau2_net = NA, tau2_city = NA, err = "")
-  fit <- tryCatch(rma.mv(y, d$vi, random = ~ 1 | network/city, data = d, method = "REML", test = "t",
-                         dfs = "contain", sparse = TRUE),
-                  error = function(e) e)
+              tau2_net = NA, tau2_city = NA, cwb_failed_refits = NA, err = "")
+  fit_on <- function(yy, ctrl) rma.mv(yy, d$vi, random = ~ 1 | network/city, data = d, method = "REML", test = "t",
+                                      dfs = "contain", sparse = TRUE, control = ctrl)
+  ctrl <- list()
+  fit <- tryCatch(fit_on(y, ctrl), error = function(e) e)
   if (inherits(fit, "error")) {
-    fit <- tryCatch(rma.mv(y, d$vi, random = ~ 1 | network/city, data = d, method = "REML", test = "t",
-                           dfs = "contain", sparse = TRUE, control = list(optimizer = "nlminb")),
-                    error = function(e) e)
+    ctrl <- list(optimizer = "nlminb")
+    fit <- tryCatch(fit_on(y, ctrl), error = function(e) e)
   }
   if (inherits(fit, "error")) { out$err <- conditionMessage(fit); return(as.data.frame(out)) }
   out$est <- as.numeric(coef(fit)); out$se_reml <- fit$se; out$df_reml <- fit$ddf
@@ -47,12 +55,20 @@ run_job <- function(d) {
   out$se_cr2 <- rob$se; out$df_cr2 <- rob$ddf
   out$p_cr2 <- one_p(rob$zval, rob$ddf, alt)
   if (is.finite(rob$ddf) && rob$ddf < 4) {
-    if (!has_wm) {
-      out$cwb <- "unavailable"; out$p <- NA
+    # H0: mean of y (= yi - margin) is 0, so the null model is empty: fitted values 0, residuals y. Every refit
+    # uses the same arguments as the fit above (incl. the optimizer fallback if it was needed).
+    cwb <- tryCatch(cwb_wald(full_fit = fit, refit = function(yb) fit_on(yb, ctrl), y = y, pred = rep(0, length(y)),
+                             cluster = d$network, C_mat = clubSandwich::constrain_zero(1, coefs = coef(fit)),
+                             R = 4999, seed = 20261217, auxiliary_dist = "Webb six"),
+                    error = function(e) e)
+    if (inherits(cwb, "error") || !is.finite(cwb$p_val)) {
+      out$cwb <- "error"; out$p <- NA
+      out$err <- paste("cwb:", if (inherits(cwb, "error")) conditionMessage(cwb) else "every refit failed")
       return(as.data.frame(out))
     }
-    cwb <- wildmeta::Wald_test_cwb(full_model = fit, constraints = clubSandwich::constrain_zero(1),
-                                   R = 4999, seed = 20261217)
+    out$cwb_failed_refits <- cwb$n_failed
+    # one-sided from the two-sided F (= t^2) p: under H0, y* = w * y with weights symmetric about 0, so -w is as
+    # likely as w and the bootstrap t is symmetric; halving by the sign of the estimate is then exact.
     pc <- cwb$p_val
     out$p_cr2 <- if (alt == "two.sided") pc else if ((alt == "less") == (out$est < 0)) pc / 2 else 1 - pc / 2
     out$cwb <- "yes"
@@ -65,4 +81,5 @@ res <- do.call(rbind, lapply(split(inp, inp$job), run_job))
 res$metafor <- as.character(packageVersion("metafor"))
 res$clubSandwich <- as.character(packageVersion("clubSandwich"))
 res$wildmeta <- if (has_wm) as.character(packageVersion("wildmeta")) else "not installed"
+res$cwb_weights <- "Webb six"
 write.csv(res, args[2], row.names = FALSE)
