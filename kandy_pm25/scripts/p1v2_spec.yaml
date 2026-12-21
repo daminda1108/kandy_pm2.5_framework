@@ -188,6 +188,9 @@ engine:
   cwb_R: 4999
   cwb_seed: 20261217
   cr2_min_df: 4
-  wildmeta_weights: null          # Webb if wildmeta offers it, else Rademacher; fixed at install
-  metafor_version: null           # recorded at install (F9)
+  wildmeta_weights: "Webb six"    # wildmeta offers Webb (its "Webb six"; recommended below 10 clusters); fixed at install 2026-12-21
+  metafor_version: "5.2.1"        # recorded at install (F9), 2026-12-21
+  r_version: "4.5.1"              # R 4.5.1 (2025-06-13 ucrt), Windows
+  clubsandwich_version: "0.7.1"
+  wildmeta_version: "0.3.2"
   r_size_rerun: {orderings: 100, bootstrap_draws: 500}

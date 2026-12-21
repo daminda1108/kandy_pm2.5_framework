@@ -180,3 +180,44 @@ rerun at the realised Cn network count at `p1v2-panel-freeze`. Run-1 outputs are
   `p1v2_io.py` (sealed loader; the planted-leak tests "sealed-file read" and "UTC days" belong there), site-break
   splitting, exploratory arms (kriging, campaign, Voronoi M_k), N(d), the Stan curve model and `p1v2_power.py`.
 - The gate's F is a fixed synthetic process; the LONO refit is exercised by the plumbing check only.
+
+## 6. Addendum 2026-12-21: R engine installed on the D: machine; gate rerun at 19 networks with wildmeta
+
+**Installed** (CRAN, night window 2026-12-21): R 4.5.1 (2025-06-13 ucrt), metafor 5.2.1, clubSandwich 0.7.1,
+wildmeta 0.3.2 (+ robumeta 2.1). Recorded in `p1v2_spec.yaml` `engine:` (F9). wildmeta offers Webb weights
+(`auxiliary_dist = "Webb six"`, which its documentation recommends below 10 clusters), so `wildmeta_weights` = "Webb six".
+Before this change `p1v2_meta.R` did not pass `auxiliary_dist` and would have used wildmeta's default (Rademacher); it
+now passes "Webb six" and writes `cwb_weights` on every row. A new test checks that the engine's hard-coded R, seed,
+df threshold and weights match `engine:`, and that the versions it reports match the recorded ones.
+
+**Finding: wildmeta cannot test an intercept-only model.** `Wald_test_cwb` builds its null model by dropping the
+constrained columns from X. Every p1v2 job is intercept-only (y − margin against 0), so the null model has no columns
+and wildmeta 0.3.2 stops (`Xmat %*% Cnull_reduced: requires numeric/complex matrix/vector arguments`) with either
+weight setting, on dense and sparse fits; the same call works once a moderator is present. With wildmeta installed, a
+job with CR2 df < 4 would therefore have stopped the whole R process. The engine now catches the error and marks the
+job `cwb = "error"`, p = NA (no substitute test), the same conservative outcome as "unavailable" in §4.7. The gate
+tallies it as `cwb_error`. **The wild-bootstrap fallback of plan §10.1 is not available as written;** an
+intercept-only CWB (null imposed by setting the mean to 0, Webb six weights, CR2 Wald statistic) would have to be
+written and checked against wildmeta on a model with a moderator. Author decision.
+
+**Gate at 19 Cn networks** (`p1v2_synth.py gate --reps 1000 --sizes 19 --procs 4`, bank `base` rebuilt locally:
+156 networks, 523 cities; engine 1,149 s):
+
+| at 19 networks | 2026-12-21 (wildmeta installed) | §3.6 |
+|---|---|---|
+| H1 size | 0.034 | 0.034 |
+| H2 size | 0.049 | 0.049 |
+| H4 size | 0.020 | 0.020 |
+| H-M1 size | 0.021 | 0.021 |
+| H5 size | 0.031 | 0.031 |
+| family-wise error | 0.021 | 0.021 |
+| H1 power (planning world) | 1.000 | 1.000 |
+| H3 pass rate | 0.385 | 0.39 |
+| arm X chosen | 1.000 | 1.000 |
+
+The wild bootstrap fired in **0** of 5,000 confirmatory fits (cwb yes 0, unavailable 0, error 0): the smallest CR2 df
+was 12.2 (median 14.7–17.7), so at 19 networks the df < 4 branch is never reached and the results are identical to
+§3.6. Bias check passes (θ M(1) +0.002 ± 0.006, 156 networks). City coverage of θ M(1) 0.845, still below the 0.85
+floor (accepted and disclosed, decision 3). **Verdict: pass** (size and family-wise error ≤ 0.05 strictly and within
+Monte Carlo error; scorer unbiased). The intercept-only limitation matters only for runs with very few networks (§3.6
+found the fallback in ≤ 0.8 % of fits, mostly at 8).

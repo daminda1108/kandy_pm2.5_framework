@@ -8,8 +8,10 @@
 # The calls are the plan's, verbatim apart from the one-/two-sided mapping:
 #   rma.mv(yi, V, random = ~ 1 | network/city, method = "REML", test = "t", dfs = "contain", sparse = TRUE)
 #   robust(fit, cluster = network, clubSandwich = TRUE)                  # CR2 + Satterthwaite
-#   wildmeta::Wald_test_cwb(...) when the CR2 df < 4                      # cluster wild bootstrap
-# If the CR2 df < 4 and wildmeta is not installed the job is marked cwb = "unavailable" and p = NA: the engine
+#   wildmeta::Wald_test_cwb(..., auxiliary_dist = "Webb six") when the CR2 df < 4   # cluster wild bootstrap
+# Engine constants (R = 4999, seed, df < 4, Webb six weights) match spec engine: (test_p1v2_score.py checks).
+# If the CR2 df < 4 and wildmeta is not installed the job is marked cwb = "unavailable" and p = NA; if wildmeta
+# stops on the job (as 0.3.2 does on every intercept-only model) it is marked cwb = "error" and p = NA: the engine
 # never substitutes a different test silently.
 suppressPackageStartupMessages({ library(metafor); library(clubSandwich) })
 has_wm <- requireNamespace("wildmeta", quietly = TRUE)
@@ -51,8 +53,15 @@ run_job <- function(d) {
       out$cwb <- "unavailable"; out$p <- NA
       return(as.data.frame(out))
     }
-    cwb <- wildmeta::Wald_test_cwb(full_model = fit, constraints = clubSandwich::constrain_zero(1),
-                                   R = 4999, seed = 20261217)
+    cwb <- tryCatch(wildmeta::Wald_test_cwb(full_model = fit, constraints = clubSandwich::constrain_zero(1),
+                                            R = 4999, seed = 20261217, auxiliary_dist = "Webb six"),
+                    error = function(e) e)
+    if (inherits(cwb, "error")) {
+      # wildmeta 0.3.2 builds its null model by dropping the constrained columns, so an intercept-only model (every
+      # job here) leaves no columns and it stops ("Xmat %*% Cnull_reduced"). Mark the job, no substitute test.
+      out$cwb <- "error"; out$p <- NA; out$err <- paste("cwb:", conditionMessage(cwb))
+      return(as.data.frame(out))
+    }
     pc <- cwb$p_val
     out$p_cr2 <- if (alt == "two.sided") pc else if ((alt == "less") == (out$est < 0)) pc / 2 else 1 - pc / 2
     out$cwb <- "yes"
@@ -65,4 +74,5 @@ res <- do.call(rbind, lapply(split(inp, inp$job), run_job))
 res$metafor <- as.character(packageVersion("metafor"))
 res$clubSandwich <- as.character(packageVersion("clubSandwich"))
 res$wildmeta <- if (has_wm) as.character(packageVersion("wildmeta")) else "not installed"
+res$cwb_weights <- "Webb six"
 write.csv(res, args[2], row.names = FALSE)
