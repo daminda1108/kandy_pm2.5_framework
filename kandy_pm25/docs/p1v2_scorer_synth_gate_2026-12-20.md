@@ -221,3 +221,29 @@ was 12.2 (median 14.7–17.7), so at 19 networks the df < 4 branch is never reac
 floor (accepted and disclosed, decision 3). **Verdict: pass** (size and family-wise error ≤ 0.05 strictly and within
 Monte Carlo error; scorer unbiased). The intercept-only limitation matters only for runs with very few networks (§3.6
 found the fallback in ≤ 0.8 % of fits, mostly at 8).
+
+### 6.1 Own intercept-only wild bootstrap (author decision 2026-12-21: "Write our own")
+
+`scripts/p1v2_cwb.R` implements wildmeta 0.3.2's `Wald_test_cwb` with its defaults (Joshi, Pustejovsky & Beretvas
+2022, Res. Synth. Methods 13:457-477): residuals and fitted values from the null model, residuals not rescaled
+(adjust CR0), one auxiliary weight per network (`wild_wts` copied verbatim; "Webb six"), all R draws generated first
+under `set.seed(seed)`, each draw refitted with the full model's own call, statistic = CR0 Naive-F Wald test,
+p = mean(F* > F_obs) over finite refits. For a p1v2 job the null (mean of y = 0) has no columns, so the fitted values
+are 0 and the residuals are y; this is the case wildmeta cannot build. `p1v2_meta.R` calls it when CR2 df < 4
+(R 4999, seed 20261217, Webb six), refits with the same optimizer the original fit needed, records
+`cwb_failed_refits`, and halves the two-sided p by the sign of the estimate (exact: y* = w y with weights symmetric
+about 0). The "error" outcome now means only that the bootstrap itself failed. The engine no longer needs wildmeta
+(only metafor and clubSandwich), so the "unavailable" outcome of §4.7 no longer occurs; wildmeta is kept only as the
+reference implementation for the check below.
+
+**Check against wildmeta** (`scripts/p1v2_cwb_check.R`, R = 499): on network/city models with a moderator, where
+wildmeta works, 4 simulated data sets (3, 4, 6 and 8 networks, 3 cities each; slope 0 or 0.3) x the slope and the
+intercept constraint x Webb six and Rademacher = **16 of 16 cases give identical p, and the 499 bootstrap F values
+agree exactly (max |F*_wildmeta - F*_ours| = 0)**. Exact agreement is expected: same seed, same draws, and the null
+fits span the same column space.
+
+**Tests** (R on PATH): `test_p1v2_spec.py` + `test_p1v2_score.py` 38 passed. Two of them are slow and run only with
+`P1V2_SLOW=1`: the df < 4 engine job at the full R = 4999 (3 networks x 3 cities; `cwb = "yes"`, finite p,
+p = max(p_reml, p_cwb), failed refits < 1 %, versions as recorded; 23 min) and the wildmeta check at R = 49 (7 min).
+About 0.3 s per refit here, so a df < 4 job costs about 25 min; at 19 networks none occurs (above), so the gate result
+stands unchanged.
