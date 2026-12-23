@@ -73,8 +73,9 @@ def site_metrics(sites: pd.DataFrame, layer, plant: pd.DataFrame) -> pd.DataFram
     return pd.DataFrame(rows).set_index("idx")
 
 
-def classify(sites: pd.DataFrame) -> pd.DataFrame:
-    """Adds `derived`, `class`, `class_source`. Sites need lat, lon, siting_class (declared or NaN)."""
+def classify(sites: pd.DataFrame, metrics: bool = False) -> pd.DataFrame:
+    """Adds `derived`, `class`, `class_source`. Sites need lat, lon, siting_class (declared or NaN). metrics=True also
+    keeps the map metrics and the OSM layer key."""
     import geopandas as gpd
     from shapely.geometry import Point
     from shapely.strtree import STRtree
@@ -103,6 +104,9 @@ def classify(sites: pd.DataFrame) -> pd.DataFrame:
     for k, idx in where.items():
         m = site_metrics(sites.loc[idx], gpd.read_parquet(layer[k]), pl)
         out.loc[m.index, "derived"] = [derive(*v) for v in m.to_numpy()]
+        if metrics:
+            out.loc[m.index, list(m.columns)] = m
+            out.loc[m.index, "osm_key"] = k
     dec = out.siting_class.where(out.siting_class.isin(["traffic", "industrial", "background"]))
     out["class"] = dec.fillna(out.derived)
     out["class_source"] = np.where(dec.notna(), "declared", np.where(out.derived.notna(), "derived", "unknown"))
