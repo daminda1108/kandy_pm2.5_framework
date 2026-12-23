@@ -54,6 +54,7 @@ FEATURES = (
     "era5_tp", "era5_ssrd", "era5_msl", "era5_dt2m_24h",
     # fire
     "gfas_pm25_100km_d0", "gfas_pm25_100km_d1", "gfas_pm25_300km_d0", "gfas_pm25_300km_d1",
+    "gfas_version",
     # calendar
     "doy_sin", "doy_cos", "dow", "weekend", "holiday", "fireworks",
     # emissions (static)
@@ -74,6 +75,11 @@ INADMISSIBLE_TOKENS = ("acag", "ghap", "vandonkelaar", "vand", "cams_regional", 
 # A3: frozen CAMS cycle table (dates verified in the plan header; 50R1 starts 2026-05-12)
 CAMS_CYCLES = (("48R1", None, "2024-11-11", 0), ("49R1", "2024-11-12", "2026-05-11", 1),
                ("50R1", "2026-05-12", None, 2))
+# Amendment 4: the ADS fire archive changes version (MODIS -> MODIS + VIIRS) inside the scoring window
+GFAS_VERSIONS = (("1.2", None, "2025-12-31", 0), ("1.4.2", "2026-01-01", None, 1))
+# Amendment 4: false Aqua fire detections, "high latitudes over the eastern Arctic" (ADS notice; no box given). Read as
+# north of the Arctic Circle, eastern hemisphere.
+GFAS_BLANK = dict(days=("2024-08-09", "2024-08-14"), lat_min=66.5, lon=(0.0, 180.0))
 
 
 class LeakError(AssertionError):
@@ -82,20 +88,41 @@ class LeakError(AssertionError):
 
 def cams_cycle(dates: pd.Series, freeze_at: Optional[str] = None) -> np.ndarray:
     """Cycle code per date from the frozen table. freeze_at='49R1' maps every later date to 49R1 (2027 rule, A4)."""
+    out = _version_code(dates, CAMS_CYCLES)
+    if freeze_at is not None:
+        cap = [c for n, _, _, c in CAMS_CYCLES if n == freeze_at][0]
+        out = np.minimum(out, cap)
+    return out
+
+
+def gfas_version(dates: pd.Series) -> np.ndarray:
+    """Fire-archive version code per date. No freeze for 2027: version 1.4.2 is already in the training window."""
+    return _version_code(dates, GFAS_VERSIONS)
+
+
+def gfas_blank(flux: np.ndarray, day, lat: np.ndarray, lon: np.ndarray) -> np.ndarray:
+    """One day's fire flux (lat x lon) with the known false detections set to NaN. Sum a city's circle with np.sum, not
+    np.nansum, so that a circle touching a blanked cell is missing rather than too low."""
+    lo, hi = (pd.Timestamp(x) for x in GFAS_BLANK["days"])
+    if not lo <= pd.Timestamp(day).normalize() <= hi:
+        return flux
+    lon = (np.asarray(lon) + 180.0) % 360.0 - 180.0
+    bad = np.outer(np.asarray(lat) >= GFAS_BLANK["lat_min"], (lon >= GFAS_BLANK["lon"][0]) & (lon <= GFAS_BLANK["lon"][1]))
+    return np.where(bad, np.nan, flux)
+
+
+def _version_code(dates, table) -> np.ndarray:
     d = pd.to_datetime(pd.Series(dates)).dt.normalize()
     out = np.full(len(d), -1)
-    for name, lo, hi, code in CAMS_CYCLES:
+    for name, lo, hi, code in table:
         m = np.ones(len(d), bool)
         if lo is not None:
             m &= (d >= pd.Timestamp(lo)).to_numpy()
         if hi is not None:
             m &= (d <= pd.Timestamp(hi)).to_numpy()
         out[m] = code
-    if freeze_at is not None:
-        cap = [c for n, _, _, c in CAMS_CYCLES if n == freeze_at][0]
-        out = np.minimum(out, cap)
     if (out < 0).any():
-        raise ValueError("date outside the frozen CAMS cycle table")
+        raise ValueError("date outside the frozen version table")
     return out
 
 
@@ -131,6 +158,8 @@ def assert_prediction_coverage(Xtr: pd.DataFrame, Xte: pd.DataFrame):
             raise LeakError(f"feature {c} is NaN at prediction time but was complete in training (A3)")
     if "cams_cycle" in Xte and not set(np.unique(Xte["cams_cycle"].dropna())) <= {c for *_, c in CAMS_CYCLES}:
         raise LeakError("unknown CAMS cycle code at prediction time")
+    if "gfas_version" in Xte and not set(np.unique(Xte["gfas_version"].dropna())) <= {c for *_, c in GFAS_VERSIONS}:
+        raise LeakError("unknown fire-archive version code at prediction time")
 
 
 # ------------------------------------------------------------------------------------------------ training sets

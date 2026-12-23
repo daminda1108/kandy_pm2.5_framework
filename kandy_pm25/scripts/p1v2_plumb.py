@@ -33,6 +33,7 @@ def _features(dates, F0, vent, rng, static):
              cams_pm25_3d=s.rolling(3, min_periods=1).mean().to_numpy(),
              cams_pm25_r30=(s / s.rolling(30, min_periods=1).mean()).to_numpy(), cams_pm10=F0 * 1.6,
              cams_aod=0.01 * F0 + rng.normal(0, 0.02, len(F0)), cams_cycle=pf.cams_cycle(dates),
+             gfas_version=pf.gfas_version(dates),
              era5_blh_mean=600 * np.exp(0.3 * vent), era5_blh_min_night=200 * np.exp(0.3 * vent),
              era5_ws10=2 + 0.8 * vent + rng.normal(0, 0.3, len(F0)),
              doy_sin=np.sin(2 * np.pi * dates.dayofyear / 365.25), doy_cos=np.cos(2 * np.pi * dates.dayofyear / 365.25),

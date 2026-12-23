@@ -185,11 +185,22 @@ def test_cams_cycle_table():
     assert list(pf.cams_cycle(d, freeze_at="49R1")) == [0, 1, 1, 1]
 
 
+def test_fire_archive_version_and_blanked_days():
+    assert "gfas_version" in pf.FEATURES
+    assert list(pf.gfas_version(pd.to_datetime(["2025-12-31", "2026-01-01", "2027-06-01"]))) == [0, 1, 1]
+    lat, lon, x = np.array([70.0, 66.0]), np.array([-20.0, 100.0]), np.ones((2, 2))
+    b = pf.gfas_blank(x, "2024-08-14", lat, lon)
+    assert np.isnan(b[0, 1]) and np.isnan(b).sum() == 1
+    assert np.array_equal(pf.gfas_blank(x, "2024-08-14", lat, lon % 360), b, equal_nan=True)     # 0-360 longitudes
+    assert not np.isnan(pf.gfas_blank(x, "2024-08-15", lat, lon)).any()
+
+
 def _toy_frame(n=600, seed=0):
     rng = np.random.default_rng(seed)
     cams = rng.lognormal(3, 0.4, n)
     X = {c: rng.normal(0, 1, n) for c in pf.FEATURES}
     X["cams_pm25"] = cams; X["cams_pm25_3d"] = cams; X["cams_cycle"] = np.ones(n)
+    X["gfas_version"] = np.zeros(n)
     df = pd.DataFrame(X)
     df["label"] = 0.8 * cams + rng.normal(0, 3, n)
     df["city"] = np.repeat([f"c{i}" for i in range(6)], n // 6)

@@ -1270,6 +1270,22 @@ def gfas(dry):
     return DsJobs("gfas", ADS_URL, "cams-global-fire-emissions-gfas", units, "gfas_global", queued=1).run(dry)
 
 
+def cams_overlap(dry):
+    """PM2.5 of the CAMS 50R1 test run while 49R1 was operational (Amendment 3 A4 iv): the same steps 0, 3, 6, 9 of the
+    00 and 12 UTC runs as cams_nrt, one band per month. A hidden, API-only ADS dataset; ECMWF does not say how long it
+    stays. Only PM2.5, the one field the rule rescales."""
+    units = {}
+    for p in pd.period_range("2025-06", "2026-05", freq="M"):
+        z = min(p.end_time.normalize(), pd.Timestamp("2026-05-11"))            # last full day of 49R1
+        units[p.strftime("%Y%m")] = (
+            dict(variable=["particulate_matter_2.5um"], date=[f"{p.start_time:%Y-%m-%d}/{z:%Y-%m-%d}"],
+                 time=["00:00", "12:00"], leadtime_hour=["0", "3", "6", "9"], type=["forecast"],
+                 data_format="netcdf_zip", area=DS_AREA), RAW / "cams_overlap" / f"{p.strftime('%Y%m')}.zip")
+    if dry:
+        note_size("cams_overlap", 345 * 8 * 296 * 900 * 2)
+    return DsJobs("cams_overlap", ADS_URL, "cams-global-atmospheric-composition-forecasts-test", units, queued=1).run(dry)
+
+
 def cams_glob_ant(dry):
     """CAMS-GLOB-ANT v6.2 from the ADS. The ADS copy has no PM2.5 total (checked 2026-12-17: 65 species, none PM);
     the carbonaceous and precursor species are fetched here; PM2.5 itself is on ECCAD behind an account (user action)."""
@@ -2628,7 +2644,7 @@ ORDER = [
     "fireworks", "ucdb", "aqs_meta", "eea_meta", "japan_sites", "korea_sites", "victoria", "hk_epic", "turkiye",
     # async submissions: Earth Engine (statics first, then series by priority), CDS/ADS
     "ghs_built", "dem", "viirs", "imerg", "cams_nrt", "era5", "merra2", "maiac", "geoscf", "firms",
-    "gfas", "era5_pl", "cams_glob_ant",
+    "gfas", "cams_overlap", "era5_pl", "cams_glob_ant",
     # the same per-city items for cities added after the main list was frozen
     "supplement",
     # small direct downloads
@@ -2639,7 +2655,7 @@ ORDER = [
     "gee_drain", "aggregate",
 ]
 GEE_ITEMS = ["ghs_built", "dem", "viirs", "imerg", "cams_nrt", "era5", "merra2", "maiac", "geoscf", "firms"]
-DS_ITEMS = ["gfas", "era5_pl", "cams_glob_ant"]
+DS_ITEMS = ["gfas", "cams_overlap", "era5_pl", "cams_glob_ant"]
 EXPLICIT_ONLY = ["osm"]   # deprecated: 93 Geofabrik extracts, ~23.6 GB; never part of `all`
 FUNCS = {k: globals()[k] for k in ORDER + EXPLICIT_ONLY}
 

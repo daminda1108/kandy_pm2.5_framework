@@ -73,6 +73,12 @@ def test_spec_carries_novelty_provenance_and_cycles(spec):
     assert "invisible" in spec["estimand_wording"]           # F8
     v = spec["gfas_versions"]                                # the ADS fire archive switches version inside the window
     assert (v[0]["until"], v[1]["from"]) == ("2025-12-31", "2026-01-01")
+    import p1v2_free as pf
+    assert [t[0] for t in pf.GFAS_VERSIONS] == [x["version"] for x in v]
+    assert (pf.GFAS_VERSIONS[0][2], pf.GFAS_VERSIONS[1][1]) == (v[0]["until"], v[1]["from"])
+    k = spec["gfas_known_error"]
+    assert list(pf.GFAS_BLANK["days"]) == k["dates"] and pf.GFAS_BLANK["lat_min"] == k["blanked"]["lat_min"]
+    assert list(pf.GFAS_BLANK["lon"]) == k["blanked"]["lon"]
     assert "[verify" not in ps.SPEC_PATH.read_text(encoding="utf-8")
 
 

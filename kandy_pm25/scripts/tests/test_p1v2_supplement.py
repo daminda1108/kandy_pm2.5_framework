@@ -85,11 +85,14 @@ def test_cds_and_ads_requests_are_few_and_gap_free(monkeypatch):
         def run(self, dry):
             return f.DONE
     monkeypatch.setattr(f, "DsJobs", Jobs)
-    f.era5_pl(False), f.gfas(False)
+    f.era5_pl(False), f.gfas(False), f.cams_overlap(False)
     months = [f"{r['year'][0]}{m}" for r, _ in got["era5_pl"].values() for m in r["month"]]
     assert months == [p.strftime("%Y%m") for p in f.MONTHS] and len(got["era5_pl"]) == 14
     days = [d for r, _ in got["gfas"].values() for d in pd.date_range(*r["date"][0].split("/"))]
     assert days == list(pd.date_range(f.W0 - pd.Timedelta(days=31), f.W1)) and len(got["gfas"]) <= 8
+    days = [d for r, _ in got["cams_overlap"].values() for d in pd.date_range(*r["date"][0].split("/"))]
+    assert days == list(pd.date_range("2025-06-01", "2026-05-11")) and len(got["cams_overlap"]) == 12
+    assert "cams_overlap" in f.DS_ITEMS and "cams_overlap" not in f.SUPP_ITEMS                # global: fetched once
 
 
 def test_job_queue_never_exceeds_its_limit(monkeypatch, tmp_path):
