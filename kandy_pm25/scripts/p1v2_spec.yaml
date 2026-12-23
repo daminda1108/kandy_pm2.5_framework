@@ -12,16 +12,19 @@ plan: "docs/p1v2_plan/12_INTEGRATED_PLAN_v2.md"
 plan_sha256_prefix: "3e215b8e"
 amendments: ["docs/p1v2_plan/14_AMENDMENT_2026-12-18.md", "docs/p1v2_plan/15_AMENDMENT_2026-12-23.md"]
 
-# ── novelty statement (plan §2, verbatim) ───────────────────────────────────────────────────────
+# ── novelty statement (plan §2; citations completed 2026-12-23, Amendment 4) ───────────────────────────────────────────────────────
 novelty: |
   Prior work this study builds on and must be distinguished from:
   - Bajgain et al. 2026 (ACS ES&T Air, doi 10.1021/acsestair.6c00035): the error of a subsample of a monitoring
     network against the network's own mean. It addresses the k >= 1 segment of our curve.
-  - US EPA network assessment guidance and the NetAssess tools (removal bias, area served) [verify current version and
-    citation]: which existing monitors are redundant within a network.
-  - Malings et al. 2020 [verify which 2020 paper is meant and what it estimates before citing; re-read it per R12].
+  - US EPA network assessment guidance (EPA-454/D-07-001, February 2007; removal bias, area served) and EPA's
+    NetAssess2025 tool: which existing monitors are redundant within a network.
+  - Malings et al. 2020 (Atmos. Meas. Tech. 13, 3873-3892, doi 10.5194/amt-13-3873-2020): satellite AOD converted to
+    surface PM2.5 with ground monitors in Pittsburgh and sub-Saharan Africa, including the error against the number of
+    ground monitors used. It is the closest earlier curve; we found no zero-monitor point in it.
   - Model-monitor fusion: the space-time downscaler of Berrocal, Gelfand & Holland (2010, JABES), EPA's fused
-    air-quality surfaces, and satellite-ground products calibrated to monitors (van Donkelaar/ACAG) [verify citations].
+    air-quality surfaces (FAQSD: monitors + CMAQ, daily, census tracts), and satellite products calibrated to monitors
+    (Shen et al. 2024, ACS ES&T Air, doi 10.1021/acsestair.3c00054; V6.GL). Downscaler doi 10.1007/s13253-009-0004-z.
     These estimate a field given monitors.
 
   What this study adds:
@@ -53,7 +56,7 @@ estimand_wording: |
 
 # ── provenance lines (plan §5.4, R16; A4 cycle record) ─────────────────────────────────────────
 provenance:
-  CAMS_NRT: "assimilates satellite AOD and trace gases, not surface PM [verify for Cy49R1/50R1 against cycle notes]"
+  CAMS_NRT: "assimilates satellite AOD and trace gases, not surface PM (ECMWF data documentation, table of assimilated satellite observations, and the 48R1/49R1/50R1 pages; none lists a ground PM observation; read 2026-12-23)"
   GFAS: "fire radiative power x emission factors"
   EDGAR: "activity x emission factors"
   ERA5: "no aerosol observations used as PM"
@@ -61,16 +64,26 @@ provenance:
 
 # A4 (i): every CAMS cycle and GFAS version change with its date (first run on the new cycle).
 cams_cycles:
-  - {cycle: "48R1", start: null, end: "2024-11-11"}
+  - {cycle: "48R1", start: "2023-06-27", end: "2024-11-11"}
   - {cycle: "49R1", start: "2024-11-12", end: "2026-05-11"}
   - {cycle: "50R1", start: "2026-05-12", end: null,
      note: "first 12 UTC run 2026-05-12 per ECMWF CKB 'Implementation of IFS cycle 50R1 for CAMS'; brings GFAS 1.4.2 (MODIS + VIIRS FRP)"}
+# Two different switches. gfas_versions = the ADS archive our fire features are read from (ECMWF GFAS documentation).
+# Inside the CAMS forecast itself, 1.4.2 starts with 50R1 on 2026-05-12.
 gfas_versions:
-  - {version: "1.2", until: "2026-05-11", note: "[verify the GFAS version on 48R1/49R1 against the cycle notes]"}
-  - {version: "1.4.2", from: "2026-05-12"}
-# A4 (iv): ECMWF says e-suite (test) output is reachable via MARS/ADS; whether a 50R1 overlap with 49R1 is still
-# retrievable, and for which dates, is NOT yet verified. Until it is, (iii) the PM-free harmonisation is the rule.
-cams_parallel_run_overlap: {status: "unverified", fallback: "pm_free_subregion_month_ratio"}
+  - {version: "1.2", until: "2025-12-31", note: "MODIS fire radiative power only"}
+  - {version: "1.4.2", from: "2026-01-01", note: "MODIS + VIIRS; SNPP until Oct 2026, NOAA-20/21 from Nov 2026, Terra until Nov 2026"}
+gfas_known_error: {dates: ["2024-08-09", "2024-08-14"], where: "eastern Arctic, false Aqua detections"}
+cams_anthropogenic_emissions: {"48R1": "CAMS-GLOB-ANT 5.3", "49R1": "CAMS-GLOB-ANT 6.1", "50R1": "CAMS-GLOB-ANT-M1, weekly cycle switched on"}
+# A4 (iv): the 50R1 test run overlaps 49R1. ADS lists it (hidden dataset, API only). Not stated by ECMWF: whether it
+# holds PM2.5, whether the test configuration changed, how long it stays. Until it is on disk, (iii) is the rule.
+cams_parallel_run_overlap: {status: "listed_not_downloaded", dataset: "cams-global-atmospheric-composition-forecasts-test",
+                            extent: ["2025-06-01", "2026-05-13"], checked: "2026-12-23", fallback: "pm_free_subregion_month_ratio"}
+# Exploratory day definitions (checked 2026-12-23)
+day_definitions:
+  stagnation: {ws10_lt_ms: 3.2, ws500_lt_ms: 13.0, precip_lt_mm: 1.0, source: "Horton et al. 2012 index, daily means and daily total, as given by Maddison et al. 2021 (WCD 2, 675); after Wang & Angell 1999, who required no precipitation and at least 4 days"}
+  hdd_cdd: {source: "Eurostat nrg_chdd", hdd: "18 - T if T <= 15 else 0", cdd: "T - 21 if T >= 24 else 0"}
+  dust_smoke: {species_share_ge: 0.5, total_aod_ge: 0.3, source: "own choice; no published source found for the 0.3 floor"}
 
 # ── calendar ───────────────────────────────────────────────────────────────────────────────────
 holidays_version: "0.107"

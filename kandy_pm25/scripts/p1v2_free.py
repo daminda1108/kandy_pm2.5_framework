@@ -67,8 +67,8 @@ FEATURES = (
     # economy (static)
     "wb_income", "gdp_pc_ppp",
 )
-OPTIONAL = {"cams_aod_ni": "nitrate AOD band, only if it exists [verify]",
-            "cams_aod_am": "ammonium AOD band, only if it exists [verify]"}
+OPTIONAL = {"cams_aod_ni": "nitrate AOD550 (GEE var98-0-210-250; confirmed 2026-12-23)",
+            "cams_aod_am": "ammonium AOD550 (GEE var98-0-210-251; confirmed 2026-12-23)"}
 INADMISSIBLE_TOKENS = ("acag", "ghap", "vandonkelaar", "vand", "cams_regional", "cams_ensemble", "maiac", "geoscf",
                        "n_stations", "station", "site_", "pm25_obs", "label", "truth", "sensor", "monitor")
 # A3: frozen CAMS cycle table (dates verified in the plan header; 50R1 starts 2026-05-12)

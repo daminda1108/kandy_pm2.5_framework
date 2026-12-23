@@ -71,6 +71,9 @@ def test_spec_carries_novelty_provenance_and_cycles(spec):
     assert cyc["48R1"]["end"] == "2024-11-11" and cyc["49R1"]["start"] == "2024-11-12"
     assert cyc["50R1"]["start"] == "2026-05-12"
     assert "invisible" in spec["estimand_wording"]           # F8
+    v = spec["gfas_versions"]                                # the ADS fire archive switches version inside the window
+    assert (v[0]["until"], v[1]["from"]) == ("2025-12-31", "2026-01-01")
+    assert "[verify" not in ps.SPEC_PATH.read_text(encoding="utf-8")
 
 
 # ── fireworks_days.csv ────────────────────────────────────────────────────────────────────────────────────
