@@ -24,7 +24,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 P1 = Path(__file__).resolve().parents[1] / "data" / "processed" / "p1v2"
-OSM = P1 / "static" / "osm_targeted" / "ucdb"
+OSM = P1 / "static" / "osm_targeted"
 GPPD = P1 / "raw" / "gppd" / "gppd_v1_3.zip"
 ROADS = ("motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link")
 NEAR_M, LEN_M, LEN_R = 50.0, 200.0, 100.0
@@ -80,7 +80,15 @@ def classify(sites: pd.DataFrame) -> pd.DataFrame:
     from shapely.strtree import STRtree
 
     import p1v2_fetch2 as f2
-    need = {k: g for k, (g, _) in f2._osmt_need(f2.geometry()[1]).items() if (OSM / f"{k}.parquet").exists()}
+    need, layer = {}, {}
+    for name in ("",) + f2.SETS:                                         # main cities, then the supplementary sets
+        with f2.use_set(name):
+            if not f2.poly_path().exists():
+                continue
+            tag, rows = f2.geometry()
+            for k, (g, _) in f2._osmt_need(rows).items():
+                if (OSM / tag / f"{k}.parquet").exists():
+                    need[k], layer[k] = g, OSM / tag / f"{k}.parquet"
     keys = list(need)
     tree = STRtree([need[k] for k in keys])
     where = {}
@@ -93,7 +101,7 @@ def classify(sites: pd.DataFrame) -> pd.DataFrame:
     out["derived"] = pd.Series(np.nan, index=out.index, dtype=object)
     pl = plants()
     for k, idx in where.items():
-        m = site_metrics(sites.loc[idx], gpd.read_parquet(OSM / f"{k}.parquet"), pl)
+        m = site_metrics(sites.loc[idx], gpd.read_parquet(layer[k]), pl)
         out.loc[m.index, "derived"] = [derive(*v) for v in m.to_numpy()]
     dec = out.siting_class.where(out.siting_class.isin(["traffic", "industrial", "background"]))
     out["class"] = dec.fillna(out.derived)

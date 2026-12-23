@@ -28,6 +28,7 @@ Exit: 0 = everything done or deliberately skipped; 75 = window closed with work 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import gzip
 import io
 import json
@@ -233,8 +234,33 @@ def api_key(name: str) -> str | None:
 
 
 # ── geometry ──────────────────────────────────────────────────────────────────────────────────
+# Supplementary city sets. A finished weather file holds every city for one time block, so a city added to the main
+# list later would be missing from the finished blocks without any error. Each set therefore has its own list, polygons
+# and output folders (tag ucdb_<set>); `supplement` runs it inside `all`.
+SETS = ("add13",)
+_SET = ""
+
+
+@contextlib.contextmanager
+def use_set(name: str):
+    global _SET
+    old, _SET = _SET, name
+    try:
+        yield
+    finally:
+        _SET = old
+
+
+def sfx() -> str:
+    return f"_{_SET}" if _SET else ""
+
+
 def centres() -> pd.DataFrame:
-    return pd.read_csv(P1 / "candidate_centres.csv")
+    return pd.read_csv(P1 / f"candidate_centres{sfx()}.csv")
+
+
+def poly_path() -> Path:
+    return STATIC / f"uc_polygons{sfx()}.geojson"
 
 
 def ucdb_gpkg() -> Path | None:
@@ -247,7 +273,7 @@ _GEOM: dict = {}
 
 def geometry() -> tuple[str, list[dict]]:
     """(tag, [{cand_id, lon, lat, geom (GeoJSON, EPSG:4326), geom_src}]); cached per process and per polygon state."""
-    key = (STATIC / "uc_polygons.geojson").exists() or ucdb_gpkg() is not None
+    key = (_SET, poly_path().exists() or ucdb_gpkg() is not None)
     if key not in _GEOM:
         _GEOM[key] = _geometry()
     return _GEOM[key]
@@ -255,12 +281,12 @@ def geometry() -> tuple[str, list[dict]]:
 
 def _geometry() -> tuple[str, list[dict]]:
     C = centres()
-    poly = STATIC / "uc_polygons.geojson"
+    poly = poly_path()
     if ucdb_gpkg() is not None and not poly.exists():
         build_uc_polygons()
     if poly.exists():
         fc = json.loads(poly.read_text(encoding="utf-8"))
-        return "ucdb", [dict(f["properties"], geom=f["geometry"]) for f in fc["features"]]
+        return "ucdb" + sfx(), [dict(f["properties"], geom=f["geometry"]) for f in fc["features"]]
     from shapely.geometry import Point, mapping
     out = []
     for r in C.itertuples():
@@ -318,7 +344,7 @@ def build_uc_polygons() -> None:
         feats.append(dict(type="Feature", geometry=mapping(g),
                           properties=dict(cand_id=r.cand_id, lon=float(r.lon), lat=float(r.lat),
                                           uc_id=None if pd.isna(uc) else str(uc), geom_src=src)))
-    write_bytes(STATIC / "uc_polygons.geojson", json.dumps(dict(type="FeatureCollection", features=feats)).encode())
+    write_bytes(poly_path(), json.dumps(dict(type="FeatureCollection", features=feats)).encode())
     n = sum(f["properties"]["geom_src"].startswith("ucdb") for f in feats)
     log(f"  uc_polygons: {n}/{len(feats)} centres matched to a UCDB polygon (layer {lay}); rest keep the "
         f"{BUFFER_KM:g} km disc")
@@ -329,11 +355,19 @@ def regional_boxes() -> pd.DataFrame:
     each box = members' extent +3 degrees (> 300 km), snapped to 0.25 degrees."""
     import numpy as np
     C = centres()
+    if _SET:                                    # only centres that no main box holds with its 3-degree margin
+        with use_set(""):
+            M = regional_boxes()
+        held = [bool(((M.north >= r.lat + 3) & (M.south <= r.lat - 3) & (M.west <= r.lon - 3)
+                      & (M.east >= r.lon + 3)).any()) for r in C.itertuples()]
+        C = C[~np.array(held, dtype=bool)].copy()
+        if C.empty:
+            return pd.DataFrame(columns=["box", "n", "north", "south", "west", "east"])
     C["g"] = (np.floor(C.lat / 20).astype(int).astype(str) + "_" + np.floor(C.lon / 20).astype(int).astype(str))
     rows = []
     for g, d in C.groupby("g"):
         snap = lambda v, f: float(f(v * 4) / 4)                         # noqa: E731
-        rows.append(dict(box=f"b{g}".replace("-", "m"), n=len(d),
+        rows.append(dict(box=f"b{g}".replace("-", "m") + sfx(), n=len(d),
                          north=min(90, snap(d.lat.max() + 3, np.ceil)), south=max(-90, snap(d.lat.min() - 3, np.floor)),
                          west=max(-180, snap(d.lon.min() - 3, np.floor)), east=min(180, snap(d.lon.max() + 3, np.ceil))))
     return pd.DataFrame(rows)
@@ -464,7 +498,7 @@ class GeeTable:
         self.split = set(st.setdefault("_split", []))
         log(f"  {self.name} [{self.tag}]: {len(self.units)} units, {len(self.units) - len(todo)} done, {len(todo)} left; "
             f"{sum(1 for u in todo if u in st)} tasks already submitted")
-        INFLIGHT[self.name] = 0
+        INFLIGHT[self.name + sfx()] = 0
         if dry or not todo:
             return DONE
         ee = ee_init()
@@ -488,12 +522,12 @@ class GeeTable:
                 log(f"  {self.name} {u}: task {s['state']} ({fails[u]}/{UNIT_MAX_FAILS}): "
                     f"{s.get('error_message', '')[:200]}")
                 st.pop(u)
-                if "Q" in u and s["state"] == "FAILED":            # a failed quarter is retried as three months
+                if (u[:1] == "Y" or "Q" in u) and s["state"] == "FAILED":   # a failed quarter is retried as three months
                     self.split.add(u)
                     st["_split"] = sorted(self.split)
                     log(f"  {self.name} {u}: split into months {unit_months(u)}")
             else:
-                INFLIGHT[self.name] += 1
+                INFLIGHT[self.name + sfx()] += 1
         if ready:
             files = drive_files(f"p1v2_{self.name}_{self.tag}_")
             svc = drive_service()
@@ -507,7 +541,7 @@ class GeeTable:
                         fails[u] = fails.get(u, 0) + 1
                         st.pop(u)
                     else:
-                        INFLIGHT[self.name] += 1
+                        INFLIGHT[self.name + sfx()] += 1
                     continue
                 guard()
                 data = svc.files().get_media(fileId=fid).execute()
@@ -521,7 +555,7 @@ class GeeTable:
                     log(f"  {self.name} {u}: could not move the Drive copy to trash ({type(e).__name__})")
         write_json(self.state_f, st)
         if max_submit is None:                                       # keep at most GEE_MAX_INFLIGHT per item queued,
-            max_submit = max(0, GEE_MAX_INFLIGHT - INFLIGHT[self.name])  # so the FIFO queue interleaves the items
+            max_submit = max(0, GEE_MAX_INFLIGHT - INFLIGHT[self.name + sfx()])  # so the FIFO queue interleaves the items
         n = 0
         free = drive_free_gb()
         if free is None:
@@ -555,7 +589,7 @@ class GeeTable:
             st[u] = {"task": task.id, "submitted": time.strftime("%Y-%m-%d %H:%M:%S")}
             write_json(self.state_f, st)
             n += 1
-            INFLIGHT[self.name] += 1
+            INFLIGHT[self.name + sfx()] += 1
         if n:
             log(f"  {self.name}: submitted {n} export tasks")
         write_json(self.state_f, st)
@@ -569,6 +603,8 @@ GEE_MAX_INFLIGHT = 4        # export tasks queued per item at a time (drain tops
 def month_units():
     """Export units: calendar QUARTERS clipped to MONTHS (13 per series instead of 38: on 2026-12-19 the batch queue,
     not compute, was the bottleneck). A quarter whose export fails is split into months (GeeTable)."""
+    if _SET:                                    # a few cities: one export per calendar year, 'Y2024'
+        return [f"Y{y}" for y in sorted({p.year for p in MONTHS})]
     return [str(q) for q in pd.period_range(MONTHS[0], MONTHS[-1], freq="Q")]
 
 
@@ -581,9 +617,9 @@ _PROBE_DAY = False     # dry-run test unit: month_range() returns the first DAY 
 
 
 def month_bounds(u) -> tuple[pd.Timestamp, pd.Timestamp]:
-    """[start, end) of a unit: 'YYYYQn' (clipped to MONTHS) or 'YYYYMM'."""
-    if "Q" in u:
-        q = pd.Period(u, "Q")
+    """[start, end) of a unit: 'YYYYQn' or 'Yyyyy' (both clipped to MONTHS), or 'YYYYMM'."""
+    if u[:1] == "Y" or "Q" in u:
+        q = pd.Period(u[1:], "Y") if u[:1] == "Y" else pd.Period(u, "Q")
         a = max(q.start_time, MONTHS[0].start_time)
         b = min((q + 1).start_time, (MONTHS[-1] + 1).start_time)
     else:
@@ -1115,7 +1151,7 @@ class DsJobs:
     def run(self, dry):
         todo = {u: v for u, v in self.units.items() if not v[1].exists()}
         log(f"  {self.name}: {len(self.units)} requests, {len(todo)} left")
-        INFLIGHT[self.name] = 0
+        INFLIGHT[self.name + sfx()] = 0
         if not todo:
             return DONE
         c = ds_client(self.url)
@@ -1176,7 +1212,7 @@ class DsJobs:
                                 f"resubmitting next run")
                     else:
                         status = PENDING
-                        INFLIGHT[self.name] += 1
+                        INFLIGHT[self.name + sfx()] += 1
                 else:
                     if queue_full or sum(1 for k in st if not k.startswith("_")) >= DS_MAX_QUEUED:
                         status = PENDING                         # queue cap: submit more as these finish
@@ -1185,7 +1221,7 @@ class DsJobs:
                     st[u] = r.request_id
                     log(f"  {self.name} {u}: submitted")
                     status = PENDING
-                    INFLIGHT[self.name] += 1
+                    INFLIGHT[self.name + sfx()] += 1
                 br.ok()
             except (SystemExit, ItemBudget):
                 write_json(self.state_f, st)
@@ -1228,7 +1264,7 @@ def era5_pl(dry):
             ym = ch[0].strftime("%Y%m") + "-" + ch[-1].strftime("%Y%m")
             units[f"{b.box}_{ym}"] = (req, RAW / "era5_pl" / b.box / f"{ym}.nc")
     if not dry:
-        write_df(STATIC / "regional_boxes.csv", boxes)
+        write_df(STATIC / f"regional_boxes{sfx()}.csv", boxes)
     else:
         log(f"  era5_pl: {len(boxes)} regional boxes x {len(MONTHS)} months in 3-month requests")
         area = ((boxes.north - boxes.south) * (boxes.east - boxes.west)).sum() / 0.0625
@@ -1421,7 +1457,7 @@ def ucdb(dry):
     if dry:
         log("  ucdb: gpkg local")
         return DONE
-    if not (STATIC / "uc_polygons.geojson").exists():
+    if not poly_path().exists():
         build_uc_polygons()
     return DONE
 
@@ -1664,7 +1700,7 @@ def _osmt_need(rows):
     from shapely.geometry import shape
     from shapely.ops import unary_union
     from shapely.validation import make_valid
-    pool = pd.read_csv(P1 / "census_pool.csv", usecols=["site_id", "lat", "lon", "cand"])
+    pool = pd.read_csv(P1 / f"census_pool{sfx()}.csv", usecols=["site_id", "lat", "lon", "cand"])
     by = {c: d for c, d in pool.groupby("cand")}
     out = {}
     for r in rows:
@@ -2441,25 +2477,72 @@ def aggregate(dry):
     return status
 
 
+SUPP_ITEMS = ["ghs_built", "dem", "viirs", "imerg", "cams_nrt", "era5", "merra2", "maiac", "geoscf", "firms",
+              "gfas", "era5_pl", "osm_targeted", "ghs_pop", "landscan", "worldpop_clip", "aggregate"]
+
+
+def supplement(dry, items=None):
+    """Every per-city item for each supplementary set. Country and global files are shared with the main set."""
+    global _ITEM_DEADLINE
+    res = []
+    for name in SETS:
+        if not (P1 / f"candidate_centres_{name}.csv").exists():
+            log(f"  supplement {name}: no city list (run p1v2_add_centres.py)")
+            res.append(PENDING)
+            continue
+        with use_set(name):
+            for k in items or SUPP_ITEMS:
+                log(f"-- {name}: {k}")
+                b = ITEM_BUDGET_S.get(k)
+                _ITEM_DEADLINE = None if (dry or b is None) else time.time() + b
+                try:
+                    res.append(FUNCS[k](dry))
+                except SystemExit:
+                    raise
+                except ItemBudget:
+                    res.append(PENDING)
+                except Exception as e:                                   # noqa: BLE001
+                    log(f"  {name} {k}: ERROR {type(e).__name__}: {str(e)[:240]} (left pending)")
+                    res.append(PENDING)
+                finally:
+                    _ITEM_DEADLINE = None
+    return PENDING if PENDING in res else DONE
+
+
+def supplement_inflight() -> int:
+    n = 0
+    for name in SETS:
+        with use_set(name):
+            n += sum(inflight(k) for k in GEE_ITEMS + ["gfas", "era5_pl"])
+    return n
+
+
+def supp_remote(dry):
+    """Drain step: poll the supplementary sets' exports and jobs, then rebuild their daily files."""
+    st = supplement(dry, GEE_ITEMS + ["gfas", "era5_pl"])
+    supplement(dry, ["aggregate"])
+    return st
+
+
 def gee_drain(dry):
     """After everything else: poll the Earth Engine export queues (submitting further months as slots free) and the
     CDS/ADS jobs until all are downloaded, nothing is in flight any more, or 2 x MARGIN_S before the deadline (so
     `aggregate` still runs)."""
     if dry:
         return DONE
-    srcs = list(GEE_ITEMS) + list(DS_ITEMS)
+    srcs = list(GEE_ITEMS) + list(DS_ITEMS) + ["supp_remote"]
     for _ in range(10_000):
         res = {}
         for s in srcs:
             try:
-                res[s] = FUNCS[s](False)
+                res[s] = supp_remote(False) if s == "supp_remote" else FUNCS[s](False)
             except (SystemExit, ItemBudget):
                 raise
             except Exception as e:                                       # noqa: BLE001
                 log(f"  drain {s}: {type(e).__name__}: {str(e)[:120]}")
                 res[s] = PENDING
         srcs = [s for s, v in res.items() if v == PENDING]
-        waiting = [s for s in srcs if inflight(s) > 0]
+        waiting = [s for s in srcs if (supplement_inflight() if s == "supp_remote" else inflight(s)) > 0]
         if not srcs:
             return DONE
         if not waiting:
@@ -2479,8 +2562,8 @@ def gee_drain(dry):
 def inflight(item: str) -> int:
     """Tasks/jobs of an item still running remotely (GEE exports, CDS/ADS jobs), as of its last run()."""
     if item == "geoscf":
-        return INFLIGHT.get("geoscf_v1", 0) + INFLIGHT.get("geoscf_v2", 0)
-    return INFLIGHT.get(item, 0)
+        return INFLIGHT.get("geoscf_v1" + sfx(), 0) + INFLIGHT.get("geoscf_v2" + sfx(), 0)
+    return INFLIGHT.get(item + sfx(), 0)
 
 
 def worldpop_clip(dry):
@@ -2565,6 +2648,8 @@ ORDER = [
     # async submissions: Earth Engine (statics first, then series by priority), CDS/ADS
     "ghs_built", "dem", "viirs", "imerg", "cams_nrt", "era5", "merra2", "maiac", "geoscf", "firms",
     "gfas", "era5_pl", "cams_glob_ant",
+    # the same per-city items for cities added after the main list was frozen
+    "supplement",
     # small direct downloads
     "natearth", "worldbank", "gppd", "oni", "who_gho", "edgar", "koppen", "firms_viirs",
     # long, time-budgeted

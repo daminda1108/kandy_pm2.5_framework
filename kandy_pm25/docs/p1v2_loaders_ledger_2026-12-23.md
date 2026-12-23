@@ -61,3 +61,12 @@ AQS background sites industrial.
 2. The derived rule counts combustion plants only. The plan says any plant of 100 MW or more.
 3. The derived thresholds: keep them, or tune once against the declared labels (plan 10.6 allows it before the freeze).
 4. The 30 km match distance of the ledger is new; the plan gives none.
+
+## 6. The 13 added cities (2026-12-23)
+
+They are a separate download set, `add13` (`scripts/p1v2_add_centres.py`), because a finished weather file holds every
+city for one time block: a city added to the main list later would be missing from finished blocks without any error.
+Outputs go to `drivers/ucdb_add13/` and `static/*/ucdb_add13/`; the panel build must read both `ucdb` and `ucdb_add13`.
+The nightly `p1v2_fetch2.py all` run includes the set (item `supplement`). Main list, request boxes and pending units are
+unchanged. Only Bogota needs a new regional weather box. Keep the WorldPop country GeoTIFFs until `worldpop_clip` has
+finished for both sets.
