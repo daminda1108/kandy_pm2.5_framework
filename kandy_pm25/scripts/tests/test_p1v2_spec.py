@@ -30,6 +30,7 @@ def test_code_constants_match_yaml(spec):
         (ps.SESOI_H2, spec["sesoi"]["H2"]), (ps.SESOI_H4, spec["sesoi"]["H4"]), (ps.SESOI_HM1, spec["sesoi"]["HM1"]),
         (ps.BRANCH_A_MIN_CN_NETWORKS, spec["branch_rule"]["A_min_cn_networks"]),
         (ps.BRANCH_A_MIN_CN_P1_CITIES, spec["branch_rule"]["A_min_cn_p1_cities"]),
+        (ps.H2_MIN_CONF_NETWORKS, cr["H2_min_confirmation_networks"]),
         (ps.H3_MIN_NEVER_SEEN_NETWORKS, cr["H3_min_never_seen_networks"]),
         (ps.H3_NULL_COVERAGE, cr["H3_null_coverage"]), (list(ps.H3_BAND), cr["H3_band"]),
         (ps.H4_MIN_CONF_P3_NETWORKS, cr["H4_min_confirmation_p3_networks"]),
@@ -64,7 +65,24 @@ def test_amendment4_choices_match_the_code(spec):
     assert f2.DS_AREA == e["area_nwse"] and f'grid=["{g}", "{g}"]' in inspect.getsource(f2.era5_pl)
 
 
+def test_h2_network_rule_agrees_in_spec_and_both_modules(spec):
+    """The 19-network rule stood only in p1v2_meta.py; the YAML lacked it and p1v2_spec.py always kept H2."""
+    import p1v2_meta as pm
+    cr = spec["count_rules"]
+    assert pm.COUNT_RULE_H2_CN_NETS == ps.H2_MIN_CONF_NETWORKS == cr["H2_min_confirmation_networks"] == 19
+    assert pm.COUNT_RULE_H3_CN_NETS == cr["H3_min_never_seen_networks"]
+    assert pm.COUNT_RULE_H4_P3_NETS == cr["H4_min_confirmation_p3_networks"]
+    assert pm.HM1_POWER_MIN == cr["HM1_min_power"]
+    for n in range(5, 26):
+        for p3 in (n, n - 3):
+            for pw in (0.4, 0.6):
+                a = ps.confirmatory_family("B", n, p3, n, pw, 10)["family"]
+                assert [h.replace("-", "") for h in a] == pm.membership(p3, n, pw), (n, p3, pw)
+
+
 def test_spec_carries_novelty_provenance_and_cycles(spec):
+    for doi in ("10.1126/sciadv.adq1071", "10.1016/j.envint.2018.09.051", "10.5194/amt-13-3873-2020"):
+        assert doi in spec["novelty"]
     assert "What this study adds" in spec["novelty"] and "Bajgain" in spec["novelty"]
     assert set(spec["provenance"]) == {"CAMS_NRT", "GFAS", "EDGAR", "ERA5", "calendar"}
     cyc = {c["cycle"]: c for c in spec["cams_cycles"]}
@@ -196,16 +214,16 @@ def test_count_rules_and_holm_levels():
     assert ps.holm_levels(3) == pytest.approx([0.05 / 3, 0.025, 0.05])
     assert ps.holm_levels(4) == pytest.approx([0.0125, 0.05 / 3, 0.025, 0.05])
     # r22-like panel: 19 networks -> H3 and H4 below 20 are secondary (F1, F7); Branch B power fails -> H-M1 out
-    r = ps.confirmatory_family("B", conf_p3_networks=19, h3_never_seen_networks=19, hm1_power=0.45,
+    r = ps.confirmatory_family("B", conf_networks=19, conf_p3_networks=19, h3_never_seen_networks=19, hm1_power=0.45,
                                family2_unseen_networks=9)
     assert r["family"] == ["H2"] and r["holm_levels"] == [0.05]
     assert r["status"]["H3"] == r["status"]["H4"] == r["status"]["H-M1"] == "secondary"
     assert r["family2"] == "dropped"                  # F6: < 10 networks not in D
     # at the thresholds everything enters
-    r = ps.confirmatory_family("B", 20, 20, 0.5, 10)
+    r = ps.confirmatory_family("B", 20, 20, 20, 0.5, 10)
     assert r["family"] == ["H2", "H3", "H4", "H-M1"] and r["holm_levels"][0] == pytest.approx(0.0125)
     assert r["family2"] == "gated"
     # Branch A: H-M1 is secondary whatever its power
-    assert ps.confirmatory_family("A", 25, 25, 0.99)["status"]["H-M1"] == "secondary"
+    assert ps.confirmatory_family("A", 25, 25, 25, 0.99)["status"]["H-M1"] == "secondary"
     assert ps.panel_contingencies(7, 5, 10) == {"k5": "exploratory", "k8": "exploratory"}
     assert ps.panel_contingencies(8, 4, 10)["k8"] == "dropped"

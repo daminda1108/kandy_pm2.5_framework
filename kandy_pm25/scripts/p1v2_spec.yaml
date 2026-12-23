@@ -7,10 +7,11 @@
 #
 # Status: DRAFT until the author reads it and the tag `p1v2-spec` is set. Nothing has been scored.
 
-spec_version: "p1v2-spec-2026-12-23-draft"
+spec_version: "p1v2-spec-2026-12-24-draft"
 plan: "docs/p1v2_plan/12_INTEGRATED_PLAN_v2.md"
 plan_sha256_prefix: "3e215b8e"
-amendments: ["docs/p1v2_plan/14_AMENDMENT_2026-12-18.md", "docs/p1v2_plan/15_AMENDMENT_2026-12-23.md"]
+amendments: ["docs/p1v2_plan/14_AMENDMENT_2026-12-18.md", "docs/p1v2_plan/15_AMENDMENT_2026-12-23.md",
+             "docs/p1v2_plan/16_AMENDMENT_2026-12-24.md"]
 
 # ── novelty statement (plan §2; citations completed 2026-12-23, Amendment 4) ───────────────────────────────────────────────────────
 novelty: |
@@ -21,7 +22,13 @@ novelty: |
     NetAssess2025 tool: which existing monitors are redundant within a network.
   - Malings et al. 2020 (Atmos. Meas. Tech. 13, 3873-3892, doi 10.5194/amt-13-3873-2020): satellite AOD converted to
     surface PM2.5 with ground monitors in Pittsburgh and sub-Saharan Africa, including the error against the number of
-    ground monitors used. It is the closest earlier curve; we found no zero-monitor point in it.
+    ground monitors used. We found no zero-monitor point in it.
+  - Kawano et al. 2025 (Sci. Adv. 11, eadq1071, doi 10.1126/sciadv.adq1071): a satellite and meteorology model of daily
+    PM2.5 in India, retrained on 5 to 300 monitored 10 km cells. Held-out daily R2 rises from 0.29 with 5 to 0.68 with
+    300, with small gains past 150. Monitors are pooled over a country and scored at grid cells; the smallest number is 5.
+  - Geng et al. 2018 (Environ. Int. 121, 550-560, doi 10.1016/j.envint.2018.09.051): a satellite and chemical-transport
+    ensemble in the south-eastern US, refitted with fewer monitors. Cross-validated R2 is 0.82 with the full network and
+    0.79 with 30 monitors; below 15 the full model fails, and only time-varying models still fit with 5.
   - Model-monitor fusion: the space-time downscaler of Berrocal, Gelfand & Holland (2010, JABES), EPA's fused
     air-quality surfaces (FAQSD: monitors + CMAQ, daily, census tracts), and satellite products calibrated to monitors
     (Shen et al. 2024, ACS ES&T Air, doi 10.1021/acsestair.3c00054; V6.GL). Downscaler doi 10.1007/s13253-009-0004-z.
@@ -32,7 +39,9 @@ novelty: |
      measured against a free estimate that uses every input available for an unmonitored city: CAMS, ERA5, fire,
      inventories, calendar and geography. It is trained out of network and out of footprint, and every arm runs under
      one information clock. Prior network-thinning work starts from a network that already exists. Fusion work assumes
-     the monitors exist.
+     the monitors exist. Skill against the number of monitors is not new in itself (Geng 2018, Malings 2020, Kawano 2025);
+     those studies count the monitors that train a regional model, and we found no zero-monitor case in them. Here the
+     count is of monitors inside one city, starting from zero.
   2. How much that value varies between networks, and whether it can be predicted for a city with no monitor. This is
      tested on networks that the prediction never saw (H3), and in time on a year that had not happened when the
      models were frozen.
@@ -196,6 +205,10 @@ sesoi:
   HM1: 0.10
 branch_rule: {A_min_cn_networks: 8, A_min_cn_p1_cities: 25, A_needs_balance: true}
 count_rules:
+  # H2 (combining the monitor with the free estimate beats reading the monitor) is confirmatory only with this many
+  # networks in the confirmation set, else secondary. Author decision 2026-12-20, from the synthetic gate: the gain is
+  # right-skewed across networks, so the t-test's size is 0.09 at 8 networks, 0.066 at 12 and <= 0.05 from 19.
+  H2_min_confirmation_networks: 19   # Amendment 5 H1
   H3_min_never_seen_networks: 20     # F7 (was 10)
   H3_null_coverage: 0.70             # F7 cluster-t, df = networks - 1
   H3_band: [0.70, 0.92]

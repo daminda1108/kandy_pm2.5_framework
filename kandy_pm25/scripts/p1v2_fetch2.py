@@ -237,7 +237,10 @@ def api_key(name: str) -> str | None:
 # Supplementary city sets. A finished weather file holds every city for one time block, so a city added to the main
 # list later would be missing from the finished blocks without any error. Each set therefore has its own list, polygons
 # and output folders (tag ucdb_<set>); `supplement` runs it inside `all`.
-SETS = ("add13",)
+# 'popfix' (2026-12-24) re-exports the population-weighted series of the coastal cities whose first exports counted
+# GHS-POP's no-data value (-200, water) as population; its rows REPLACE theirs (scripts/p1v2_popfix.py, popfix_cities()).
+SETS = ("add13", "popfix")
+POPFIX_ITEMS = ("ghs_built", "viirs", "imerg", "cams_nrt", "era5", "merra2", "maiac", "geoscf", "aggregate")
 _SET = ""
 
 
@@ -253,6 +256,12 @@ def use_set(name: str):
 
 def sfx() -> str:
     return f"_{_SET}" if _SET else ""
+
+
+def popfix_cities() -> set:
+    """Cities whose population-weighted exports in the other sets are superseded by the 'popfix' set."""
+    p = P1 / "candidate_centres_popfix.csv"
+    return set(pd.read_csv(p, dtype={"cand_id": str}).cand_id) if p.exists() else set()
 
 
 def centres() -> pd.DataFrame:
@@ -381,10 +390,16 @@ def ee_points(rows):
                                  for r in rows])
 
 
+def pop_mask(img):
+    """GHS-POP stores no-data (water) as -200 INSIDE the band. The clips drop it since 2026-12-20; the weights of the
+    server-side averages did not until 2026-12-24, which bent or reversed the averages of coastal cities."""
+    return img.updateMask(img.gte(0))
+
+
 def ee_pop():
     ee = ee_init()
-    return (ee.ImageCollection("JRC/GHSL/P2023A/GHS_POP").filterDate("2025-01-01", "2026-01-01").first()
-            .select("population_count").rename("w"))
+    return pop_mask(ee.ImageCollection("JRC/GHSL/P2023A/GHS_POP").filterDate("2025-01-01", "2026-01-01").first()
+                    .select("population_count")).rename("w")
 
 
 def popweighted(img, bands, polys, valid_band=None):
@@ -942,6 +957,7 @@ def ghs_built(dry):
         for ep in (2020, 2025):
             img = ee.ImageCollection("JRC/GHSL/P2023A/GHS_BUILT_S").filterDate(f"{ep}-01-01", f"{ep + 1}-01-01").first()
             pop = ee.ImageCollection("JRC/GHSL/P2023A/GHS_POP").filterDate(f"{ep}-01-01", f"{ep + 1}-01-01").first()
+            pop = pop_mask(pop)
             x = (img.select(["built_surface", "built_surface_nres"]).rename([f"built_{ep}", f"built_nres_{ep}"])
                  .addBands(pop.rename(f"pop_{ep}")).addBands(ee.Image.pixelArea().rename(f"area_{ep}")))
             out.append(x)
@@ -2502,7 +2518,7 @@ def aggregate(dry):
         if not files or src in STATIC_SRC:
             continue
         dest = DRV / tag / f"{src}_daily.parquet"
-        sig = f"v2:{len(files)}:{max(f.stat().st_mtime for f in files):.0f}"
+        sig = f"v3:{len(files)}:{max(f.stat().st_mtime for f in files):.0f}"
         mark = dest.with_suffix(".sig")
         if dest.exists() and mark.exists() and mark.read_text() == sig:
             continue
@@ -2515,6 +2531,8 @@ def aggregate(dry):
                 agg = daily_frame(files, src, tz, kind)
                 if agg is None:
                     continue
+                if _SET != "popfix" and kind == "uc" and src != "firms":       # fire counts carry no population weight
+                    agg = agg[~agg.cand_id.isin(popfix_cities())].copy()
                 agg["tz"] = agg.cand_id.map(tz)
                 agg["geom_tag"] = tag
                 write_df(out, agg)
@@ -2544,6 +2562,8 @@ def supplement(dry, items=None):
             continue
         with use_set(name):
             for k in items or SUPP_ITEMS:
+                if name == "popfix" and k not in POPFIX_ITEMS:
+                    continue
                 log(f"-- {name}: {k}")
                 b = ITEM_BUDGET_S.get(k)
                 _ITEM_DEADLINE = None if (dry or b is None) else time.time() + b

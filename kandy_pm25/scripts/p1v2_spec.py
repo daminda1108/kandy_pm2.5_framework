@@ -60,6 +60,7 @@ SESOI_HM1 = 0.10
 # branch rule (plan §9.1) and count rules (F1, F6, F7, plan §4, §9.1)
 BRANCH_A_MIN_CN_NETWORKS = 8
 BRANCH_A_MIN_CN_P1_CITIES = 25
+H2_MIN_CONF_NETWORKS = 19           # Amendment 5 H1
 H3_MIN_NEVER_SEEN_NETWORKS = 20
 H3_NULL_COVERAGE = 0.70
 H3_BAND = (0.70, 0.92)
@@ -234,10 +235,11 @@ def panel_contingencies(p5_networks: int, p8_networks: int, p8_cities: int) -> d
             "k8": "exploratory" if (p8_networks >= P8_MIN_NETWORKS and p8_cities >= P8_MIN_CITIES) else "dropped"}
 
 
-def confirmatory_family(branch: str, conf_p3_networks: int, h3_never_seen_networks: int,
+def confirmatory_family(branch: str, conf_networks: int, conf_p3_networks: int, h3_never_seen_networks: int,
                         hm1_power: float | None, family2_unseen_networks: int | None = None) -> dict:
     """Which hypotheses sit in the Holm family behind the H1 gate, from metadata counts at panel freeze.
 
+    conf_networks: all networks in the confirmation set (H2 needs H2_MIN_CONF_NETWORKS, else it is secondary).
     conf_p3_networks: P3 networks in the confirmation set (Cn in Branch A, all networks in Branch B).
     h3_never_seen_networks: networks the H3 PI never saw that H3 is scored on.
     hm1_power: H-M1 power at alpha 0.0125, |delta| = 0.10, from D's variance components (Branch B only).
@@ -245,7 +247,8 @@ def confirmatory_family(branch: str, conf_p3_networks: int, h3_never_seen_networ
     """
     if branch not in ("A", "B"):
         raise ValueError(branch)
-    status = {"H1": "gate", "H2": "family"}
+    status = {"H1": "gate"}
+    status["H2"] = "family" if conf_networks >= H2_MIN_CONF_NETWORKS else "secondary"
     status["H3"] = "family" if h3_never_seen_networks >= H3_MIN_NEVER_SEEN_NETWORKS else "secondary"
     status["H4"] = "family" if conf_p3_networks >= H4_MIN_CONF_P3_NETWORKS else "secondary"
     if branch == "A":

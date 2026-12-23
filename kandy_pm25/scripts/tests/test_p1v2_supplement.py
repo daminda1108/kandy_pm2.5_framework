@@ -53,7 +53,7 @@ def test_drain_waits_for_supplementary_exports(monkeypatch):
     def item(name):
         def run(dry):
             seen.add((name, f.sfx()))
-            if name == "era5" and f.sfx():
+            if name == "era5" and f.sfx() == "_add13":
                 polls["n"] += 1
                 f.INFLIGHT["era5" + f.sfx()] = 0 if polls["n"] >= 3 else 2
                 return f.DONE if polls["n"] >= 3 else f.PENDING
@@ -184,3 +184,34 @@ def test_only_recorded_superseded_jobs_are_cancelled(monkeypatch, tmp_path):
     f.DsJobs("x", "", "c", units, "new", queued=1, superseded="old").run(False)
     assert calls["deleted"] == ["id-1", "id-2"] and calls["submit"] == 1
     assert f.read_json(tmp_path / "old" / "jobs.json", {}) == {"_fails": {}}
+
+
+def test_population_no_data_never_enters_a_weight():
+    import inspect
+    src = inspect.getsource(f)
+    # every GHS-POP image used as a weight or a sum goes through pop_mask; the clips drop -200 after download
+    assert "pop_mask(" in inspect.getsource(f.ee_pop) and "pop_mask(pop)" in inspect.getsource(f.ghs_built)
+    assert "nodata=-200.0" in inspect.getsource(f.ghs_pop)
+    assert src.count("GHSL/P2023A/GHS_POP") == 3
+
+
+def test_popfix_rows_replace_the_first_exports(monkeypatch, tmp_path):
+    monkeypatch.setattr(f, "P1", tmp_path)
+    monkeypatch.setattr(f, "DRV", tmp_path / "drivers")
+    monkeypatch.setattr(f, "guard", lambda: None)
+    monkeypatch.setattr(f, "_tz_map", lambda rows: {"a": "UTC", "b": "UTC"})
+    monkeypatch.setattr(f, "geometry", lambda: ("ucdb" + f.sfx(), []))
+    pd.DataFrame({"cand_id": ["b"], "lat": [0.0], "lon": [0.0]}).to_csv(tmp_path / "candidate_centres_popfix.csv")
+    monkeypatch.setattr(f, "daily_frame", lambda files, src, tz, kind="uc":
+                        pd.DataFrame({"cand_id": ["a", "b"], "x": [1.0, 2.0]}) if kind == "uc" else None)
+    for tag in ("ucdb", "ucdb_popfix"):
+        for src in ("era5", "firms"):
+            f.write_bytes(tmp_path / "drivers" / tag / src / "raw" / "2024Q1.csv", b"x")
+
+    def cities(tag, src):
+        return set(pd.read_parquet(tmp_path / "drivers" / tag / f"{src}_daily.parquet").cand_id)
+    assert f.aggregate(False) == f.DONE
+    assert cities("ucdb", "era5") == {"a"} and cities("ucdb", "firms") == {"a", "b"}
+    with f.use_set("popfix"):
+        f.aggregate(False)
+    assert "b" in cities("ucdb_popfix", "era5")
