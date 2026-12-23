@@ -7,7 +7,7 @@ at most 6 cities per network) and p1_review_design_alternatives.md §4.2-4.4.
 RULE CASCADE (each step is counted in rules_cascade.csv)
   R0  sites on disk with data in the window (CNEMC local archive, OpenAQ unit cache, AQS / EEA once fetched)
   R1  reference grade by PROVIDER allow-list (grade "confirmed"); network = family x ISO-3166, asserted
-  R2  inside the city unit: GHSL urban centre (GHS-SMOD class 30, epoch 2020; polygon + 1 km) or, with --proxy,
+  R2  inside the city unit: GHS-UCDB R2024A urban centre (polygon + 2 km) or, with --proxy,
       complete-linkage clusters of the R1 sites within one ISO (never single linkage)
   R3  site merge: < 100 m or identical coordinates -> one site (complete linkage, so no chaining);
       duplicate feed: r >= 0.98 AND |bias| < 5 % AND >= 60 shared days AND <= 1 km (every pair of a group)
@@ -31,7 +31,7 @@ OUTPUTS (data/processed/p1v2/panel/, or panel_proxy/ with --proxy), every file w
 Usage:
   python scripts/p1v2_panel.py candidates            # candidate centres + census pool (metadata only)
   python scripts/p1v2_panel.py build --proxy         # dry run on local data, proxy city unit
-  python scripts/p1v2_panel.py build                 # needs data/processed/p1v2/ghsl_ucdb.geojson
+  python scripts/p1v2_panel.py build                 # the real panel: only after the p1v2-spec freeze
 """
 from __future__ import annotations
 
@@ -48,6 +48,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import p1v2_loaders as pl  # noqa: E402
+
 warnings.filterwarnings("ignore", category=FutureWarning)
 REPO = Path(__file__).resolve().parents[1]
 P1 = REPO / "data" / "processed" / "p1v2"
@@ -55,8 +58,6 @@ CNEMC_RAW = REPO / "data" / "processed" / "cnemc_panel" / "raw"
 CENSUS = REPO / "data" / "processed" / "cnemc_panel" / "openaq_census" / "locations_flat.csv"
 UNITS = REPO / "data" / "processed" / "modular" / "openaq_archive" / "units"
 GHSL = P1 / "ghsl_ucdb.geojson"
-AQS_DIR = P1 / "raw" / "aqs"
-EEA_DIR = P1 / "raw" / "eea"
 CACHE = P1 / "cache"
 
 RULES_VERSION = "p1v2-panel-2026-12-17-r22"      # r22 = code review 22 (frozen plan v2 §11.2 / v1 §2.2 QC)
@@ -94,6 +95,10 @@ GHSL_REGION_KM = 75.0                # p1v2_fetch.GHSL_REGION_M: polygons reachi
 # Stamp conventions. OpenAQ archive stamps are period END (every year file runs 01:00 -> next 00:00 local,
 # checked on 21 providers 2026-12-17), so 1 s is taken off before flooring. CNEMC: unverified, left as stored.
 HOUR_ENDING = {"openaq": True, "cnemc": False}
+
+# Direct feeds read through p1v2_loaders. SIMAT is off by default: its clock is open by one hour (see p1v2_loaders).
+DIRECT = tuple(s for s in pl.SOURCES if s != "simat")
+DEFAULT_SOURCES = ",".join(("cnemc", "openaq") + DIRECT)
 
 # Rule set. "r22" = the frozen plan (v2 §11.2 + v1 §2.2), the default. "legacy" = the rules as coded before review 22,
 # kept ONLY as a parity check: `build --rules legacy` must reproduce the pre-review cascade row for row.
@@ -155,6 +160,7 @@ ALLOW: dict[str, tuple[str, str]] = {
     # local / downloaded sources
     "CNEMC": ("CNEMC", "confirmed"),
     "AQS": ("AQS", "confirmed"),
+    "SIMAT": ("MX-SIMAT", "confirmed"),
 }
 # never reference grade, whatever is_monitor says
 LCS_PROVIDERS = {"AirGradient", "Clarity", "PurpleAir", "Sensor.Community", "Sensor Community", "AirQo", "Data354",
@@ -617,6 +623,54 @@ def ghsl_cities(sites: pd.DataFrame, path: Path = GHSL, buffer_km: float = CITY_
 
 
 # ── sources ───────────────────────────────────────────────────────────────────────────────────
+def ucdb_cities(sites: pd.DataFrame, path: Path | None = None, buffer_km: float = CITY_BUFFER_KM):
+    """The frozen city unit: GHS-UCDB R2024A urban centre + 2 km. A site inside two buffers goes to the nearer
+    polygon. Returns (city per site, table with city, diameter_km of the unbuffered polygon)."""
+    import geopandas as gpd
+    import pyogrio
+    from shapely.geometry import Point
+    if path is None:
+        path = next(iter(sorted((P1 / "raw" / "ucdb").glob("**/*.gpkg"))), None)
+    if path is None or not Path(path).exists():
+        raise SystemExit("GHS-UCDB R2024A missing: run `p1v2_fetch2.py ucdb` or use --proxy")
+    lay = next((n for n, t in pyogrio.list_layers(path) if t and "Polygon" in str(t)), None)
+    U = gpd.read_file(path, layer=lay)
+    U = U.to_crs(4326)
+    idc = next(c for c in U.columns if re.match(r"ID_UC_G0|ID_HDC_G0|ID_UC", c, re.I))
+    out = pd.Series(index=sites.index, dtype=object)
+    rows = {}
+    tree = U.sindex
+    for i, r in sites.iterrows():
+        kx, ky = 111.32 * np.cos(np.radians(r.lat)), 111.32
+        b = (r.lon - buffer_km / kx, r.lat - buffer_km / ky, r.lon + buffer_km / kx, r.lat + buffer_km / ky)
+        best = None
+        for j in tree.query(_box(*b)):
+            g = U.geometry.iloc[j]
+            q = _nearest(g, Point(r.lon, r.lat), kx, ky)
+            if q <= buffer_km and (best is None or q < best[0]):
+                best = (q, j)
+        if best is not None:
+            j = best[1]
+            cid = f"uc_{int(float(U[idc].iloc[j]))}"
+            out.loc[i] = cid
+            if cid not in rows:
+                hull = np.asarray(U.geometry.iloc[j].convex_hull.exterior.coords)
+                rows[cid] = dict(city=cid, diameter_km=diameter_km(hull[:, 1], hull[:, 0]))
+    return out, pd.DataFrame(list(rows.values()), columns=["city", "diameter_km"])
+
+
+def _box(x0, y0, x1, y1):
+    from shapely.geometry import box
+    return box(x0, y0, x1, y1)
+
+
+def _nearest(g, p, kx: float, ky: float) -> float:
+    """Distance (km) of a point to a lon/lat polygon in the local equirectangular frame; 0 inside."""
+    from shapely.affinity import affine_transform
+    m = [kx, 0, 0, ky, -kx * p.x, -ky * p.y]
+    return affine_transform(g, m).distance(affine_transform(p, m))
+
+
 def openaq_sites() -> pd.DataFrame:
     """Census locations (metadata) with the cached years in the window; China excluded (CNEMC is local)."""
     f = pd.read_csv(CENSUS, low_memory=False).drop_duplicates("loc_id")
@@ -803,7 +857,7 @@ def candidates(diam_km: float = PROXY_DIAM_KM, min_sites: int = MIN_SITES) -> pd
 
 # ── build ─────────────────────────────────────────────────────────────────────────────────────
 def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_days: int = MIN_SITE_DAYS,
-          limit_sources: str = "cnemc,openaq,aqs,eea", force_cnemc: bool = False) -> pd.DataFrame:
+          limit_sources: str = DEFAULT_SOURCES, force_cnemc: bool = False) -> pd.DataFrame:
     t0 = time.time()
     srcs = set(limit_sources.split(","))
     casc = []
@@ -827,14 +881,16 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
     if "openaq" in srcs:
         O = openaq_sites()
         O = O[O.cached_years.map(len) > 0]
-        parts.append(O[["site_id", "src", "src_id", "provider", "iso", "lat", "lon", "cached_years"]])
-    for s in ("aqs", "eea"):
+        rep = pl.replaced_by_direct(label_sites(O.reset_index(drop=True)), srcs).to_numpy()
+        if rep.any():
+            print(f"  openaq: {int(rep.sum()):,} sites left out, their network is read from its own feed", flush=True)
+        parts.append(O[~rep][["site_id", "src", "src_id", "provider", "iso", "lat", "lon", "cached_years"]])
+    for s in pl.SOURCES:
         if s in srcs:
-            print(f"  {s}: loader not wired until its raw files exist and the format is verified "
-                  f"(see docs/p1v2_data_stage_README.md)", flush=True)
+            parts.append(pl.cached_sites(s)[pl.SITE_COLS + ["file"]])
     S = pd.concat(parts, ignore_index=True)
     S["status"], S["reason"] = "kept", ""
-    S["siting_class"] = np.nan
+    S["siting_class"] = S.siting_class if "siting_class" in S else np.nan
     S = label_sites(S)
     step("R0", "sites on disk with data in the window", S)
 
@@ -856,11 +912,8 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
         unit_note = f"PROXY: complete-linkage <= {diam_proxy:g} km within ISO"
         polys = None
     else:
-        if not GHSL.exists():
-            raise SystemExit(f"{GHSL} missing: run `p1v2_fetch.py ghsl` or use --proxy")
-        S.loc[K.index, "city"], polys = ghsl_cities(K)
-        unit_note = (f"GHSL SMOD urban centre (class 30, 2020) + {CITY_BUFFER_KM:g} km "
-                     "[STAND-IN: the frozen plan's unit is GHS-UCDB R2024A + 2 km]")
+        S.loc[K.index, "city"], polys = ucdb_cities(K)
+        unit_note = f"GHS-UCDB R2024A urban centre + {CITY_BUFFER_KM:g} km"
         drop(S.city.isna(), "outside_urban_centre")
     # one ISO per city: minority-ISO sites dropped, never relabelled
     K = S[S.status == "kept"]
@@ -893,7 +946,10 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
         u = pd.read_parquet(UNITS / r.src_id / f"{y}.parquet")
         v = u["value"] if "value" in u else pd.Series(dtype=float)
         ishare[r.site_id] = integer_share(qc_values(v))
-    S["int_share"] = S.site_id.map(ishare).fillna(S.get("int_share"))
+    for r in K[K.src.isin(pl.SOURCES)].itertuples():
+        ishare[r.site_id] = integer_share(qc_values(pl.cached_hourly(r.src, r.file).value))
+    old = pd.to_numeric(S["int_share"]) if "int_share" in S else pd.Series(np.nan, index=S.index)
+    S["int_share"] = S.site_id.map(ishare).astype(float).fillna(old)
     for n, g in S[S.status == "kept"].groupby("network"):
         if n not in net_int:
             net_int[n] = bool(np.nanmedian(g.int_share) >= INT_SHARE) if g.int_share.notna().any() else False
@@ -910,11 +966,12 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
         for r in g.itertuples():
             if r.src == "cnemc":
                 continue
-            raw = openaq_load(r.src_id, list(r.cached_years))
+            raw = (pl.cached_hourly(r.src, r.file) if r.src in pl.SOURCES
+                   else openaq_load(r.src_id, list(r.cached_years)))
             if raw.empty:
                 continue
             dd, stt = hourly_to_daily(raw.assign(site_id=r.site_id), tz, net_int.get(r.network, False),
-                                      hour_ending=HOUR_ENDING["openaq"])
+                                      hour_ending={**pl.HOUR_ENDING, **HOUR_ENDING}[r.src])
             daily_parts.append(dd)
             stat_parts.append(stt)
     if len(CD):
@@ -997,7 +1054,7 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
         rows.append(dict(city=city, iso=g.iso.iloc[0], network=net.index[0], n_networks=len(net),
                          network_share=float(net.iloc[0] / len(g)), n_sites=len(g), diameter_km=round(diam, 2),
                          scored_days=len(sd), lat=g.lat.mean(), lon=g.lon.mean(), tz=cen.at[city, "tz"],
-                         integer_network=net_int.get(net.index[0]), unit=("proxy" if proxy else "ghsl"),
+                         integer_network=net_int.get(net.index[0]), unit=("proxy" if proxy else "ucdb"),
                          n_zero_clip=int(g.zero_clip.sum())))
     CT = pd.DataFrame(rows)
     CT["fail"] = ""
@@ -1055,13 +1112,13 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
             print(f"  removed stale daily file {f.name}", flush=True)
     scols = ["site_id", "src", "src_id", "provider", "family", "grade", "iso", "network", "lat", "lon", "city",
              "city_network", "status", "reason", "merged_into", "merge_reason", "int_share", "long_run_share",
-             "zero_share", "neg_share", "zero_clip", "mean_pm25", "complete_days", "elig_share"]
+             "zero_share", "neg_share", "zero_clip", "complete_days", "elig_share"]
     S2 = S.reindex(columns=scols + ["siting_class"])
     _atomic_csv(S2, out / "sites.csv")
-    # per-city site list of the panel: coordinates + siting class where the provider gives one
-    # (EEA station type/area and AQS location setting once those loaders are wired; OpenAQ and CNEMC give none)
+    # per-city site list of the panel: coordinates + the declared siting class (EEA, AQS; the others give none).
+    # The level screen's site means stay in memory: a stored mean would mark an untouched network as scored (12.1).
     CSI = S2[(S2.status == "panel") & S2.city.isin(keep_c)][["city", "site_id", "network", "lat", "lon",
-                                                           "siting_class", "complete_days", "mean_pm25"]]
+                                                           "siting_class", "complete_days"]]
     _atomic_csv(CSI.sort_values(["city", "site_id"]), out / "city_sites.csv")
     _atomic_csv(CT, out / "cities.csv")
     _atomic_csv(NT, out / "networks.csv")
@@ -1105,7 +1162,7 @@ def main() -> int:
     b.add_argument("--site-share", type=float, default=None)
     b.add_argument("--rules", choices=["r22", "legacy"], default="r22",
                    help="r22 = frozen plan (default); legacy = pre-review rules, a parity check only")
-    b.add_argument("--sources", default="cnemc,openaq,aqs,eea")
+    b.add_argument("--sources", default=DEFAULT_SOURCES)
     b.add_argument("--out", default="")
     b.add_argument("--force-cnemc", action="store_true")
     b.add_argument("--min-sites", type=int, default=MIN_SITES)
