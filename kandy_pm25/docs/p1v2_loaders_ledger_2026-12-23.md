@@ -56,6 +56,9 @@ AQS background sites industrial.
 
 ## 5. For the author before the spec tag
 
+**Items 1 and 4 and the 1-degree grid (section 7) were accepted by the author on 2026-12-23** and are recorded, with the
+tuning, in Amendment 4 (`p1v2_plan/15_AMENDMENT_2026-12-23.md`).
+
 1. The AQS class uses near-road network, scale and objective. The plan says "location setting and scale", but location
    setting only separates urban, suburban and rural.
 2. The derived rule counted combustion plants only (the plan says any plant of 100 MW or more). Moot since the tuning,
@@ -79,7 +82,7 @@ After four nights 9 of 476 ERA5 pressure-level and 5 of 136 GFAS requests had ar
 submissions ("maximum number queued requests for this dataset ... request data sequentially"). Both items now ask for one
 band, 48 S to 70 N, all longitudes: 14 ERA5 requests on a **1-degree** grid (was 0.25) and 7 GFAS requests at the native
 0.1 degree, submitted three and one at a time. Files go to `raw/era5_pl_global/` and `raw/gfas_global/`; the earlier box
-files stay on disk but are not used. The 1-degree grid is a choice to confirm at the spec tag.
+files stay on disk but are not used. The author accepted the 1-degree grid on 2026-12-23.
 
 ## 8. The one tuning of the siting thresholds (2026-12-23)
 

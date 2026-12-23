@@ -46,6 +46,24 @@ def test_code_constants_match_yaml(spec):
     assert spec["window"]["prospective"] == ["2027-04-01", "2028-03-31"]
 
 
+def test_amendment4_choices_match_the_code(spec):
+    import inspect
+
+    import p1v2_fetch2 as f2
+    import p1v2_ledger as pl
+    import p1v2_siting as si
+    d = spec["siting"]["derived"]
+    assert (si.NEAR_M, si.LEN_M, si.LEN_R, si.IND_SHARE, si.IND_R, si.PLANT_KM) == (
+        d["near_road_m"], d["road_length_m"], d["road_length_radius_m"], d["industrial_share"],
+        d["industrial_radius_m"], d["plant_km"])
+    b = spec["truth"]["background_primary_if"]
+    assert (si.CITY_SHARE, si.NETWORK_SHARE) == (b["p1_city_share"], b["network_share"])
+    assert pl.MATCH_KM == spec["freshness_ledger"]["match_km"]
+    e = spec["era5_pressure_levels"]
+    g = e["grid_deg"]
+    assert f2.DS_AREA == e["area_nwse"] and f'grid=["{g}", "{g}"]' in inspect.getsource(f2.era5_pl)
+
+
 def test_spec_carries_novelty_provenance_and_cycles(spec):
     assert "What this study adds" in spec["novelty"] and "Bajgain" in spec["novelty"]
     assert set(spec["provenance"]) == {"CAMS_NRT", "GFAS", "EDGAR", "ERA5", "calendar"}
