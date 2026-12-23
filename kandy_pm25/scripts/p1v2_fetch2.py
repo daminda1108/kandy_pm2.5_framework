@@ -1099,7 +1099,19 @@ def ds_client(url):
     key = next((l.split(":", 1)[1].strip() for l in rc.read_text().splitlines() if l.strip().startswith("key:")), None)
     if not key:
         raise RuntimeError("no key line in ~/.cdsapirc")
-    return Client(url=url, key=key, progress=False, maximum_tries=3)
+    return Client(url=url, key=key, progress=False, maximum_tries=3, retry_after=20)
+
+
+def host_up(url: str, timeout: float = 10.0) -> bool:
+    """TCP check. On 2026-12-24 both stores stopped answering at 03:36 and each call then spent 10 min in retries,
+    which also held up the Earth Engine downloads in the same loop."""
+    import socket
+    from urllib.parse import urlparse
+    try:
+        socket.create_connection((urlparse(url).hostname, 443), timeout=timeout).close()
+        return True
+    except OSError:
+        return False
 
 
 def _check_download(p: Path) -> str:
@@ -1120,12 +1132,41 @@ DS_MAX_QUEUED = 4           # CDS/ADS jobs kept queued per item. 12 was too many
                             # jobs with "Maximum number queued requests for this dataset has been reached"
 
 
+DS_HOLD_S = 3600             # after a "queue full" rejection, no new submission for this item for an hour (2026-12-24:
+                            # resubmitting every few minutes gave 96 rejections in one night)
+DS_HOLD: dict[str, float] = {}
+
+
+def drop_superseded(c, name: str, folder: str) -> None:
+    """Cancel our own still-queued jobs of a replaced request design. Only ids recorded in raw/<folder>/jobs.json are
+    touched: the ECMWF account is shared with another project. Queued leftovers count against the per-user limit."""
+    p = RAW / folder / "jobs.json"
+    st = read_json(p, {})
+    for u in [k for k in st if not k.startswith("_")]:
+        try:
+            r = c.get_remote(st[u])
+            s = r.status
+            if s in ("accepted", "running"):
+                r.delete()
+                log(f"  {name}: cancelled superseded job {u} ({s})")
+            else:
+                log(f"  {name}: superseded job {u} is {s}, nothing to cancel")
+        except Exception as e:                                           # noqa: BLE001
+            code = getattr(getattr(e, "response", None), "status_code", None)
+            if code != 404:
+                log(f"  {name}: superseded job {u} not cancelled ({type(e).__name__}); tried again next poll")
+                continue
+        st.pop(u)
+        write_json(p, st)
+
+
 class DsJobs:
     """Async CDS/ADS jobs: submit, remember request_id in state, download when ready. Never blocks on a queue.
     Circuit breakers: a unit whose job failed UNIT_MAX_FAILS times is not resubmitted; BREAKER_N consecutive errors
     (submit, poll or download) stop the item for this run."""
 
-    def __init__(self, name, url, collection, units, folder=None, queued=None):
+    def __init__(self, name, url, collection, units, folder=None, queued=None, superseded=None):
+        self.superseded = superseded
         self.name, self.url, self.collection, self.units = name, url, collection, units   # units: {unit: (req, dest)}
         self.state_f = RAW / (folder or name) / "jobs.json"
         self.queued = queued or DS_MAX_QUEUED
@@ -1136,7 +1177,14 @@ class DsJobs:
         INFLIGHT[self.name + sfx()] = 0
         if not todo:
             return DONE
+        if not host_up(self.url):
+            n = sum(1 for k in read_json(self.state_f, {}) if not k.startswith("_"))
+            INFLIGHT[self.name + sfx()] = max(1, n)                      # keep the drain polling: the host may return
+            log(f"  {self.name}: {self.url.split('/')[2]} does not answer; left PENDING, checked again next poll")
+            return PENDING
         c = ds_client(self.url)
+        if self.superseded and not dry:
+            drop_superseded(c, self.name, self.superseded)
         if dry:
             u0, (req, _) = next(iter(todo.items()))
             try:
@@ -1188,6 +1236,7 @@ class DsJobs:
                             # the service's per-user queue was full: not a fault of the request, so not counted
                             log(f"  {self.name} {u}: job {s} (service queue full; not counted); resubmitting later")
                             queue_full = True
+                            DS_HOLD[self.name] = time.time() + DS_HOLD_S
                         else:
                             fails[u] = fails.get(u, 0) + 1
                             log(f"  {self.name} {u}: job {s} ({fails[u]}/{UNIT_MAX_FAILS}): {why[-200:]!r}; "
@@ -1196,6 +1245,8 @@ class DsJobs:
                         status = PENDING
                         INFLIGHT[self.name + sfx()] += 1
                 else:
+                    if time.time() < DS_HOLD.get(self.name, 0):
+                        queue_full = True
                     if queue_full or sum(1 for k in st if not k.startswith("_")) >= self.queued:
                         status = PENDING                         # queue cap: submit more as these finish
                         continue
@@ -1221,6 +1272,8 @@ class DsJobs:
                     write_json(self.state_f, st)
                     break
             write_json(self.state_f, st)
+        if queue_full and INFLIGHT[self.name + sfx()] == 0:
+            INFLIGHT[self.name + sfx()] = 1                              # on hold, not given up: the drain keeps polling
         return status
 
 
@@ -1249,7 +1302,8 @@ def era5_pl(dry):
                      RAW / "era5_pl_global" / f"{ym}.nc")
     if dry:
         note_size("era5_pl", 119 * 361 * 9 * 4 * 30.4 * len(MONTHS) * 2)
-    return DsJobs("era5_pl", CDS_URL, "reanalysis-era5-pressure-levels", units, "era5_pl_global", queued=3).run(dry)
+    return DsJobs("era5_pl", CDS_URL, "reanalysis-era5-pressure-levels", units, "era5_pl_global", queued=3,
+                  superseded="era5_pl").run(dry)
 
 
 def gfas(dry):
@@ -1267,7 +1321,8 @@ def gfas(dry):
         a = z + pd.Timedelta(days=1)
     if dry:
         note_size("gfas", 0.3e9)
-    return DsJobs("gfas", ADS_URL, "cams-global-fire-emissions-gfas", units, "gfas_global", queued=1).run(dry)
+    return DsJobs("gfas", ADS_URL, "cams-global-fire-emissions-gfas", units, "gfas_global", queued=1,
+                  superseded="gfas").run(dry)
 
 
 def cams_overlap(dry):

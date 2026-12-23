@@ -79,7 +79,7 @@ def test_cds_and_ads_requests_are_few_and_gap_free(monkeypatch):
     got = {}
 
     class Jobs:
-        def __init__(self, name, url, coll, units, folder=None, queued=None):
+        def __init__(self, name, url, coll, units, folder=None, queued=None, superseded=None):
             got[name] = units
 
         def run(self, dry):
@@ -113,8 +113,74 @@ def test_job_queue_never_exceeds_its_limit(monkeypatch, tmp_path):
             return R(i)
     monkeypatch.setattr(f, "RAW", tmp_path)
     monkeypatch.setattr(f, "ds_client", lambda url: C())
+    monkeypatch.setattr(f, "host_up", lambda url: True)
     monkeypatch.setattr(f, "guard", lambda: None)
     units = {f"u{i}": ({}, tmp_path / f"{i}.nc") for i in range(5)}
     for _ in range(3):
         assert f.DsJobs("x", "", "c", units, "x_global", queued=1).run(False) == f.PENDING
     assert n["sub"] == 1 and (tmp_path / "x_global" / "jobs.json").exists()
+
+
+def _fake_store(monkeypatch, tmp_path, status="accepted", why=""):
+    calls = {"submit": 0, "deleted": []}
+
+    class R:
+        def __init__(self, i):
+            self.request_id, self.status = str(i), status
+
+        def get_results(self):
+            raise RuntimeError(why)
+
+        def delete(self):
+            calls["deleted"].append(self.request_id)
+
+    class C:
+        def submit(self, coll, req):
+            calls["submit"] += 1
+            return R(calls["submit"])
+
+        def get_remote(self, i):
+            return R(i)
+    monkeypatch.setattr(f, "RAW", tmp_path)
+    monkeypatch.setattr(f, "ds_client", lambda url: C())
+    monkeypatch.setattr(f, "host_up", lambda url: True)
+    monkeypatch.setattr(f, "guard", lambda: None)
+    monkeypatch.setattr(f, "INFLIGHT", {})
+    monkeypatch.setattr(f, "DS_HOLD", {})
+    return calls
+
+
+def test_queue_full_holds_back_resubmission_but_keeps_polling(monkeypatch, tmp_path):
+    calls = _fake_store(monkeypatch, tmp_path, "rejected", "Maximum number queued requests for this dataset")
+    now = {"t": 1000.0}
+    monkeypatch.setattr(f.time, "time", lambda: now["t"])
+    units = {"a": ({}, tmp_path / "a.nc"), "b": ({}, tmp_path / "b.nc")}
+
+    def run():
+        return f.DsJobs("x", "", "c", units, queued=1).run(False)
+    for _ in range(20):
+        assert run() == f.PENDING
+        assert f.inflight("x") >= 1
+    assert calls["submit"] == 1
+    now["t"] += f.DS_HOLD_S + 1
+    run()
+    assert calls["submit"] == 2
+
+
+def test_unreachable_host_is_skipped_quickly_and_keeps_its_jobs(monkeypatch, tmp_path):
+    calls = _fake_store(monkeypatch, tmp_path)
+    monkeypatch.setattr(f, "host_up", lambda url: False)
+    f.write_json(tmp_path / "x" / "jobs.json", {"_fails": {}, "a": "id-a"})
+    units = {"a": ({}, tmp_path / "a.nc")}
+    assert f.DsJobs("x", "https://h.example/api", "c", units).run(False) == f.PENDING
+    assert calls["submit"] == 0 and f.inflight("x") == 1
+    assert f.read_json(tmp_path / "x" / "jobs.json", {})["a"] == "id-a"
+
+
+def test_only_recorded_superseded_jobs_are_cancelled(monkeypatch, tmp_path):
+    calls = _fake_store(monkeypatch, tmp_path)
+    f.write_json(tmp_path / "old" / "jobs.json", {"_fails": {}, "b1": "id-1", "b2": "id-2"})
+    units = {"a": ({}, tmp_path / "a.nc")}
+    f.DsJobs("x", "", "c", units, "new", queued=1, superseded="old").run(False)
+    assert calls["deleted"] == ["id-1", "id-2"] and calls["submit"] == 1
+    assert f.read_json(tmp_path / "old" / "jobs.json", {}) == {"_fails": {}}
