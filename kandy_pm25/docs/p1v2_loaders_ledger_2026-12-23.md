@@ -58,8 +58,9 @@ AQS background sites industrial.
 
 1. The AQS class uses near-road network, scale and objective. The plan says "location setting and scale", but location
    setting only separates urban, suburban and rural.
-2. The derived rule counts combustion plants only. The plan says any plant of 100 MW or more.
-3. The derived thresholds: keep them, or tune once against the declared labels (plan 10.6 allows it before the freeze).
+2. The derived rule counted combustion plants only (the plan says any plant of 100 MW or more). Moot since the tuning,
+   which switched the plant criterion off.
+3. The derived thresholds: tuned once on 2026-12-23 at the author's decision; see section 8.
 4. The 30 km match distance of the ledger is new; the plan gives none.
 
 ## 6. The 13 added cities (2026-12-23)
@@ -79,3 +80,24 @@ submissions ("maximum number queued requests for this dataset ... request data s
 band, 48 S to 70 N, all longitudes: 14 ERA5 requests on a **1-degree** grid (was 0.25) and 7 GFAS requests at the native
 0.1 degree, submitted three and one at a time. Files go to `raw/era5_pl_global/` and `raw/gfas_global/`; the earlier box
 files stay on disk but are not used. The 1-degree grid is a choice to confirm at the spec tag.
+
+## 8. The one tuning of the siting thresholds (2026-12-23)
+
+Rules committed before the run (`04fca80`, `scripts/p1v2_siting_tune.py`); 659 labelled sites in 108 cities; site types
+and maps only, no PM2.5. Result in `cache/siting_tuning.json`; a second run is refused.
+
+| | major road within | road length in 100 m | industrial share | plant within | kappa US | kappa Europe | mean |
+|---|---|---|---|---|---|---|---|
+| plan | 50 m | 200 m | 20 % | 3 km | 0.42 | **0.44** | 0.43 |
+| tuned, same sites | 30 m | 400 m | 50 % | off | **0.76** | 0.37 | 0.57 |
+| tuned, cities held out | | | | | 0.72 | 0.37 | **0.54** |
+
+Better than the plan's thresholds in 20 of 20 held-out repeats, so adopted under the rule fixed beforehand.
+
+**Limits, to be stated wherever the derived class is used.** The whole gain is in the US; Europe gets slightly worse.
+Thresholds chosen on one network do not help the other (US to Europe 0.33 against 0.44 for the plan's; Europe to US 0.42
+against 0.42). The gain is mostly fewer US background sites called industrial (58 to 5). In Europe the tuned rule now
+finds 6 of 67 industrial sites (29 before) and 60 of 124 traffic sites (67 before). The derived class is used where a
+site has no declared class: the 980 European sites without one and the networks that publish none (China, Japan and
+others), where nothing here tests it. Declared classes
+are unaffected.

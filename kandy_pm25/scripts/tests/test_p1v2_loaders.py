@@ -114,9 +114,9 @@ def test_cache_round_trip_and_stale_signature(tmp_path, monkeypatch):
 
 
 # ── siting ────────────────────────────────────────────────────────────────────────────────────
-@pytest.mark.parametrize("m,want", [((49, 0, 0, 99), "traffic"), ((60, 201, 0.9, 1), "traffic"),
-                                    ((60, 0, 0.21, 99), "industrial"), ((60, 0, 0, 3.0), "industrial"),
-                                    ((50, 200, 0.20, 3.1), "background")])
+@pytest.mark.parametrize("m,want", [((29, 0, 0, 99), "traffic"), ((60, 401, 0.9, 1), "traffic"),
+                                    ((60, 0, 0.51, 99), "industrial"), ((60, 0, 0, 0.5), "background"),
+                                    ((30, 400, 0.50, 3.1), "background")])
 def test_derive_thresholds(m, want):
     assert ps.derive(*m) == want
 

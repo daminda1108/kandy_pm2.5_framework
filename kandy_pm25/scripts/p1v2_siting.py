@@ -1,8 +1,10 @@
 """p1v2_siting.py -- siting class of every monitoring site and the background-truth rule D6 (plan 3.1, 8.6 / v1 10.6).
 
   declared  EEA station type; AQS networks, scale and objective (set by p1v2_loaders).
-  derived   traffic    a motorway / trunk / primary road closer than 50 m, or > 200 m of them within 100 m
-            industrial landuse=industrial over > 20 % of a 500 m disk, or a combustion plant >= 100 MW within 3 km
+  derived   traffic    a motorway / trunk / primary road closer than 30 m, or > 400 m of them within 100 m
+            industrial landuse=industrial over > 50 % of a 500 m disk
+            (tuned once, 2026-12-23, p1v2_siting_tune.py; the plan had 50 m, 200 m, 20 % and a combustion plant
+            >= 100 MW within 3 km, which the tuning switched off: PLANT_KM = 0)
             background otherwise; NaN where the OSM layer does not cover the site's 500 m disk
   class     declared where it exists, else derived. Traffic is tested before industrial.
 
@@ -27,9 +29,9 @@ P1 = Path(__file__).resolve().parents[1] / "data" / "processed" / "p1v2"
 OSM = P1 / "static" / "osm_targeted"
 GPPD = P1 / "raw" / "gppd" / "gppd_v1_3.zip"
 ROADS = ("motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link")
-NEAR_M, LEN_M, LEN_R = 50.0, 200.0, 100.0
-IND_SHARE, IND_R = 0.20, 500.0
-PLANT_MW, PLANT_KM = 100.0, 3.0
+NEAR_M, LEN_M, LEN_R = 30.0, 400.0, 100.0
+IND_SHARE, IND_R = 0.50, 500.0
+PLANT_MW, PLANT_KM = 100.0, 0.0
 FUELS = ("Coal", "Gas", "Oil", "Biomass", "Waste", "Petcoke", "Cogeneration")     # solar, hydro, wind emit no PM2.5
 CITY_SHARE, NETWORK_SHARE = 0.80, 0.90
 
