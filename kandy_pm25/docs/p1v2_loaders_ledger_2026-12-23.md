@@ -67,6 +67,15 @@ AQS background sites industrial.
 They are a separate download set, `add13` (`scripts/p1v2_add_centres.py`), because a finished weather file holds every
 city for one time block: a city added to the main list later would be missing from finished blocks without any error.
 Outputs go to `drivers/ucdb_add13/` and `static/*/ucdb_add13/`; the panel build must read both `ucdb` and `ucdb_add13`.
-The nightly `p1v2_fetch2.py all` run includes the set (item `supplement`). Main list, request boxes and pending units are
-unchanged. Only Bogota needs a new regional weather box. Keep the WorldPop country GeoTIFFs until `worldpop_clip` has
+The nightly `p1v2_fetch2.py all` run includes the set (item `supplement`). Main list and pending Earth Engine units are
+unchanged. Keep the WorldPop country GeoTIFFs until `worldpop_clip` has
 finished for both sets.
+
+## 7. ERA5 pressure levels and GFAS: global bands instead of regional boxes (2026-12-23)
+
+After four nights 9 of 476 ERA5 pressure-level and 5 of 136 GFAS requests had arrived. The CDS queues each request about
+10 h and accepts about three per user for that dataset (about 3 per day); the ADS rejected all of the last 60 GFAS
+submissions ("maximum number queued requests for this dataset ... request data sequentially"). Both items now ask for one
+band, 48 S to 70 N, all longitudes: 14 ERA5 requests on a **1-degree** grid (was 0.25) and 7 GFAS requests at the native
+0.1 degree, submitted three and one at a time. Files go to `raw/era5_pl_global/` and `raw/gfas_global/`; the earlier box
+files stay on disk but are not used. The 1-degree grid is a choice to confirm at the spec tag.

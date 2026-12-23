@@ -350,27 +350,8 @@ def build_uc_polygons() -> None:
         f"{BUFFER_KM:g} km disc")
 
 
-def regional_boxes() -> pd.DataFrame:
-    """Regional request boxes for CDS/ADS (fire within 300 km, 850 hPa regimes): centres grouped on a 20-degree grid,
-    each box = members' extent +3 degrees (> 300 km), snapped to 0.25 degrees."""
-    import numpy as np
-    C = centres()
-    if _SET:                                    # only centres that no main box holds with its 3-degree margin
-        with use_set(""):
-            M = regional_boxes()
-        held = [bool(((M.north >= r.lat + 3) & (M.south <= r.lat - 3) & (M.west <= r.lon - 3)
-                      & (M.east >= r.lon + 3)).any()) for r in C.itertuples()]
-        C = C[~np.array(held, dtype=bool)].copy()
-        if C.empty:
-            return pd.DataFrame(columns=["box", "n", "north", "south", "west", "east"])
-    C["g"] = (np.floor(C.lat / 20).astype(int).astype(str) + "_" + np.floor(C.lon / 20).astype(int).astype(str))
-    rows = []
-    for g, d in C.groupby("g"):
-        snap = lambda v, f: float(f(v * 4) / 4)                         # noqa: E731
-        rows.append(dict(box=f"b{g}".replace("-", "m") + sfx(), n=len(d),
-                         north=min(90, snap(d.lat.max() + 3, np.ceil)), south=max(-90, snap(d.lat.min() - 3, np.floor)),
-                         west=max(-180, snap(d.lon.min() - 3, np.floor)), east=min(180, snap(d.lon.max() + 3, np.ceil))))
-    return pd.DataFrame(rows)
+# One latitude band for the CDS/ADS files: every centre plus 3 degrees (> 300 km), all longitudes.
+DS_AREA = [70, -180, -48, 180]                                          # north, west, south, east
 
 
 # ── Earth Engine ──────────────────────────────────────────────────────────────────────────────
@@ -1144,9 +1125,10 @@ class DsJobs:
     Circuit breakers: a unit whose job failed UNIT_MAX_FAILS times is not resubmitted; BREAKER_N consecutive errors
     (submit, poll or download) stop the item for this run."""
 
-    def __init__(self, name, url, collection, units):
+    def __init__(self, name, url, collection, units, folder=None, queued=None):
         self.name, self.url, self.collection, self.units = name, url, collection, units   # units: {unit: (req, dest)}
-        self.state_f = RAW / name / "jobs.json"
+        self.state_f = RAW / (folder or name) / "jobs.json"
+        self.queued = queued or DS_MAX_QUEUED
 
     def run(self, dry):
         todo = {u: v for u, v in self.units.items() if not v[1].exists()}
@@ -1214,7 +1196,7 @@ class DsJobs:
                         status = PENDING
                         INFLIGHT[self.name + sfx()] += 1
                 else:
-                    if queue_full or sum(1 for k in st if not k.startswith("_")) >= DS_MAX_QUEUED:
+                    if queue_full or sum(1 for k in st if not k.startswith("_")) >= self.queued:
                         status = PENDING                         # queue cap: submit more as these finish
                         continue
                     r = c.submit(self.collection, req)
@@ -1243,51 +1225,49 @@ class DsJobs:
 
 
 def era5_pl(dry):
-    boxes = regional_boxes()
-    units = {}
-    # three consecutive months per request (cost 6,480 per box-month against a 60,000 limit, checked 2026-12-17 with
-    # estimate_costs): 13 chunks x boxes instead of 38 x boxes; a request never crosses a calendar year
-    chunks, cur = [], []
+    """ERA5 u, v, t at 500/850/925 hPa, 6-hourly, as ONE band per three months on a 1-degree grid.
+
+    Changed 2026-12-23. The first version asked for 34 regional boxes x 14 blocks = 476 requests at 0.25 degrees. The
+    CDS now queues each request ~10 h and accepts about three per user for this dataset, i.e. ~3 per day: months of
+    waiting. A whole band costs the same as a box (cost 39,312 of 60,000 for three months, estimate_costs), so 14
+    requests replace them. 1 degree is enough for the regime uses (850 hPa wind sector, synoptic wind, 850 hPa theta).
+    A request never crosses a calendar year."""
+    units, chunks, cur = {}, [], []
     for p in MONTHS:
         if cur and (len(cur) == 3 or cur[0].year != p.year):
             chunks.append(cur); cur = []
         cur.append(p)
     chunks.append(cur)
-    for b in boxes.itertuples():
-        for ch in chunks:
-            req = dict(product_type=["reanalysis"], variable=["u_component_of_wind", "v_component_of_wind",
-                                                              "temperature"],
-                       pressure_level=["500", "850", "925"], year=[str(ch[0].year)],
-                       month=[f"{p.month:02d}" for p in ch], day=[f"{d:02d}" for d in range(1, 32)],
-                       time=["00:00", "06:00", "12:00", "18:00"], area=[b.north, b.west, b.south, b.east],
-                       data_format="netcdf", download_format="unarchived")
-            ym = ch[0].strftime("%Y%m") + "-" + ch[-1].strftime("%Y%m")
-            units[f"{b.box}_{ym}"] = (req, RAW / "era5_pl" / b.box / f"{ym}.nc")
-    if not dry:
-        write_df(STATIC / f"regional_boxes{sfx()}.csv", boxes)
-    else:
-        log(f"  era5_pl: {len(boxes)} regional boxes x {len(MONTHS)} months in 3-month requests")
-        area = ((boxes.north - boxes.south) * (boxes.east - boxes.west)).sum() / 0.0625
-        note_size("era5_pl", area * 9 * 4 * 30.4 * len(MONTHS) * 2 * 0.5)   # netCDF4 deflate ~2x
-    return DsJobs("era5_pl", CDS_URL, "reanalysis-era5-pressure-levels", units).run(dry)
+    for ch in chunks:
+        ym = ch[0].strftime("%Y%m") + "-" + ch[-1].strftime("%Y%m")
+        units[ym] = (dict(product_type=["reanalysis"], variable=["u_component_of_wind", "v_component_of_wind",
+                                                                 "temperature"],
+                          pressure_level=["500", "850", "925"], year=[str(ch[0].year)],
+                          month=[f"{p.month:02d}" for p in ch], day=[f"{d:02d}" for d in range(1, 32)],
+                          time=["00:00", "06:00", "12:00", "18:00"], area=DS_AREA, grid=["1.0", "1.0"],
+                          data_format="netcdf", download_format="unarchived"),
+                     RAW / "era5_pl_global" / f"{ym}.nc")
+    if dry:
+        note_size("era5_pl", 119 * 361 * 9 * 4 * 30.4 * len(MONTHS) * 2)
+    return DsJobs("era5_pl", CDS_URL, "reanalysis-era5-pressure-levels", units, "era5_pl_global", queued=3).run(dry)
 
 
 def gfas(dry):
-    """GFAS daily PM2.5 wildfire flux (kg m-2 s-1). Tested 2026-12-19: a request for dates D1/D2 returns valid_time
-    D1+1 and D2+1 at 00 UTC (cfgrib stamps the END of the daily mean): the field for day D is at valid_time D+1."""
-    boxes = regional_boxes()
-    units = {}
-    for b in boxes.itertuples():
-        for y in YEARS:
-            a = max(pd.Timestamp(f"{y}-01-01"), W0 - pd.Timedelta(days=31))
-            z = min(pd.Timestamp(f"{y}-12-31"), W1)
-            req = dict(variable=["wildfire_flux_of_particulate_matter_d_2_5_µm"], date=[f"{a:%Y-%m-%d}/{z:%Y-%m-%d}"],
-                       area=[b.north, b.west, b.south, b.east], data_format="netcdf")
-            units[f"{b.box}_{y}"] = (req, RAW / "gfas" / b.box / f"{y}.nc")
+    """GFAS daily PM2.5 wildfire flux (kg m-2 s-1) at the native 0.1 degree, one band per half-year (99 % zeros, so the
+    files stay small). Tested 2026-12-19: a request for dates D1/D2 returns valid_time D1+1 and D2+1 at 00 UTC (cfgrib
+    stamps the END of the daily mean): the field for day D is at valid_time D+1.
+    Changed 2026-12-23 from 136 box-years: the ADS rejects further submissions ("maximum number queued requests for this
+    dataset ... request data sequentially"), so few requests, one at a time."""
+    units, a, end = {}, W0 - pd.Timedelta(days=31), W1
+    while a <= end:
+        z = min(pd.Timestamp(a.year, 6, 30) if a.month <= 6 else pd.Timestamp(a.year, 12, 31), end)
+        units[f"{a:%Y%m%d}-{z:%Y%m%d}"] = (
+            dict(variable=["wildfire_flux_of_particulate_matter_d_2_5_µm"], date=[f"{a:%Y-%m-%d}/{z:%Y-%m-%d}"],
+                 area=DS_AREA, data_format="netcdf"), RAW / "gfas_global" / f"{a:%Y%m%d}-{z:%Y%m%d}.nc")
+        a = z + pd.Timedelta(days=1)
     if dry:
-        area = ((boxes.north - boxes.south) * (boxes.east - boxes.west)).sum() / 0.01
-        note_size("gfas", area * 4 * 366 * len(YEARS) * 0.5)
-    return DsJobs("gfas", ADS_URL, "cams-global-fire-emissions-gfas", units).run(dry)
+        note_size("gfas", 0.3e9)
+    return DsJobs("gfas", ADS_URL, "cams-global-fire-emissions-gfas", units, "gfas_global", queued=1).run(dry)
 
 
 def cams_glob_ant(dry):
@@ -2478,11 +2458,12 @@ def aggregate(dry):
 
 
 SUPP_ITEMS = ["ghs_built", "dem", "viirs", "imerg", "cams_nrt", "era5", "merra2", "maiac", "geoscf", "firms",
-              "gfas", "era5_pl", "osm_targeted", "ghs_pop", "landscan", "worldpop_clip", "aggregate"]
+              "osm_targeted", "ghs_pop", "landscan", "worldpop_clip", "aggregate"]
 
 
 def supplement(dry, items=None):
-    """Every per-city item for each supplementary set. Country and global files are shared with the main set."""
+    """Every per-city item for each supplementary set. Country and global files (WorldPop, ERA5 pressure levels, GFAS)
+    are shared with the main set."""
     global _ITEM_DEADLINE
     res = []
     for name in SETS:
@@ -2513,13 +2494,13 @@ def supplement_inflight() -> int:
     n = 0
     for name in SETS:
         with use_set(name):
-            n += sum(inflight(k) for k in GEE_ITEMS + ["gfas", "era5_pl"])
+            n += sum(inflight(k) for k in GEE_ITEMS)
     return n
 
 
 def supp_remote(dry):
-    """Drain step: poll the supplementary sets' exports and jobs, then rebuild their daily files."""
-    st = supplement(dry, GEE_ITEMS + ["gfas", "era5_pl"])
+    """Drain step: poll the supplementary sets' exports, then rebuild their daily files."""
+    st = supplement(dry, GEE_ITEMS)
     supplement(dry, ["aggregate"])
     return st
 

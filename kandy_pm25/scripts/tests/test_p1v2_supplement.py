@@ -31,19 +31,17 @@ def test_use_set_restores_after_an_error():
 
 
 @needs_lists
-def test_sets_do_not_share_cities_folders_or_boxes():
+def test_sets_do_not_share_cities_or_folders():
     t0, r0 = f.geometry()
-    b0 = f.regional_boxes()
+    C0 = f.centres()
     with f.use_set("add13"):
         t1, r1 = f.geometry()
-        b1 = f.regional_boxes()
         C = f.centres()
     assert (t0, t1) == ("ucdb", "ucdb_add13") and len(r1) == 13
     assert not {r["cand_id"] for r in r0} & {r["cand_id"] for r in r1}
-    assert not set(b0.box) & set(b1.box)
-    B = pd.concat([b0, b1])
-    for c in C.itertuples():                       # every added city has a weather box with the 3-degree margin
-        assert ((B.north >= c.lat + 3) & (B.south <= c.lat - 3) & (B.west <= c.lon - 3) & (B.east >= c.lon + 3)).any()
+    n, w, so, e = f.DS_AREA                          # the shared ERA5 / GFAS band holds every centre + 3 degrees
+    for L in (C0, C):
+        assert (L.lat + 3 <= n).all() and (L.lat - 3 >= so).all() and (w, e) == (-180, 180)
     assert f.geometry()[0] == "ucdb"
 
 
@@ -75,3 +73,45 @@ def test_drain_waits_for_supplementary_exports(monkeypatch):
 def test_supplement_runs_in_the_nightly_order_before_the_drain():
     assert f.ORDER.index("ucdb") < f.ORDER.index("supplement") < f.ORDER.index("gee_drain")
     assert all(k in f.FUNCS for k in f.SUPP_ITEMS)
+
+
+def test_cds_and_ads_requests_are_few_and_gap_free(monkeypatch):
+    got = {}
+
+    class Jobs:
+        def __init__(self, name, url, coll, units, folder=None, queued=None):
+            got[name] = units
+
+        def run(self, dry):
+            return f.DONE
+    monkeypatch.setattr(f, "DsJobs", Jobs)
+    f.era5_pl(False), f.gfas(False)
+    months = [f"{r['year'][0]}{m}" for r, _ in got["era5_pl"].values() for m in r["month"]]
+    assert months == [p.strftime("%Y%m") for p in f.MONTHS] and len(got["era5_pl"]) == 14
+    days = [d for r, _ in got["gfas"].values() for d in pd.date_range(*r["date"][0].split("/"))]
+    assert days == list(pd.date_range(f.W0 - pd.Timedelta(days=31), f.W1)) and len(got["gfas"]) <= 8
+
+
+def test_job_queue_never_exceeds_its_limit(monkeypatch, tmp_path):
+    n = {"sub": 0}
+
+    class R:
+        status = "accepted"
+
+        def __init__(self, i):
+            self.request_id = str(i)
+
+    class C:
+        def submit(self, coll, req):
+            n["sub"] += 1
+            return R(n["sub"])
+
+        def get_remote(self, i):
+            return R(i)
+    monkeypatch.setattr(f, "RAW", tmp_path)
+    monkeypatch.setattr(f, "ds_client", lambda url: C())
+    monkeypatch.setattr(f, "guard", lambda: None)
+    units = {f"u{i}": ({}, tmp_path / f"{i}.nc") for i in range(5)}
+    for _ in range(3):
+        assert f.DsJobs("x", "", "c", units, "x_global", queued=1).run(False) == f.PENDING
+    assert n["sub"] == 1 and (tmp_path / "x_global" / "jobs.json").exists()
