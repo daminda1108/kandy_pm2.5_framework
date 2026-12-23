@@ -1,8 +1,9 @@
 # Pre-registration: prospective test of the frozen V6-H Kandy PM2.5 anchor (V5 + hour calibration), 2027
 
 **Truth source at lodging.** The CEA Kandy feed, this test's truth, was silent from 2026-11-30 (checked 2026-12-15,
-F.180). On ⟨DATE⟩ the author checked the Kandy station on aq.cea.lk: ⟨REPORTING / STILL SILENT⟩. Whether the
-station will report in 2027 was not confirmed with the CEA before lodging. The data-sufficiency rule (§3: ≥ 120
+F.180). It resumed on 2026-12-18: a check of aq.cea.lk on 2026-12-24 (Sri Lanka time) found hourly PM2.5 from
+2026-12-18 and 23–24 hours a day on 2026-12-19 → 2026-12-23. Whether the station will report through 2027 was not
+confirmed with the CEA before lodging. The data-sufficiency rule (§3: ≥ 120
 valid days in ≥ 8 counting months, extended month by month to 2028-06-30 at the latest) decides; a feed that stays
 silent gives the declared outcome NOT SCORABLE.
 
