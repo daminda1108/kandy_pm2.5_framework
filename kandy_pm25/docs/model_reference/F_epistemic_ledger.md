@@ -7797,7 +7797,7 @@ often they report". Do not present it as a model property.
 - GraPhy;
 - κ is not hygroscopicity;
 - night drainage;
-- the CEA instrument is undocumented.
+- the CEA instrument is undocumented (**wrong, corrected 2026-12-25:** it is an Ecotech Spirant BAM, named in Shelton 2022 and Pushpawela 2023; see E22).
 
 **Prospective registration draft r2:**
 - primary endpoint is within-month error against the CAMS × GEOS-CF blend;
@@ -8001,7 +8001,7 @@ Consequence: "a positive result" and "transfer in the absence of target-city gro
 quoted only as training diagnostics. Affected text: `README.md`, model reference X.1.1, Thesis B appendix (E23). Thesis A,
 the submitted thesis, does not state them.
 
-## F.192 — 🟡 V5 at the CEA station reproduced with separate code; the Akurana sensor read directly beats it (2026-12-25)
+## F.192 — 🟡 V5 at the CEA station reproduced with separate code; the Akurana sensor read directly tracks it better day to day, gain in error not established (2026-12-25, corrected the same day)
 
 `scripts/audit_2026_12_25/kandy.py`, from the raw CEA file and the stored series. Errors are level-free daily errors;
 brackets are 95 % intervals. Exploratory: these days have been scored many times (at least 45 variants, counted from the project records).
@@ -8017,8 +8017,20 @@ brackets are 95 % intervals. Exploratory: these days have been scored many times
 - **The skill is not stable.** V5 beats the blend before mid-2021 and not after the restart. Whether the model or the
   station changed is unknown (F.164).
 - **Direct sensor.** On the 258 days with every series, the Akurana sensor has r **0.84** with CEA, V5 0.51, CAMS 0.55 and
-  the blend 0.54. On Hantana's 228 days the sensor has 0.53, V5 0.66 and CAMS 0.47. A Kandy product should therefore read
-  a good sensor directly on the days it works and use a model for the gaps.
+  the blend 0.54. On Hantana's 228 days the sensor has 0.53, V5 0.66 and CAMS 0.47.
+- **Correction (2026-12-25, later the same day): the first text went too far.** It concluded that a Kandy product should read
+  a good sensor directly. Intervals were not computed then. With a month bootstrap on the same stored series
+  (`scripts/audit_2026_12_25/direct_ci.py`; exploratory, no new model):
+
+  | sensor minus V5 | days, months | difference in daily r | difference in level-free daily error (negative = sensor better) |
+  |---|---|---|---|
+  | Akurana | 258, 15 | +0.33 [+0.22, +0.41] | −0.035 [−0.084, +0.027] |
+  | Hantana | 228, 14 | −0.12 [−0.37, +0.05] | +0.334 [+0.171, +0.578] |
+
+  Akurana follows the station better from day to day; a smaller error is **not established**, against V5, CAMS or the blend.
+  Hantana is clearly worse in error. Two sensors are a case, not a rule, and 146 of the 258 Akurana days are from 2023.
+  **Say:** *"one valley sensor followed the station more closely than the model trained on it; a second, on higher ground,
+  did not."*
 - **NBRO** (578 digitised days): V5 0.31, CAMS 0.38.
 - **Night to midday,** with the audit's hour bands: V5 1.07, V6-H 1.00, station 0.80 (0.77 with the F.177 bands).
 
