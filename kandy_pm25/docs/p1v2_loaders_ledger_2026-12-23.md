@@ -121,7 +121,10 @@ are unaffected.
 - Size on 1,704,489 complete site-days: median change of a daily mean **1.8 %**, 95th percentile 7.3 %, above 5 % on 12.6 % of
   days; the overall mean does not move (0.006 %). The plan's "below 1 %" for a one-hour slip was too low for single days.
   Complete site-days 1,705,559 -> 1,705,502. The ozone peak now falls in the 15:00-16:00 hour.
-- The archive ends on 2026-05-22, before the window's end (2026-06-30).
+- Our copy ends on 2026-05-22 at 15:00, before the window's end (2026-06-30). The source archive (HeQinWill) was not
+  collecting from 23 May to 5 July 2026 except 29-31 May, and also lacks 10-13 November 2023. quotsoft.net copies the same
+  platform and has those days: 45 day files, plus 3 days we already hold, are queued for the night of 25-26 December
+  (`p1v2_fetch.py cnemc_gap`). Not merged yet: first the 3 shared days must agree in clock and values.
 
 **Brazil (MonitorAr): Rio is hour-ending, UTC-3; the code is right.** Clear-sky solar radiation at 6 of 8 Rio stations fits the
 sun's position best with the hour centred 0.25-0.75 h before the stamp, in every year held; one station (381) drifts to

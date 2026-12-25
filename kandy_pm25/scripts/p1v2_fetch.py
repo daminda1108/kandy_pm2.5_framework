@@ -5,6 +5,7 @@ Window 2023-07-01 -> 2026-06-30. Every unit (one file, one station-month, one ar
 before each unit; under night_window.sh the run stops with exit 75 when the window closes.
 
   python scripts/p1v2_fetch.py [--dry-run] SOURCE         SOURCE in:
+    cnemc_gap  China: days our CNEMC archive lacks, from quotsoft.net (same platform), + 3 overlap days   ~80 MB
     monitorar  Brazil MonitorAr annual zips (CKAN package, CC BY)              ~22 MB/yr zipped
     nsw        NSW get_Observations API, PM2.5 hourly, per site x quarter     ~50 MB
                (EndDate exclusive; Hour 1 = "12 am - 1 am", i.e. hour-ENDING local standard time)
@@ -143,6 +144,47 @@ def mb(n) -> str:
 
 # ── monitorar ─────────────────────────────────────────────────────────────────────────────────
 MONITORAR_PKG = "5be05b46-3bda-4f6e-9bf2-810e716fff33"
+
+
+QUOTSOFT = "https://quotsoft.net/air/data/china_sites_{:%Y%m%d}.csv"
+
+
+def cnemc_gap_days() -> dict[str, list[pd.Timestamp]]:
+    """Days absent from the HeQinWill CNEMC archive inside the window (checked 2026-12-25). 2026-05-22 is there only to
+    15:00; 2026-07-01 is needed for its 00:00 stamp, the last hour of 30 June. `overlap` = days we hold in full, for
+    comparing the two archives before anything is merged."""
+    r = lambda a, b: list(pd.date_range(a, b))                                        # noqa: E731
+    return dict(gap=r("2023-11-10", "2023-11-13") + r("2026-05-22", "2026-07-01"),
+                overlap=r("2023-11-09", "2023-11-09") + r("2026-05-20", "2026-05-21"))
+
+
+def cnemc_gap(dry: bool) -> str:
+    out = RAW / "cnemc_quotsoft"
+    d = cnemc_gap_days()
+    todo = [t for t in d["overlap"] + d["gap"] if not (out / f"china_sites_{t:%Y%m%d}.csv").exists()]
+    log(f"  cnemc_gap: {len(todo)} of {len(d['overlap'] + d['gap'])} day files to fetch")
+    status = DONE
+    for t in todo:
+        url, dest = QUOTSOFT.format(t), out / f"china_sites_{t:%Y%m%d}.csv"
+        code, n = head(url)
+        if dry:
+            if code != 200:
+                log(f"  cnemc_gap {t:%Y-%m-%d}: HTTP {code}")
+                status = PENDING
+            continue
+        guard()
+        try:
+            got = download(url, dest)
+            with open(dest, encoding="utf-8-sig", errors="replace") as f:
+                h = f.readline()
+            if not h.startswith("date,hour,type,") or (n and got != n):               # error page or cut file
+                dest.unlink()
+                raise ValueError("not a complete station file")
+        except Exception as e:                                                        # noqa: BLE001
+            log(f"  cnemc_gap {t:%Y-%m-%d}: FAILED {type(e).__name__}: {str(e)[:80]}")
+            status = PENDING
+        time.sleep(1)
+    return status
 
 
 def monitorar(dry: bool) -> str:
@@ -740,8 +782,8 @@ def ghsl(dry: bool) -> str:
     return DONE
 
 
-ORDER = ["monitorar", "nsw", "simat", "taiwan", "rmcab", "aqs", "ucdb", "eea", "openaq", "cpcb", "ghsl"]
-FUNCS = dict(monitorar=monitorar, nsw=nsw, simat=simat, taiwan=taiwan, rmcab=rmcab, aqs=aqs, ucdb=ucdb, eea=eea,
+ORDER = ["cnemc_gap", "monitorar", "nsw", "simat", "taiwan", "rmcab", "aqs", "ucdb", "eea", "openaq", "cpcb", "ghsl"]
+FUNCS = dict(cnemc_gap=cnemc_gap, monitorar=monitorar, nsw=nsw, simat=simat, taiwan=taiwan, rmcab=rmcab, aqs=aqs, ucdb=ucdb, eea=eea,
              openaq=openaq, cpcb=cpcb, ghsl=ghsl)
 
 
