@@ -11,7 +11,8 @@ CLOCKS (checked 2026-12-23 against the OpenAQ copy of the same station, lag of t
              The OpenAQ copy of EEA data runs ONE HOUR LATE from about 2024-04 in DE, ES, FR, NL and BE, and from
              other dates elsewhere: use this feed, not the OpenAQ copy, wherever both exist.
   monitorar  local legal time without DST (Brazil ended DST in 2019); Rio agrees at UTC-3 in every quarter of 2024.
-             Hour-ending is ASSUMED (it agrees with the OpenAQ copy, whose stamps are hour-ending).
+             Hour-ending: confirmed for Rio on 2026-12-25 against the sun (solar radiation, 2023-25). Not national:
+             Maranhao reads one hour different, so check any agency before allow-listing it.
   nsw        Hour 1 = '12 am - 1 am': hour-ending, standard time (UTC+10) all year.
   rmcab      'dd-mm-yyyy 24:00': hour-ending, UTC-5.
   simat      hours 1-24 (midnight written as a bare date): hour-ending, UTC-6. NOT independently confirmed: the OpenAQ

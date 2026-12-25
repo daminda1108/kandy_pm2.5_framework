@@ -104,3 +104,25 @@ finds 6 of 67 industrial sites (29 before) and 60 of 124 traffic sites (67 befor
 site has no declared class: the 980 European sites without one and the networks that publish none (China, Japan and
 others), where nothing here tests it. Declared classes
 are unaffected.
+
+## 9. Hour labels of China and Brazil (checked 2026-12-25)
+
+**China (CNEMC): the stamp marks the END of the hour. The code has it as the start (`HOUR_ENDING["cnemc"] = False` in
+`p1v2_panel.py`), which is wrong.** Not changed yet: author decision.
+
+- The platform's release notes, as copied in the README of our archive's source (HeQinWill/CNEMC), say that the 16:00 value is
+  the mean of 15:00-16:00. The present page (air.cnemc.cn:18007/About) no longer has that sentence; it says data appear 20
+  minutes after the full hour.
+- Checked live: at 12:39 Beijing time the newest stamp was 12:00, so it cannot stand for 12:00-13:00.
+- Shenzhen against Hong Kong (PM2.5 timing, 7 months) does not separate the two readings: best lag 0 or 1 h.
+- Effect as coded: every Chinese day takes the last hour of the day before and loses its own last hour. The plan puts a
+  one-hour slip below 1 % of a daily mean. Changing it rebuilds the CNEMC cache.
+
+**Brazil (MonitorAr): Rio is hour-ending, UTC-3; the code is right.** Clear-sky solar radiation at 6 of 8 Rio stations fits the
+sun's position best with the hour centred 0.25-0.75 h before the stamp, in every year held; one station (381) drifts to
+1.0 h in 2025, and one (401) fits badly and is not used. No written statement was found in the MonitorAr dictionary.
+
+- The label is **not national**: the Maranhao stations fit an hour centred about 0.5 h after the stamp. They are not allow-listed.
+- **Sao Paulo (CETESB) has no PM2.5 concentrations in the national files** (338,877 rows in 2023-25, index only, all blank),
+  so its label cannot be tested here and does not matter: it brings no data.
+- No Brazilian city is in the candidate lists, so Brazil does not enter the panel as things stand.

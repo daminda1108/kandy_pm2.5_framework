@@ -207,7 +207,8 @@ branch_rule: {A_min_cn_networks: 8, A_min_cn_p1_cities: 25, A_needs_balance: tru
 count_rules:
   # H2 (combining the monitor with the free estimate beats reading the monitor) is confirmatory only with this many
   # networks in the confirmation set, else secondary. Author decision 2026-12-20, from the synthetic gate: the gain is
-  # right-skewed across networks, so the t-test's size is 0.09 at 8 networks, 0.066 at 12 and <= 0.05 from 19.
+  # right-skewed across networks, so the t-test's size is 0.075 at 8 networks, 0.057 at 12, 0.049 at 19
+  # (gate rerun on the final rules, p1v2_scorer_synth_gate_2026-12-20.md section 3.6).
   H2_min_confirmation_networks: 19   # Amendment 5 H1
   H3_min_never_seen_networks: 20     # F7 (was 10)
   H3_null_coverage: 0.70             # F7 cluster-t, df = networks - 1

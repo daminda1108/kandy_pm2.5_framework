@@ -38,7 +38,8 @@ H3_LEVEL = 0.80
 COUNT_RULE_H4_P3_NETS = 20           # Amendment 3 F1
 # H2 is confirmatory only with >= 19 Cn networks (author decision 2026-12-20, from the synthetic gate): the gain of
 # the free estimate is right-skewed across networks (a few regionally dominated networks where CAMS tracks the haze
-# well pull the mean), so a t-reference on fewer networks is too liberal (size 0.09 at 8, 0.066 at 12; <= 0.05 from 19).
+# well pull the mean), so a t-reference on fewer networks is too liberal (size 0.075 at 8, 0.057 at 12, 0.049 at 19;
+# gate write-up section 3.6).
 COUNT_RULE_H2_CN_NETS = 19
 COUNT_RULE_H3_CN_NETS = 20           # Amendment 3 F7
 HM1_POWER_MIN = 0.5                  # §9.1 power rule
