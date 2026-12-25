@@ -107,16 +107,21 @@ are unaffected.
 
 ## 9. Hour labels of China and Brazil (checked 2026-12-25)
 
-**China (CNEMC): the stamp marks the END of the hour. The code has it as the start (`HOUR_ENDING["cnemc"] = False` in
-`p1v2_panel.py`), which is wrong.** Not changed yet: author decision.
+**China (CNEMC): the stamp marks the END of the hour. The code had it as the start; fixed and the daily data rebuilt on
+2026-12-25 (author decision).**
 
 - The platform's release notes, as copied in the README of our archive's source (HeQinWill/CNEMC), say that the 16:00 value is
   the mean of 15:00-16:00. The present page (air.cnemc.cn:18007/About) no longer has that sentence; it says data appear 20
   minutes after the full hour.
 - Checked live: at 12:39 Beijing time the newest stamp was 12:00, so it cannot stand for 12:00-13:00.
 - Shenzhen against Hong Kong (PM2.5 timing, 7 months) does not separate the two readings: best lag 0 or 1 h.
-- Effect as coded: every Chinese day takes the last hour of the day before and loses its own last hour. The plan puts a
-  one-hour slip below 1 % of a daily mean. Changing it rebuilds the CNEMC cache.
+- The fault: every Chinese day took the last hour of the day before and lost its own last hour.
+- The fix (`p1v2_panel.py`): `HOUR_ENDING["cnemc"] = True`, and the 00:00 stamp of the 1st is moved to the month before,
+  because the archive is stored in monthly files. The `legacy` rules keep the old reading for their parity check.
+- Size on 1,704,489 complete site-days: median change of a daily mean **1.8 %**, 95th percentile 7.3 %, above 5 % on 12.6 % of
+  days; the overall mean does not move (0.006 %). The plan's "below 1 %" for a one-hour slip was too low for single days.
+  Complete site-days 1,705,559 -> 1,705,502. The ozone peak now falls in the 15:00-16:00 hour.
+- The archive ends on 2026-05-22, before the window's end (2026-06-30).
 
 **Brazil (MonitorAr): Rio is hour-ending, UTC-3; the code is right.** Clear-sky solar radiation at 6 of 8 Rio stations fits the
 sun's position best with the hour centred 0.25-0.75 h before the stamp, in every year held; one station (381) drifts to

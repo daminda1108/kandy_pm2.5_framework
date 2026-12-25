@@ -93,8 +93,9 @@ O3_PEAK_LOCAL = (11, 17)
 CITY_BUFFER_KM = 2.0                 # plan: UC polygon + 2 km
 GHSL_REGION_KM = 75.0                # p1v2_fetch.GHSL_REGION_M: polygons reaching this far from the candidate are clipped
 # Stamp conventions. OpenAQ archive stamps are period END (every year file runs 01:00 -> next 00:00 local,
-# checked on 21 providers 2026-12-17), so 1 s is taken off before flooring. CNEMC: unverified, left as stored.
-HOUR_ENDING = {"openaq": True, "cnemc": False}
+# checked on 21 providers 2026-12-17), so 1 s is taken off before flooring. CNEMC stamps are period END too: the
+# platform's notes give 16:00 = mean of 15:00-16:00 (checked 2026-12-25; loaders ledger, section 9).
+HOUR_ENDING = {"openaq": True, "cnemc": True}
 
 # Direct feeds read through p1v2_loaders. SIMAT is off by default: its clock is open by one hour (see p1v2_loaders).
 DIRECT = tuple(s for s in pl.SOURCES if s != "simat")
@@ -104,7 +105,7 @@ DEFAULT_SOURCES = ",".join(("cnemc", "openaq") + DIRECT)
 # kept ONLY as a parity check: `build --rules legacy` must reproduce the pre-review cascade row for row.
 RULES = "r22"
 _R22 = dict(LOW=-5.0, SENTINELS=(-9999.0, -999.0, 9999.0, 999.9), LEVEL_BAND=(1 / 5, 5.0), SITE_SHARE=0.5,
-            HOUR_ENDING={"openaq": True, "cnemc": False})
+            HOUR_ENDING={"openaq": True, "cnemc": True})
 _LEGACY = dict(LOW=0.0, SENTINELS=(), LEVEL_BAND=(1 / 3, 3.0), SITE_SHARE=0.0, MIN_SITE_DAYS=180,
                HOUR_ENDING={"openaq": False, "cnemc": False})
 
@@ -714,6 +715,28 @@ def _cnemc_key() -> dict:
                 long=LONG_RUN_H, hour_ending=HOUR_ENDING["cnemc"])
 
 
+CNEMC_COLS = ["station_id", "lat", "lon", "pm25", "o3", "datetime_utc"]
+
+
+def _cnemc_month(mth: str) -> pd.DataFrame:
+    """One stored CST month, duplicates kept. With hour-ending stamps the 1st 00:00 is the last hour of the month
+    before, so it is moved there: dropped here, and the next file's 1st 00:00 is appended."""
+    d = pd.read_parquet(CNEMC_RAW / f"{mth}.parquet", columns=CNEMC_COLS)
+    if not HOUR_ENDING["cnemc"]:
+        return d
+
+    def wall(x):
+        w = pd.to_datetime(x.datetime_utc)
+        return w.dt.tz_localize(None) if w.dt.tz is not None else w
+    p = pd.Period(mth, "M")
+    d = d[wall(d) > p.start_time]
+    nxt = CNEMC_RAW / f"{(p + 1).strftime('%Y-%m')}.parquet"
+    if nxt.exists():
+        e = pd.read_parquet(nxt, columns=CNEMC_COLS)
+        d = pd.concat([d, e[wall(e) == (p + 1).start_time]], ignore_index=True)
+    return d
+
+
 def cnemc_pass(months: list[str] | None = None, force: bool = False) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """One pass over the local CNEMC archive (window months; stored month = CST month). Returns
     (stations, daily, o3_by_local_hour). Each month runs the SAME QC chain as the other sources (hourly_to_daily:
@@ -738,7 +761,7 @@ def cnemc_pass(months: list[str] | None = None, force: bool = False) -> tuple[pd
         if not f.exists():
             print(f"  cnemc {mth}: missing", flush=True)
             continue
-        d = pd.read_parquet(f, columns=["station_id", "lat", "lon", "pm25", "o3", "datetime_utc"])
+        d = _cnemc_month(mth)
         n_rows += len(d)
         n0 = len(d)
         d = d.drop_duplicates()                                    # exact duplicate rows (~35 %)
@@ -754,7 +777,8 @@ def cnemc_pass(months: list[str] | None = None, force: bool = False) -> tuple[pd
         stats.append(stt.assign(n_lng=stt.long_run_share * stt.n_qc_hours, n_zero=stt.zero_share * stt.n_qc_hours,
                                 n_neg=stt.neg_share * stt.n_qc_hours))
         oo = d.dropna(subset=["o3"])
-        oo = oo.assign(hl=oo.t_utc.dt.tz_convert("Asia/Shanghai").dt.hour)
+        tb = oo.t_utc - pd.Timedelta(seconds=1) if HOUR_ENDING["cnemc"] else oo.t_utc
+        oo = oo.assign(hl=tb.dt.tz_convert("Asia/Shanghai").dt.hour)               # hour beginning
         o3.append(oo.groupby("hl").o3.agg(["sum", "count"]))
         print(f"  cnemc {mth}: {n0:,} rows, {n0 - len(d):,} exact duplicates", flush=True)
     S = pd.concat(st).groupby(level=0).agg(lat=("lat", "median"), lon=("lon", "median"), n=("n", "sum"),

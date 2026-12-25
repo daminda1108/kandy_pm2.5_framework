@@ -329,3 +329,27 @@ def test_ghsl_overlapping_clipped_copies_are_one_city(tmp_path):
     f.write_text(json.dumps(gj))
     _, polys = pp.ghsl_cities(sites, f, centres=cc)
     assert polys.clipped.sum() == 1 and np.isinf(polys.diameter_km).sum() == 1
+
+
+def test_cnemc_hour_ending_day_is_whole_across_the_month_files(monkeypatch, tmp_path):
+    """The 00:00 stamp is the last hour of the day before, also when it is stored in the next month's file."""
+    assert pp.HOUR_ENDING["cnemc"] is True and pp._R22["HOUR_ENDING"]["cnemc"] is True
+    assert pp._LEGACY["HOUR_ENDING"]["cnemc"] is False                              # parity check of the old rules
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    for m, days in (("2024-01", 31), ("2024-02", 29)):
+        t = pd.date_range(f"{m}-01 00:00", periods=24 * days, freq="h")
+        beg = t - pd.Timedelta(hours=1)                                             # the hour each value covers
+        d = pd.DataFrame({"station_id": "1A", "lat": 30.0, "lon": 104.0, "pm25": beg.day * 10.0 + beg.hour * 0.1,
+                          "o3": 50.0 + (beg.hour == 14) * 50.0, "datetime_utc": t.tz_localize("UTC")})
+        pd.concat([d, d.head(30)]).to_parquet(raw / f"{m}.parquet")                 # with exact duplicates
+    monkeypatch.setattr(pp, "CNEMC_RAW", raw)
+    monkeypatch.setattr(pp, "CACHE", tmp_path / "cache")
+    _, D, O = pp.cnemc_pass(["2024-01", "2024-02"])
+    got = D.assign(d=pd.to_datetime(D.date)).set_index("d")
+    v = got[[c for c in got if got[c].dtype.kind == "f"]]
+    day = pd.date_range("2024-01-01", "2024-02-28")
+    assert set(day) <= set(got.index) and pd.Timestamp("2023-12-31") not in got.index
+    want = np.array([x.day * 10.0 + 1.15 for x in day])                             # all 24 hours of that day only
+    assert any(np.allclose(v.loc[day, c], want, atol=1e-4) for c in v)
+    assert int(O.set_index("hour_local").o3_mean.idxmax()) == 14
