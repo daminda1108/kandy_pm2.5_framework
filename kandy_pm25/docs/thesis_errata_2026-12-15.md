@@ -4,6 +4,10 @@ The thesis (S/20/005, submitted) is frozen. This list records which of its state
 (`docs/skeptical_audit_2026-12-15.md`, ledger F.172–F.174) shows to be wrong or to need a caveat, with the
 corrected value where one exists. Line numbers refer to the plain-text export of the submitted .docx.
 
+E1 to E22 were added on 15 December 2026. E23 to E25 come from the full audit of 25 December 2026
+(`docs/full_audit_2026-12-25.md`, ledger F.189–F.193). The submitted thesis is Thesis A; it does not contain the
+statements in E23 and E24.
+
 | # | thesis statement (where) | problem | corrected / honest statement |
 |---|---|---|---|
 | E1 | Held-out CEA: daily r 0.54, within-month r 0.75 (abstract l.59; Table l.698; §3 l.789, l.986) | **Not held out.** Akurana trained on 270 of the CEA "held-out" days (3,763 rows) and tracks CEA at r 0.85–0.92 (S1). | Refit without the window: within-month r 0.42–0.45 vs scaled CAMS 0.53. The corrected anchor V5 (no CEA input): within-month r 0.63 vs CAMS 0.53, daily r 0.65 (all 858 days). |
@@ -28,6 +32,9 @@ corrected value where one exists. Line numbers refer to the plain-text export of
 | E20 | "κ-Köhler" RH term (κ 0.016) | Not a hygroscopicity: published low-cost κ is 0.10–0.33. Call it an empirical RH response term (I2). |
 | E21 | "Drainage flow traps pollution on the valley floor at night" | **Contradicted by the station (K11):** night O3 is not titrated and CO shows the same night low. Read "consistent with night-time flushing (hypothesis)". |
 | E22 | The CEA station "reference-grade" | The instrument is not documented in any public source and no quality evaluation is published (K8). A May 2019 press report dates its start to June 2019, but the record starts 2019-01-03. Read "the regulatory station (instrument undocumented)". |
+| E23 | **Thesis B only** (appendix, "A physics-informed network transferred between continents"): R² 0.932 at Medellín, 0.765 at Chiang Mai, "a good result" | **Not a validation (F.191).** The Medellín stations and dates are the training ones. Chiang Mai has 3 stations whose daily mean was in the training loss. Both are the best of 49 evaluations; training ended at 0.22 and 0.49. | Quote as training diagnostics only, or drop. The section's conclusion (the form of the physics transfers, the fitted parameters do not) does not depend on them. |
+| E24 | **Thesis B only** (appendix, "A conditional neural process trained across cities"): cross-city correlation 0.599, "a judgement, not a test" | The comparison that would have been a test was available: the plain mean of the network's own input stations scores r 0.824 (F.189). The Kandy fields were also conditioned on placeholder values (F.190). | "It did worse than averaging the stations it was given (r 0.60 against 0.82)." |
+| E25 | One station read on the day, −42.1 % (corrected to −29.5 % in E5), without a persistence comparison | Against yesterday's mean of the withheld stations, one station gains 10.0 % [3.6, 13.7] on 67 cities, and does worse in 19 of them (F.193). | Add: the gain is relative to an estimate from free data. It is about 10 % where yesterday's network mean is already known, which needs a network. |
 
 What the thesis gets right and the audit confirms: CEA timing is sound (peaks 07 and 18 LT); the seasonal
 and day-to-day signal is carried mostly by the regional background; within-city spatial structure is not

@@ -24,7 +24,7 @@ Only registered tests that were scored as registered are claims. Every row of th
 | 2026-10-04 | `mhgna` | Full-network ladder: does the confirmed ladder depend on the station cap? (test A) | 6 | 4 | 0 | 0 | run 2026-10-05: N1, N2, N3, N5 held (4/4); N4 two-sided, ordering found (background > first two, +32.0); N6 two-sided: H4 change +2.4 excludes 0 vs ueyfr, includes 0 vs re-applied cap. F.122 |
 | 2026-10-04 | `fu59b` | Spatial learning curve on full station records (test B; extends rqn4y) | 7 | 6 | 1 | 0 | run 2026-10-05: F1 frame 23 primary (Bangkok deep-tropical); F2 X1-X7: 6 of 7 stated expectations repeated, X4 refuted (negative within-cell ceilings, London and Bangkok); F3 tropical arm inside the temperate envelope within MDE 0.28. F.123 |
 
-## Ledger entries citing no registration (exploratory): 118 of 142 entries
+## Ledger entries citing no registration (exploratory): 154 of 180 entries
 
 | ledger | title |
 |---|---|
@@ -146,3 +146,39 @@ Only registered tests that were scored as registered are claims. Every row of th
 | F.153 | 🟡 physics-plan tests 1–3: the seasonal-amplitude defect reappears at CEA in new years but not at NBRO; stability classes and humidity growth do not help (2026-10-26, exploratory) |
 | F.154 | 🟢 CEA and NBRO agree on the seasonal contrast on the same days; NBRO's large 2021 swing is the COVID curfew, and the true swing varies by year while the field's is fixed (2026-10-26, exploratory, descriptive) |
 | F.155 | 🟢 a seasonal shape carried by the background beats the fixed FECT shape in every year at CEA, and then beats scaled CAMS on the held-out days (2026-10-26, exploratory; candidate for registration) |
+| F.156 | 🟡 the background's air-mass class only moderately survives HYSPLIT, and it does not matter: B's daily series is unchanged (r 0.997); F.93's chemistry holds with HYSPLIT sectors (2026-10-27, exploratory) |
+| F.157 | 🟢 a measured weekly cycle at the CEA station: Sunday mornings 21 % cleaner than weekday mornings; the delivered field shows about half of that (2026-10-28, descriptive) |
+| F.158 | 🟡 town-to-town contrast: neighbouring monitors in data-rich valleys differ by ~13 %; the Kandy field shows ~3 % and cannot say which town is higher (2026-10-29, descriptive) |
+| F.159 | 🔴 which of two neighbouring places is dirtier does NOT transfer from data-rich cities (coin flip within 10 km); a weak urban–rural order does beyond 10 km (2026-10-29, exploratory, rules fixed before the run) |
+| F.160 | 🔴 activity layers do not gauge the SIZE of a place's departure either (2026-10-29, exploratory, rules fixed before the run) |
+| F.161 | 🔴 the town-floor vs ridge contrast is NOT a ventilation signal at the one pair Kandy has (2026-10-29, exploratory, rules fixed before the run) |
+| F.162 | 🟠 the production low-cost label, collocated with a reference BAM in Colombo: level low, seasonal swing ×2.2, nights over-read (2026-10-29, exploratory, rules fixed before the run) |
+| F.163 | 🟠 the label's seasonal distortion appears at Kandy too: FECT/CEA ratio falls in the SW monsoon at both units (2026-10-29, exploratory, rules fixed before the run) |
+| F.164 | 🟡 the newer satellite level (V6.GL.03) does not see a post-2023 rise; the station/satellite ratio stepped up when the CEA station restarted in late 2022 (2026-10-31, exploratory, rules fixed before the run) |
+| F.165 | 🟢 the island air-quality network gives Kandy's 2024–26 map the day-to-day timing it lacks (2026-10-31, exploratory, rules fixed before the run) |
+| F.166 | 🟡 plan items 1a, 1b, 1d: three checks, no change (2026-10-31, exploratory, rules fixed before each run) |
+| F.167 | 🟢 the weekly rhythm of the valley's own pollution, fitted to the CEA station and built in (2026-10-31, exploratory, rules fixed before the run) |
+| F.168 | 🟢 a label correction fitted only on the Colombo BAM removes the low-cost label's seasonal and night distortion (2026-10-31, exploratory, rules fixed before the run) |
+| F.169 | 🟢 V4 built on seen dates: the anchor retrained on the Colombo-corrected label, with no seasonal sharpening to FECT, matches the station's season and beats production and V3 (2026-10-31, exploratory, decides nothing) |
+| F.170 | 🔴 the shipped 2024–26 extension has lost its tail correction and interval widening (found 2026-10-31 by a parity gate) |
+| F.171 | 🟡 V4 on the 2024–26 tier (seen dates): matches the station's season and beats the delivered construction, ties V3 (2026-10-31, exploratory, decides nothing) |
+| F.172 | 🔴 skeptical audit after the defence: the CEA "held-out" test was in-sample for the anchor; three code/data defects (2026-12-15) |
+| F.173 | 🟢 V5 corrected anchor, leave-one-year-out, no CEA in fitting: beats scaled CAMS at CEA over 2019–23, ties after the restart (2026-12-15, spec-first, not blind) |
+| F.174 | 🟡 station-count curve with the calibration arm fixed and training stations removed: one station −30 %, two −46 % (2026-12-15) |
+| F.175 | 🟡 V5 over three seeds, with intervals; out-of-time test a tie on 83 days; V5 frozen (2026-12-15, spec addendum A1) |
+| F.176 | 🟢 V5 beats its own prior and a linear MOS on the same labels and features (2026-12-15, addendum A2, spec first) |
+| F.177 | 🟡 nights: hour calibration from the labels removes a third of the gap at no cost; the κ-Köhler label costs skill (2026-12-15, spec V6, written first) |
+| F.178 | 🔴 outside review: the V5 label reads 1.40× CEA; a trivial blend ties V5 after the restart; the restart step is in an independent sensor too (2026-12-15) |
+| F.179 | 🔴 fact-check and hostile review of every foundation (2026-12-15) |
+| F.181 | 🟡 the station-count curve is the stations' own representativeness and uptime; the model adds ~0.5 point (2026-12-15, spec-first, exploratory) |
+| F.182 | literature errata and the registration redesign (2026-12-15) |
+| F.183 | V6-H chosen for the 2027 test; scorer frozen (2026-12-16) |
+| F.184 | 🔴 hostile audit of the three contributions; scorer timestamp bug fixed; F.183 data note and F.181 uptime wording retracted (2026-12-16) |
+| F.185 | the 2027 model stays V6-H after verification (2026-12-17) |
+| F.187 | V6-H pre-lodging review: two fatal defects fixed (2026-12-17) |
+| F.188 | Paper 1 v2: three pre-freeze reviews adopted (2026-12-18) |
+| F.189 | 🔴 the ConvCNP was worse than the plain mean of its own input stations (2026-12-25) |
+| F.190 | 🔴 the Kandy ConvCNP maps were conditioned on placeholder observations (2026-12-25) |
+| F.191 | 🔴 the PINN transfer result (R² 0.932 and 0.765) is not a validation (2026-12-25) |
+| F.192 | 🟡 V5 at the CEA station reproduced with separate code; the Akurana sensor read directly beats it (2026-12-25) |
+| F.193 | 🟡 one station against yesterday's network mean: about 10 %, not 30 % (2026-12-25) |

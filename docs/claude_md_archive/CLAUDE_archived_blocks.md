@@ -1890,3 +1890,182 @@ Source: CLAUDE.md sha256 6042dc50fabd (full copy: CLAUDE_2026-10-26_pre-trim.md)
 - ⚠ **Summary (`#writing/summary/summary.md`) NOT updated**: still has "What was tried first" (failed arcs) and wrongly
   says the dispersion step "is not used" (production additive_v2 is built from the 4factor field, so it IS used).
 - Found and fixed: §2.1.2 cited GHAP (Wei2023) as the level anchor (it is van Donkelaar); Table 2.2 note stale.
+
+
+# Archived from CLAUDE.md on 2026-12-25
+Source: CLAUDE.md sha256 41dbec88b12a (full copy: CLAUDE_2026-12-25_pre-trim.md). Verbatim; line numbers are those of that copy.
+
+<!-- CLAUDE.md lines 106-196 -->
+- 🟢 **2026-10-27 (free-data day, F.156): Paper 1 predictors COMPLETE (111/111, merged 19:21, 0 failures); HYSPLIT
+  installed and the air-mass class checked.** Roads from local Geofabrik extracts (`paper1_osm_local.py`; 92 cities; 19
+  keep Overpass files: 15 identical to 7e-15, 4 differ in 0.5–4.8 % of values from OSM edits) cut a city from 43–193 to
+  ~8 min. **F.156:** HYSPLIT 3-D on NCEP vs the W2 isobaric class: marine κ **0.59** (moderate; mostly met data, iso vs
+  3-D 0.85), F.93 chemistry holds (0.432 vs 0.358), origin adds nothing beyond GEOS-CF, B with either class r **0.997** →
+  **no model change**. Reference library now reads Zotero `references.json` (219 works, 79 PDFs; `MISSING_PDFS.md`).
+  ENSO: SoilGrids, WorldCover, DesInventar, DCS paddy, dengue pulled; GloFAS moved to EWDS v5 (queued); ERA5 WAM2 (22/420
+  months) restarted on season requests, CDS-queue bound. Audit `docs/download_audit_2026-10-27.md`.
+- 🟡 **2026-10-26 (F.152, F.153): forensic audit + physics plan tests 1–3.** Held-out error is the seasonal swing
+  (field 3.2–3.8× vs CEA 1.8–2.2×, sharpened to FECT); reproduced at CEA 2024–26, NOT at NBRO 2021–22 (NBRO itself 4.5×)
+  → not adopted. Stability-conditioned hour factors: no gain. κ-Köhler: κ 0.02, outside 0.1–0.9 → mechanism not
+  supported. **F.154:** CEA and NBRO agree on the same days; NBRO's 4.5× is the 2021 curfew; the true swing varies by year
+  (CEA 3.1 → 1.8–2.0), the field's is fixed 3.3–3.4× → next test: year-varying seasonality. **F.155:** season carried by B (V3, zero-fit) beats the fixed FECT shape in 6/6
+  periods and beats scaled CAMS on held-out days (+11.3 [+3.0, +19.2]) → candidate: register, confirm on the full CEA record,
+  then rebuild (remove FECT seasonal sharpening). Spec `1e5a735`. **Pre-registration DRAFT**
+  `kandy_pm25/docs/prereg_background_season_DRAFT_2026-10-26.md` (not lodged: user reads first + CEA agreement); frozen
+  script `scripts/confirm_background_season.py` (parity +0.0698 OK); power 0.88 at 12 months; level-free H3 on seen data
+  +0.013 [−0.018, …] (V3's edge over scaled CAMS was mostly level). Plan `docs/physics_chemistry_plan_2026-10-26.md`, spec `31342cd`.
+- 🟡 **2026-10-26 (F.150, F.151, F.148 addendum): housekeeping after exams.** Deployed anchor intervals: R² 0.327
+  [0.196, 0.422], daily r 0.69 [0.63, 0.74], post-conformal cov90 0.847 [0.826, 0.866]. Delivered field vs KOALA 2019:
+  diurnal r 0.82, **monthly r 0.52** (README's 0.83 was the retired v1 field; corrected); night ordering splits by
+  instrument (low-cost above midday, CEA below). In-vehicle factor 1.5 now sourced (Apte 2011, Adikaram 2025).
+  Peradeniya network does not exist; KOALA multi-site archive (8 Kandy units, 2019) is the new spatial lead.
+- 🟢 **2026-10-22 (F.144–F.149): physics confronted with the data + the 158-page research guide.** Seven ENS4222-derived
+  tests (spec `f149ea3`) + experiments W/S/G (spec `7db1999`): **box ventilation fails at the CEA floor** (predicted
+  night/midday 15.5, observed 0.39; elasticity 0.08; inversion index better, R² 0.019 vs 0.007; drainage-flow hypothesis);
+  background physically consistent (Ox r 0.56 vs 0.37 with E; E forgets in 18 h, B in 3 d; rain −21 % CEA / −11 % field /
+  −23 % B); washout term Λ 0.009/mm **not adopted** (+0.58 [−1.63, +2.95]); PM/AOD humidity γ 0.65, no BLH signal; box
+  emission 200 g/s ≈ **7× EDGAR v8.1** (open); gazette rule immaterial. **F.148 🔴: exposure uplift 5.7 % with the assumed
+  in-vehicle factor 1.5, 1.6 % without; its citation (Hudda & Fruin 2013) reports 0–1.** F.147: Barkjohn coefficients slip
+  (+0.05 constant, no effect). F.149: doc corrections (split-conformal not CV+, UTC hour bands, ERA5-Land, ε0 3.065, srep
+  10×/67×). Guide `#writing/study_guide/` (15 parts, 43 figures, 242 claim tokens). Claims 2,961.
+- 🟡 **2026-10-20 (F.139–F.141), improvement plan `kandy_pm25/docs/improvement_plan_2026-10-20.md` Tier 0/1 executed.**
+  Baseline tournament on 250 held-out CEA days (spec `f12f018` first): field r 0.54 / within-month 0.75 vs scaled CAMS
+  0.57 / 0.53, climatology 0.11; by squared error it beats **neither** (vs CAMS −16.3 [−34.4, +1.9]) → **"no day-to-day
+  skill beyond season"; say "about as well as scaled reanalysis"**. Interval held out: **0.77 above 35 µg/m³, 0.71 in
+  JJA**. Assumed pattern lifts the station cell 3.8 %, adds nothing (−2.3 [−6.4, +1.1]). Single-year level factors
+  0.74–1.03. Thesis: Tables `T3_baselines`, `T2_independence`; abstract (348 words), conclusion 3, interval section,
+  summary (2 pp) revised. `CONTEXT.md` rewritten (209 lines). Test register `docs/programme_test_register.md`
+  (`build_test_register.py`). **User:** AI-use statement + CEA letter drafts in `docs/governance_drafts_2026-10-20.md`.
+  **Controlled experiments (spec `246a89a`) in the thesis:** F.142 κ 0–0.45 moves no CEA metric, night contrast
+  1.05–1.25 (prior-dependent); F.143 hourly-RH label rebuilt from the chain head is WORSE at CEA (paired +10.8
+  [+6.8, +15.1]) → constant RH kept, f would be 0.540. §3.2.8 rewritten (old F.126 scenario retired), Table 3.8,
+  claims `kap.*`/`rhx.*` (2,828). Thesis B's pool `05-s-improvements-temporal-model.md` still says 'deferred' (B frozen).
+  **2026-10-21:** meaning audit (36 findings) → 12 errors fixed (incl. chem bound 11.3–50.5 % from f 0.505, F.98
+  addendum); viva pack; Paper 1 pre-lodging audit (parity 7.1e-15; predictors 5/111 — night pulls STOPPED: fibre quota
+  gone, slow line until next month); clean-clone rehearsal (116 pass/7 skip, 2,828 claims, thesis identical) + build made
+  portable. Docs `kandy_pm25/docs/{thesis_meaning_audit,viva_pack,paper1_prelodging_audit}_2026-10.md`.
+- 🔴 **2026-10-11 (F.130): CEA Kandy AAQMS via `aq.cea.lk` public endpoint** (`pull_cea_kandy_aqms.py`; 858 days,
+  21,525 h, 2019–2023). Delivered field at the station: daily r **0.60**, within-month **0.72**, level **+24 %**;
+  diurnal timing + morning peak match, **night/midday 0.71 obs vs 1.17 model**. Attanayake site recomputed **+11 %** at the satellite level (was
+  +28); **−11 % after the F.132 re-anchoring** (claim `attan.diff_pct`). **Records no longer bracket the field: level probably high.** Thesis §3.2.3 `cea_reference.md`, Table `T3_cea`,
+  T3_2 renamed "External point records…" with an evidential-status column; abstract/conclusions/discussion/summary
+  revised. Hourly stamps are UTC (gotcha #106). Field NOT recalibrated to CEA (kept as a check).
+- 🟢 **F.137 (2026-10-12, tag r18): DAILY CYCLE REFITTED TO CEA + INTERVAL WIDENED ×1.55** (both fitted 2019→mid-2021,
+  adopted by pre-set rules; spec `febb94d`). Held-out: night/midday 0.77 vs station 0.69 (was 1.17), coverage 87.1 %
+  (was 68.7). **f now 0.505** (cap choices 0.447–0.518). `sharpen_T_diurnal.DIURNAL_TARGET="cea_split"`, builders read
+  `decomp/interval_widening.json`. Pre-F.137 products in `decomp/backup_fect_diurnal_2026-10-12/` (rh scenario reads it).
+- 🔴 **F.136 (2026-10-12, tag r17): hourly interval TOO NARROW at the CEA station** — held-out coverage 68.7 %, misses
+  two-sided, offset +0.8, needs ×1.86; daily ~85 %. Reverses the FECT-only "centring not width" (gotcha #75). Background
+  construction vs AirShare regional towns 2024–25: anomaly r 0.54 vs station 0.79, all from GEOS-CF (class adds nothing).
+- 📦 Reviews r11–r16 and F.133–F.135 (2026-10-11/12) archived 2026-10-26: `docs/claude_md_archive/CLAUDE_archived_blocks.md`.
+- 🟢 **F.132 (user-directed): LEVEL RE-ANCHORED TO CEA, split.** β = **0.80 [0.70, 0.92]** fitted on CEA 2019-01 →
+  2021-06 (`kandy_cea_level_calibration.py`; `vandonkelaar.LEVEL_ANCHOR="cea_split"`), applied MULTIPLICATIVELY in
+  `predict_T_anchor_v3` (additive made 4.5 % of hours negative); B reads `L_corrected` so f unchanged. Basin means now
+  **13.6–16.8**. Held-out 2022–23: **−1 % [−21, +20]** vs satellite +24 %; extension 2024–26 **−40 %** (not supported
+  after 2023). NBRO now −26/−30 %. Satellite-level products backed up in `decomp/backup_satellite_level_2026-10-11/`.
+- 🟢 **F.131: the excess is the SATELLITE LEVEL.** 126 shared days: CEA 17.1, corrected FECT Akurana 16.2 (−5 %,
+  r 0.89), T after VanD re-anchoring 20.0 (+17 %); VanD city +23…+34 % vs station. W5 confirmed. 2024–26 pulled
+  (30,934 h total; live feed from 2025-09 is LOCAL-stamped, gotcha #106): extension tier −17 %, daily r 0.64 ≈ climatology.
+  Candidate next step: re-anchor the level to CEA with a held-out split (not done; would cost the independent check).
+- 🟢 **F.129: mean conservation fixed** (S×M per-hour renormalised; dispersion A rescaled against its field; v2 anchor
+  read from T directly); `test_conservation.py`; field regenerated; tests 122 pass. Fifth-review wording done (matched
+  averaging window; panel+estimand beside 58.8/53.3; full-field vs pattern contrast; reco 7.87 vs pros 17.7 bias in
+  Table 4.1). Thesis body 93 pp, abstract 346 words.
+- ✅ **Propagated 2026-10-11 (gotcha #55):** webapp `032775b` (re-export QA PASS 0.0009; forecast boosters retrained on
+  the re-anchored T; pack eps read from `additive_v3_eps.json` = 2.907; death figures removed; CEA credited) and release
+  `ea66a5f` (v2/v3 builders ported, `level.py --refresh`, nowcast fixed; `--from-anchor` rebuild = framework field,
+  max|diff| 0.0). ⚠ `kandy_live_pack_build.py` overwrites `pedigree`/`evidence`/`ood_widen.why` in pack.json with stale
+  text (+0.22) — restore them after any rebuild. CEA academic-use conditions (cite, notify processing, send outputs)
+  must still be met via the R&D agreement — user action.
+
+- 🟢 **2026-10-11 (F.128): Kandy evidence without new data; DISPERSION REMOVED from the delivered field.** NBRO daily
+  2021–22 digitised from Nirmani 2025 Fig. 3 (r 0.39 daily; 0.77 month-climatology; 2022 missed); leave-one-sensor-out
+  daily r 0.52/0.62; level range 13.5–22.1 (≥2.7× WHO). `build_additive_field_v2.PATTERN="undispersed"` (S_emit×M, the
+  ten-city-scored construction) → NBRO annual −7.4/−12.1 % (records bracket the field), exposure uplift 6 %. Backups of the
+  dispersed v2/v3 in `decomp/backup_dispersed_2026-10-11/`. (Webapp + release propagated 2026-10-11, see above.) CEA AirShare has an external API (`aq.cea.lk`, needs CEA-API-KEY via registration);
+  NBRO AirSL `wp-json/aq/v1/sensors` gives current values only. Fifth review received; its plan awaits the user.
+
+
+- 📦 The 2026-10-10/11 review rounds, F.125, F.127 and the thesis-A restructure archived 2026-10-26 (same file).
+
+<!-- CLAUDE.md lines 346-380 -->
+- **🆕 Paper 1 (2026-10-05, `papers/paper1_information_budget/`):** draft `ai_reference_draft/` (sections + `06_supplement/`
+  S1–S4 + `90_evidence_map.md`); bib `references/references.bib` (pandoc `[@key]`); `supplement/build_supplement_tables.py`
+  (S1 registry, S2 X1–X13, asserts registry totals); `figures/build_figures.py --figs 1..9` (every number from result files),
+  `figures/FIGURE_PLAN.md`, `figures/CAPTIONS.md`; `VERIFIED_notes_proposals_2026-10-05.md` (applied).
+- **🆕 External review (2026-10-06, `kandy_pm25/scripts/`, F.124):** `ladder_v2_review.py` (`--frame registered|full`,
+  `--bud0 loco|lono`; symmetric same-day arms + registered parity; caches `review_bud0_*.parquet`) · `ladder_v2_review_k.py`
+  (k = 1..8 read daily vs recalibration) · `spatial_curve_x5_erratum.py` · `spatial_curve_reanalysis.py` (Fisher-z,
+  Holm, tropical diff, empirical MDE; `reanalysis_city.csv`) · `spatial_curve_satellite_benchmark.py` (GHAP at sites,
+  `ghap_sites.csv`) · `kandy_f_sensitivity.py` (→ `decomp/f_sensitivity.csv`) · `kandy_rh_sensitivity.py`
+  (→ `decomp/rh_sensitivity.csv`). Outputs `ladder_v2/review_*`, `{spatial_curve,_full}/analysis/{x5_erratum,
+  reanalysis,satellite_benchmark}.json`. Plan + log `docs/review_remediation_plan_2026-10-06.md`; thesis change list
+  `docs/thesis_change_list_2026-10-06.md`; claims section `registered_v2` (`v2.*`) in `build_claims.py`; Paper 1
+  `figures/build_figures.py --figs 3b,7b,S1,S2,S3,S4,GA`; thesis tables `#writing/src/t_tables.py` `T7_1v2/T7_2v2/T9_1v2`.
+- **🆕 Paper 1 toward confirmation (2026-10-15, F.138, `kandy_pm25/scripts/`):** `paper1_wp1_ledger.py` (used-city
+  ledger A3/A2 over every ID scheme + fresh census, metadata only, reference-grade `max_k_ref`) · `paper1_wp8a_mechanism.py`
+  (residual coherence, distance) · `paper1_wp5_cost_per_gain.py` · `paper1_wp2_power.py` · `ladder_v2_curve_confirm.py`
+  (per-k eligibility; `--parity` = 7.1e-15 vs `review_k_full_percity.csv`; `--score` refuses without `paper1_curve/REGISTERED.json`).
+  Outputs `modular/paper1_{wp1,wp2,wp5,wp8a,curve}/`. Plan `papers/paper1_information_budget/reports/Paper 1 path to A grade.md`;
+  record `docs/paper1_a_grade_progress_2026-10-15.md`; draft registration `docs/prereg_station_count_curve_confirmation_DRAFT.md`.
+  Pre-lodging build: `paper1_curve_panel.py` (frozen panel + members, ≤ 40 OpenAQ by span) · `paper1_curve_predictors.py`
+  (→ `paper1_curve/predictors/`, monthly-chunked drivers, night window; log `predictors_night.log`) · `paper1_curve_ingest.py`
+  (plan c / fetch / build / `curve_frame`, all refuse without `REGISTERED.json`) · `ladder_v2_curve_confirm.py --score ref|mixed`,
+  `--dry-run-score` · `paper1_curve_dryrun_small.py`. Code freeze `docs/paper1_curve_code_freeze_manifest.json`; data freeze
+  `docs/paper1_curve_data_freeze_manifest.json` (auto, after the night pulls). **After lodging:** write `REGISTERED.json`,
+  then `--plan` → `night_window.sh … --fetch` → `--build` → `--score ref` and `--score mixed`.
+- **🆕 Tests A and B (2026-10-04/05, `kandy_pm25/scripts/`):** `openaq_archive.py` (shared (location, year) unit cache
+  `modular/openaq_archive/units/`, plans `plan_{a,b}.csv`, `--fetch ab` under `night_window.sh`) · `ladder_v2_fullnet.py` (A:
+  `--build full|capped`, `--mirror original|capped|full` (SHA-verified copies), `--score`, `--endpoints`; outputs
+  `modular/fullnet/`, `ladder_v2/fullnet_*`) · `spatial_curve_fullrecord.py` (B: registered modules re-pointed to
+  `modular/spatial_curve_full/`; `--assemble/--freeze/--frame/--cover/--extracts/--predictors/--terrain/--greybox/--analysis`) ·
+  `spatial_curve_fullrecord_f3.py` (F3 tropical arm) · Kaggle generator `modular/spatial_curve_full/kaggle/make_full_shards.py`
+  (datasets `kandy-spatial-full-{code,data}`, kernels `kandy-spatial-full-s{0..4}`). Registrations
+  `docs/prereg_{full_network_ladder,spatial_curve_full_record}_2026-10-04.md`; results
+  `docs/{full_network_ladder,spatial_curve_full_record}_results_2026-10-05.md`.
+
+
+<!-- CLAUDE.md lines 822-864 -->
+## Pending Tasks (updated 2026-10-27)
+
+Forward list only; history in `memory/SESLOG.md`. The 2026-10-06 list is archived verbatim (`docs/claude_md_archive/CLAUDE_archived_blocks.md`, 2026-10-21). **Exams finished 2026-10-26.** Next arcs: ENSO MPhil (PGIS grant due **30 Oct**, in `#el nino`), FECT + IWMI outreach.
+
+### 0. User actions (critical path)
+1. **CEA letter + R&D agreement** — draft in `kandy_pm25/docs/governance_drafts_2026-10-20.md`; disclose uses already made (β, daily cycle, interval). Blocks pushing and publication; CEA-dependent results are marked provisional. **Also ask (2026-10-22): the PM2.5 instrument/method, the units of the gas channels, the surveyed station coordinates, and the 04 LT ozone anomaly (calibration cycle?). Also (F.164, 2026-10-31): what changed at the October 2022 restart after the 2021-07 shutdown (instrument, calibration, inlet, siting)? The station/satellite ratio stepped up 1.36× then.**
+2. **AI-use statement** with a supervisor (same file); check Faculty policy.
+3. **Read the thesis end to end** (frozen 2026-10-21; rules in `CHANGELOG_thesis.md`). Submission ~November.
+4. **Push decision:** framework and webapp **pushed 2026-11-01** (framework `deb732b`, webapp `5ad5f67`, F.170 fix; user accepted the CEA-based text before the agreement); release repo untouched.
+5. **Paper 1:** predictors for all 111 panel cities are complete (2026-10-27) → write the data-freeze manifest, then read
+   and lodge the station-count registration, then run the frozen pipeline (`ladder_v2_curve_confirm.py`); rewrite the paper from the reference draft. **Before submission:** cite and position EGU26-9786, name CEA in the data survey, add Nirmani 2025 and Attanayake 2025.
+6. ~~Peradeniya microsensor network~~ — **does not exist** (confirmed 2026-10-26). **Send the outreach drafts** in `kandy_pm25/docs/outreach_drafts_2026-10-26.md`: (A) FECT follow-up; (B) **KOALA multi-site archive** from Bowatte/Senarathna (QUT: 8 KOALA units in Kandy in 2019; 3 sited in 2020, coordinates in Senarathna 2021 IJEPR) — the first possible test of the spatial pattern, and probably the "university network" CEA meant; (C) MOSDAC follow-up (overdue since 09-02). IWMI draft (ENSO) in `#el nino/docs/outreach_iwmi_2026-10-26.md`.
+7. **Labmate clean-machine rerun** of `THESIS_REPRODUCTION.md`; **Dr. Dehideniya report + meeting** (guide-style
+   rebuild prompt: `kandy_pm25/docs/reports/PROMPT_dehideniya_report_guide_style.md`); circulate the paper.
+8. **33 open-access PDFs** publishers block for scripts: save from a browser as `references/library/<key>.pdf`, then
+   rerun `references/build_library.py` (list `references/library/MISSING_PDFS.md`; 43 more via the university library).
+
+### 1. Model-side, open
+- **F.148 closed 2026-10-26 (addendum):** `K_INVEHICLE = 1.5` kept and now sourced — open vehicles 1.5× (Apte 2011,
+  Delhi) to 3.4× (Adikaram & Arambepola 2025, Colombo three-wheelers; non-AC bus 2.1×, AC car 0.5×); uplift still
+  quoted 1.6–5.7 % as mode-mix-dependent. Thesis, guide, code comment, changelog updated. Hudda2013, Apte2011 and
+  Adikaram2025 are now in Zotero (2026-10-26, `4962967`). **`references.json` is written by Zotero only — never
+  hand-edit it**; workflow in `docs/writing_and_sharing_guide.md` (local).
+- **Physics/chemistry plan (2026-10-26):** `kandy_pm25/docs/physics_chemistry_plan_2026-10-26.md`: (1) seasonal cycle in
+  B not the whole level (F.152, do first; test on NBRO 2021-22 + CEA 2024-26 ratios) · (2) kappa-Koehler humidity growth
+  in LCS labels · (3) stability-conditioned hour factors (inversion index) · (4) GEOS-CF species split of B (after the
+  1 Nov GEE reset) · ~~(5) HYSPLIT~~ **done 2026-10-27 (F.156): no model change** · (6) emission closure parked.
+  Spec before scoring for each; one batched rebuild.
+- **At the next scheduled rebuild:** correct the Barkjohn coefficients in `calibrate_fect.py:107` to the paper's
+  0.0862 / 5.75 (F.147); optionally move the conformal hour bands to local time (F.149b).
+- Research guide (`#writing/study_guide/`): rebuild with `python build.py --figs` after any model or claims change
+  (Panday & Prinn 2009 PDF now in `references/library/`).
+- **Free-data day 2026-10-27 done:** ARL 60/60, Paper 1 predictors 111/111, OSM extracts 65/65. ENSO ERA5 WAM2 was
+  restarted by hand at 17:08 on the season/cap code (old run thrashed the CDS queue); `ENSO_ERA5_night` is re-enabled at
+  23:45 by `FreeDay_20261027_reenable`. **Check on 28 Oct:** `#el nino/logs/era5_wam_night.log` (first season split must
+  print "season parity"), `#el nino/logs/fetch_glofas.log` (GloFAS v5, EWDS one-request queue), that
+  `ENSO_ERA5_night` is Ready, and delete `kandy_pm25/data/processed/modular/paper1_curve/osm_local/nodes_*.idx` leftovers.
+- **After 1 Nov (Earth Engine reset):** GEOS-CF speciation 2024–26 (physics item 4); ENSO CHIRPS 1981– per catchment.
+- Webapp: deploy the local text commit and re-export after push approval; pack builder fixed but not re-run.
+- Thesis B's pool section `ch09_what_next/05-s-improvements-temporal-model.md` still says the humidity rebuild is deferred (B frozen).
+- Optional / exploratory: precipitation test with IMERG incl. CNEMC, Premasiri pixel test, hourly-BLH sensitivity (F.121 audit); drop-one attribution of the rich rung's +13 % (`b379r`); GBD 2021 download only if a burden figure returns.
+- Paper 2 / engineering (low priority): forecast polish (per-lead skill, ECMWF open-data driver, Aurora), UI U3/U4, FNO WindNinja emulator.
+
