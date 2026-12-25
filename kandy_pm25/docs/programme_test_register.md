@@ -180,5 +180,5 @@ Only registered tests that were scored as registered are claims. Every row of th
 | F.189 | 🔴 the ConvCNP was worse than the plain mean of its own input stations (2026-12-25) |
 | F.190 | 🔴 the Kandy ConvCNP maps were conditioned on placeholder observations (2026-12-25) |
 | F.191 | 🔴 the PINN transfer result (R² 0.932 and 0.765) is not a validation (2026-12-25) |
-| F.192 | 🟡 V5 at the CEA station reproduced with separate code; the Akurana sensor read directly beats it (2026-12-25) |
+| F.192 | 🟡 V5 at the CEA station reproduced with separate code; the Akurana sensor read directly tracks it better day to day, gain in error not established (2026-12-25, corrected the same day) |
 | F.193 | 🟡 one station against yesterday's network mean: about 10 %, not 30 % (2026-12-25) |

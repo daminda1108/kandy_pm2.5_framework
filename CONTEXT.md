@@ -189,7 +189,7 @@ entries cite no registration (exploratory).** Never type these counts; regenerat
 |---|---|
 | **level (cross-city, daily)** | the estimator runs and reproduces; its gains were against a weak reference (F.124, F.186, F.193); new test in §5 |
 | **level (Kandy)** | one reference station; multi-year mean right after β; single years ±~15 %; 2024–26 wrong |
-| **day-to-day (Kandy)** | **V5: r 0.66, within-month 0.63 (CAMS 0.52); real before mid-2021, a tie with the free blend after October 2022; a working sensor read directly is better (F.192).** October field (in-sample, record only): **within months better than CAMS, seasonal swing ~2× too large (sharpened to FECT); one damping parameter beats CAMS out of sample — post hoc (F.152); **reproduced at CEA 2024–26 (swing 3.2 vs 2.0), not at NBRO 2021–22 → not adopted (F.153); **same days CEA≈NBRO (2.66 vs 2.63); NBRO's 4.5× is the Aug–Sep 2021 curfew; CEA swing varies 3.1 (2019) → 1.8–2.0 (2022–26) while the field's is fixed 3.3–3.4× (F.154)**; **season carried by B (zero-fit) beats the fixed shape in 6/6 periods (+0.069 [+0.042, +0.099]) and then beats scaled CAMS on held-out days (+11.3 [+3.0, +19.2]); exploratory, all years seen → register and confirm on the full CEA record (F.155)** |
+| **day-to-day (Kandy)** | **V5: r 0.66, within-month 0.63 (CAMS 0.52); real before mid-2021, a tie with the free blend after October 2022; the Akurana sensor read directly tracks day to day better (r +0.33 [0.22, 0.41]), smaller error not established, Hantana worse (F.192, corrected).** October field (in-sample, record only): **within months better than CAMS, seasonal swing ~2× too large (sharpened to FECT); one damping parameter beats CAMS out of sample — post hoc (F.152); **reproduced at CEA 2024–26 (swing 3.2 vs 2.0), not at NBRO 2021–22 → not adopted (F.153); **same days CEA≈NBRO (2.66 vs 2.63); NBRO's 4.5× is the Aug–Sep 2021 curfew; CEA swing varies 3.1 (2019) → 1.8–2.0 (2022–26) while the field's is fixed 3.3–3.4× (F.154)**; **season carried by B (zero-fit) beats the fixed shape in 6/6 periods (+0.069 [+0.042, +0.099]) and then beats scaled CAMS on held-out days (+11.3 [+3.0, +19.2]); exploratory, all years seen → register and confirm on the full CEA record (F.155)** |
 | **sub-daily shape** | timing right at CEA; night refitted to CEA (F.137); transfers only in the deep tropics (F.55) |
 | **spatial pattern** | **assumed**; ceiling measured (ρ ≈ 0.2–0.28); adds nothing at the station (F.140); 300 m transect 110 → 4 µg/m³ means a 1 km cell averages the signal away (F.68) |
 | **uncertainty** | near-nominal on ordinary hours; too narrow on episodes and JJA; spatial term unquantified |
@@ -198,7 +198,7 @@ entries cite no registration (exploratory).** Never type these counts; regenerat
 
 | | question | state |
 |---|---|---|
-| 🟠 **W11** | Kandy level — now set by one regulatory station via β; NBRO −26/−30 %, FECT −5 %; siting of CEA undocumented | **narrowed, one station** |
+| 🟠 **W11** | Kandy level — now set by one regulatory station via β; NBRO −26/−30 %, FECT −5 %; CEA instrument and position now known from print (Spirant BAM, E22), siting quality not | **narrowed, one station** |
 | 🟡 **W6** | source mix by geography: core `vehic ≈ 0.5–0.6`, `burn ≈ 0.3–0.4` (F.71) | narrowed |
 | 🟡 generality | Colombo: level and season right, no day-to-day skill (F.86/F.87) | located deficiency |
 | ⚪ | `A_transport` unscored; ten-city panel all valley/basin, none coastal, does not bracket Kandy | by design |
