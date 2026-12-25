@@ -6,8 +6,8 @@ night window closes), a source that fails is logged and left PENDING without blo
 
 Failure containment (2026-12-19, after a night lost to one item): every item has a circuit breaker (BREAKER_N consecutive
 failures -> PENDING, next item); an Earth Engine or CDS/ADS unit whose remote job failed UNIT_MAX_FAILS times is not
-resubmitted; the long items have a wall-clock budget per run (ITEM_BUDGET_S); CDS/ADS keep at most DS_MAX_QUEUED jobs
-queued per item. --dry-run checks metadata (HEAD, catalogue, asset info, CDS/ADS cost estimates) AND runs one real test
+resubmitted; the long items have a wall-clock budget per run (ITEM_BUDGET_S); CDS/ADS get one job at a time over
+all items (ds_busy). --dry-run checks metadata (HEAD, catalogue, asset info, CDS/ADS cost estimates) AND runs one real test
 unit per item where cheap: Earth Engine series = one centre x one day computed synchronously and passed through the
 local-day aggregation; static reductions = one centre; clips = one clip. Nothing is stored in a dry run.
 
@@ -1144,8 +1144,11 @@ def _check_download(p: Path) -> str:
         return f"netCDF vars {list(ds.data_vars)[:6]} dims {dict(ds.sizes)}"
 
 
-DS_MAX_QUEUED = 4           # CDS/ADS jobs kept queued per item. 12 was too many: on 2026-12-20 the CDS rejected
-                            # jobs with "Maximum number queued requests for this dataset has been reached"
+def ds_busy() -> int:
+    """Our CDS/ADS jobs not yet collected, over ALL items and both stores. A new job is submitted only at 0: ECMWF asks
+    for sequential requests and suspends accounts it flags (forum 15481, 2026-10-22), and the account is shared with
+    another project (whose jobs are not counted here)."""
+    return sum(1 for p in RAW.glob("*/jobs.json") for k in read_json(p, {}) if not k.startswith("_"))
 
 
 DS_HOLD_S = 3600             # after a "queue full" rejection, no new submission for this item for an hour (2026-12-24:
@@ -1181,16 +1184,21 @@ class DsJobs:
     Circuit breakers: a unit whose job failed UNIT_MAX_FAILS times is not resubmitted; BREAKER_N consecutive errors
     (submit, poll or download) stop the item for this run."""
 
-    def __init__(self, name, url, collection, units, folder=None, queued=None, superseded=None):
+    def __init__(self, name, url, collection, units, folder=None, superseded=None):
         self.superseded = superseded
         self.name, self.url, self.collection, self.units = name, url, collection, units   # units: {unit: (req, dest)}
         self.state_f = RAW / (folder or name) / "jobs.json"
-        self.queued = queued or DS_MAX_QUEUED
 
     def run(self, dry):
         todo = {u: v for u, v in self.units.items() if not v[1].exists()}
         log(f"  {self.name}: {len(self.units)} requests, {len(todo)} left")
         INFLIGHT[self.name + sfx()] = 0
+        st = read_json(self.state_f, {})
+        stale = [k for k in st if not k.startswith("_") and k not in todo]
+        if stale and not dry:                                            # file already here: its job must not hold the slot
+            for k in stale:
+                st.pop(k)
+            write_json(self.state_f, st)
         if not todo:
             return DONE
         if not host_up(self.url):
@@ -1220,7 +1228,7 @@ class DsJobs:
         fails = st.setdefault("_fails", {})
         status = DONE
         br = Breaker(self.name)
-        queue_full = False
+        queue_full = collected = False
         for u, (req, dest) in todo.items():
             if u not in st and fails.get(u, 0) >= UNIT_MAX_FAILS:
                 log(f"  {self.name} {u}: failed {fails[u]}x, not resubmitted (delete its _fails entry in "
@@ -1240,6 +1248,8 @@ class DsJobs:
                         os.replace(tmp, dest)
                         log(f"  {self.name} {u}: {mb(dest.stat().st_size)} ({info})")
                         st.pop(u)
+                        collected = True                         # the next waiting item goes first, so
+                        status = PENDING                         # one item cannot keep the slot to itself
                     elif s in ("failed", "rejected", "dismissed", "deleted"):
                         why = ""
                         try:
@@ -1263,8 +1273,9 @@ class DsJobs:
                 else:
                     if time.time() < DS_HOLD.get(self.name, 0):
                         queue_full = True
-                    if queue_full or sum(1 for k in st if not k.startswith("_")) >= self.queued:
-                        status = PENDING                         # queue cap: submit more as these finish
+                    if queue_full or collected or ds_busy():
+                        queue_full = True                        # wait for the one slot; the drain keeps polling
+                        status = PENDING
                         continue
                     r = c.submit(self.collection, req)
                     st[u] = r.request_id
@@ -1277,6 +1288,13 @@ class DsJobs:
                 raise
             except Exception as e:                                       # noqa: BLE001
                 msg = str(e)
+                if u in st and getattr(getattr(e, "response", None), "status_code", None) == 404:
+                    st.pop(u)                                    # the server no longer knows this job
+                    write_json(self.state_f, st)
+                    log(f"  {self.name} {u}: job expired on the server; resubmitting later")
+                    status = PENDING
+                    queue_full = True
+                    continue
                 if "licen" in msg.lower():
                     log(f"  {self.name}: licence not accepted for {self.collection} - user action: accept it on the "
                         f"dataset page ({msg[:160]})")
@@ -1318,7 +1336,7 @@ def era5_pl(dry):
                      RAW / "era5_pl_global" / f"{ym}.nc")
     if dry:
         note_size("era5_pl", 119 * 361 * 9 * 4 * 30.4 * len(MONTHS) * 2)
-    return DsJobs("era5_pl", CDS_URL, "reanalysis-era5-pressure-levels", units, "era5_pl_global", queued=3,
+    return DsJobs("era5_pl", CDS_URL, "reanalysis-era5-pressure-levels", units, "era5_pl_global",
                   superseded="era5_pl").run(dry)
 
 
@@ -1337,7 +1355,7 @@ def gfas(dry):
         a = z + pd.Timedelta(days=1)
     if dry:
         note_size("gfas", 0.3e9)
-    return DsJobs("gfas", ADS_URL, "cams-global-fire-emissions-gfas", units, "gfas_global", queued=1,
+    return DsJobs("gfas", ADS_URL, "cams-global-fire-emissions-gfas", units, "gfas_global",
                   superseded="gfas").run(dry)
 
 
@@ -1354,7 +1372,7 @@ def cams_overlap(dry):
                  data_format="netcdf_zip", area=DS_AREA), RAW / "cams_overlap" / f"{p.strftime('%Y%m')}.zip")
     if dry:
         note_size("cams_overlap", 345 * 8 * 296 * 900 * 2)
-    return DsJobs("cams_overlap", ADS_URL, "cams-global-atmospheric-composition-forecasts-test", units, queued=1).run(dry)
+    return DsJobs("cams_overlap", ADS_URL, "cams-global-atmospheric-composition-forecasts-test", units).run(dry)
 
 
 def cams_glob_ant(dry):

@@ -79,7 +79,7 @@ def test_cds_and_ads_requests_are_few_and_gap_free(monkeypatch):
     got = {}
 
     class Jobs:
-        def __init__(self, name, url, coll, units, folder=None, queued=None, superseded=None):
+        def __init__(self, name, url, coll, units, folder=None, superseded=None):
             got[name] = units
 
         def run(self, dry):
@@ -117,7 +117,7 @@ def test_job_queue_never_exceeds_its_limit(monkeypatch, tmp_path):
     monkeypatch.setattr(f, "guard", lambda: None)
     units = {f"u{i}": ({}, tmp_path / f"{i}.nc") for i in range(5)}
     for _ in range(3):
-        assert f.DsJobs("x", "", "c", units, "x_global", queued=1).run(False) == f.PENDING
+        assert f.DsJobs("x", "", "c", units, "x_global").run(False) == f.PENDING
     assert n["sub"] == 1 and (tmp_path / "x_global" / "jobs.json").exists()
 
 
@@ -157,7 +157,7 @@ def test_queue_full_holds_back_resubmission_but_keeps_polling(monkeypatch, tmp_p
     units = {"a": ({}, tmp_path / "a.nc"), "b": ({}, tmp_path / "b.nc")}
 
     def run():
-        return f.DsJobs("x", "", "c", units, queued=1).run(False)
+        return f.DsJobs("x", "", "c", units).run(False)
     for _ in range(20):
         assert run() == f.PENDING
         assert f.inflight("x") >= 1
@@ -181,7 +181,7 @@ def test_only_recorded_superseded_jobs_are_cancelled(monkeypatch, tmp_path):
     calls = _fake_store(monkeypatch, tmp_path)
     f.write_json(tmp_path / "old" / "jobs.json", {"_fails": {}, "b1": "id-1", "b2": "id-2"})
     units = {"a": ({}, tmp_path / "a.nc")}
-    f.DsJobs("x", "", "c", units, "new", queued=1, superseded="old").run(False)
+    f.DsJobs("x", "", "c", units, "new", superseded="old").run(False)
     assert calls["deleted"] == ["id-1", "id-2"] and calls["submit"] == 1
     assert f.read_json(tmp_path / "old" / "jobs.json", {}) == {"_fails": {}}
 
@@ -215,3 +215,73 @@ def test_popfix_rows_replace_the_first_exports(monkeypatch, tmp_path):
     with f.use_set("popfix"):
         f.aggregate(False)
     assert "b" in cities("ucdb_popfix", "era5")
+
+
+def _slot_store(monkeypatch, tmp_path):
+    """A store whose job states the test sets by hand; ids are c1, c2, ... in submission order."""
+    jobs, log = {}, []
+
+    class R:
+        def __init__(self, i):
+            if i not in jobs:
+                e = RuntimeError("not found")
+                e.response = type("Resp", (), {"status_code": 404})()
+                raise e
+            self.request_id, self.status = i, jobs[i]
+
+        def download(self, p):
+            Path(p).write_bytes(b"x")
+
+    class C:
+        def submit(self, coll, req):
+            log.append(coll)
+            jobs[f"c{len(log)}"] = "accepted"
+            return R(f"c{len(log)}")
+
+        def get_remote(self, i):
+            return R(i)
+    monkeypatch.setattr(f, "RAW", tmp_path)
+    monkeypatch.setattr(f, "DS_HOLD", {})
+    monkeypatch.setattr(f, "ds_client", lambda url: C())
+    monkeypatch.setattr(f, "host_up", lambda url: True)
+    monkeypatch.setattr(f, "guard", lambda: None)
+    monkeypatch.setattr(f, "_check_download", lambda p: "ok")
+    return jobs, log
+
+
+def test_one_ecmwf_job_at_a_time_over_all_items_and_each_gets_a_turn(monkeypatch, tmp_path):
+    jobs, log = _slot_store(monkeypatch, tmp_path)
+    left = {n: {f"{n}{i}": ({}, tmp_path / n / f"{i}.nc") for i in range(3)} for n in ("gfas", "era5")}
+    # era5 starts with two jobs left over from the old limit
+    jobs.update(o1="accepted", o2="accepted")
+    f.write_json(tmp_path / "era5" / "jobs.json", {"_fails": {}, "era50": "o1", "era51": "o2"})
+
+    def poll():
+        return [f.DsJobs(n, "", n, u).run(False) for n, u in left.items()]
+    poll()
+    assert log == [] and f.inflight("gfas") >= 1                         # slot taken: nothing new, still polled
+    jobs["o1"] = "successful"
+    poll()
+    assert log == []
+    jobs["o2"] = "successful"
+    poll()                                                               # collected now; era5 does not grab the slot
+    assert log == []
+    for _ in range(40):
+        res = poll()
+        assert f.ds_busy() <= 1 and sum(s == "accepted" for s in jobs.values()) <= 1
+        for k in jobs:
+            jobs[k] = "successful"
+        if set(res) == {f.DONE}:
+            break
+    assert res == [f.DONE, f.DONE] and log == ["gfas", "era5", "gfas", "gfas"]      # they take turns
+
+
+def test_lost_or_already_collected_jobs_do_not_hold_the_slot(monkeypatch, tmp_path):
+    jobs, log = _slot_store(monkeypatch, tmp_path)
+    (tmp_path / "have.nc").write_bytes(b"x")
+    f.write_json(tmp_path / "x" / "jobs.json", {"_fails": {}, "have": "gone1", "want": "gone2"})
+    units = {"have": ({}, tmp_path / "have.nc"), "want": ({}, tmp_path / "want.nc")}
+    f.DsJobs("x", "", "c", units).run(False)
+    assert f.ds_busy() == 0 and log == []
+    f.DsJobs("x", "", "c", units).run(False)
+    assert f.ds_busy() == 1 and log == ["c"]
