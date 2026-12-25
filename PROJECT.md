@@ -2,7 +2,19 @@
 
 **Researcher:** Daminda Alahakoon, BSc (Hons) Environmental Sciences, University of Peradeniya
 **Supervisors:** Dr. U. Ranatunga (main), Dr. M. Dehideniya (co)
-**Last updated:** 2026-08-10
+**Last updated:** 2026-12-25
+
+> **Read this first (2026-12-25).** Sections 0 to 6 were written between June and October 2026. Two audits have since
+> changed what may be claimed: December 15 (ledger F.172–F.182) and the full audit of December 25 (F.189–F.193,
+> `kandy_pm25/docs/full_audit_2026-12-25.md`, a local file). In short:
+> - **Skill at Kandy.** The current anchor, V5, uses no CEA data. It has daily r 0.66 and within-month r 0.63 at the CEA station,
+>   against 0.52 and 0.53 for CAMS. After October 2022 it only ties a free CAMS × GEOS-CF blend. The older "held-out" CEA scores
+>   below are in-sample.
+> - **What it is.** A series for the city average. The 1 km pattern, the local fraction and the background are assumptions.
+> - **Direct reading.** On days it works, the Akurana sensor (r 0.84) beats every model.
+> - **Cross-city work.** The ladder is retired as a paper result and replaced by Paper 1 version 2
+>   ([`p1v2_DECISION_2026-12-17.md`](kandy_pm25/docs/p1v2_DECISION_2026-12-17.md)).
+> - **Thesis.** Submitted; known errors E1–E25 in [`thesis_errata_2026-12-15.md`](kandy_pm25/docs/thesis_errata_2026-12-15.md).
 
 This is the current-state map of the project. Architecture and code organisation live in
 `PROJECT_ARCHITECTURE.md`; session history in `memory/SESLOG.md`; operating rules and the
@@ -56,7 +68,7 @@ context that led here.
 | **Spatial ceiling — MEASURED, 47 cities** | **ρ ≈ 0.2–0.28**, unmoved by four surfaces AND by a full LUR predictor set incl. roads (+0.273→+0.275) | `scripts/{spatial_proxy_scan,lur_fit}.py` (F.56/F.58/F.59/F.61) |
 | **Budget ladder — CONFIRMED on 72 fresh cities (2026-09-28, OSF `ueyfr`)** | Ladder v2 (21 splits, 5 seeds, cross-fitted weights). First two stations **+8.5 % [3.1, 25.1]**, stations 3–6 **+0.22**, same-network background **+41.1**, background > first two **+24.6 [4.1, 47.8]** *as constructed* (F.124), exceedances **+59.3**; latitude undetectable. ⚠ Earlier ladder gains (17.9 / 40.6; discovery 21.8) are retired | `scripts/ladder_v2_confirm.py` (F.117) |
 | **Ladder robustness — registered** | Richer baseline (+CAMS, terrain, fires, NO2, rain; Bud0 +13.1 %): every verdict survives, first-station gain does not shrink (OSF `b379r`, F.118). Learners TabPFN / 14-day GRU / HGB+physics: all 12 directional verdicts hold, none beats HGB (TabPFN −11 %) (OSF `jea58`, F.120) | `scripts/{ladder_v2_rich,ladder_v2_learners,bud0_learners_kaggle}.py` |
-| **🔴 Like-for-like re-analysis (post hoc, 2026-10-06, F.124)** | The registered first-station rungs only recalibrate Bud0; the background is read on the day. Every stream read on the day: first two **+58.8 % [44.9, 69.0]**, background +57.7, background − first two **−0.22 [−0.60, +0.04]** (100 cities); full networks: kind nothing, ~10-station background +2.5 (count); LONO Bud0 → registered first-two 13.3. **Stations read daily: 1/2/3/5/8 → −42/−53/−56/−58/−61 %; as calibration ~−11 % flat** (86 cities) | `scripts/{ladder_v2_review,ladder_v2_review_k}.py` |
+| **🔴 Like-for-like re-analysis (post hoc, 2026-10-06, F.124)** | The registered first-station rungs only recalibrate Bud0; the background is read on the day. Every stream read on the day: first two **+58.8 % [44.9, 69.0]**, background +57.7, background − first two **−0.22 [−0.60, +0.04]** (100 cities); full networks: kind nothing, ~10-station background +2.5 (count); LONO Bud0 → registered first-two 13.3. **Stations read daily, corrected (F.174): 1/2/5/8 → −30/−46/−60/−65 %; as calibration 11 → 15 %** (86 cities). Against yesterday's network mean, one station gains 10 % (67 cities, F.193) | `scripts/{ladder_v2_review,ladder_v2_review_k}.py` |
 | **Ladder on full station networks — registered** | Up to 40 stations over each city's full window (median 17 vs cap 12; 75 cities): every verdict holds; background +46.0, background − first two **+32.0 [11.6, 50.5]**; N6 change vs `ueyfr` +2.4 on H4 only (OSF `mhgna`, F.122) | `scripts/{openaq_archive,ladder_v2_fullnet}.py` |
 | **Spatial amplitude — at matched support** | Model annual p90/p10 **1.232** vs observed **1.26–1.47**; the apparent 85× vs 1.23× gap was a change-of-support artefact. Paired microsites 300 m apart in one pixel: **27.5× observed vs 1.000× modelled** | `scripts/{elangasinghe_spatial_test,support_collapse_test,fit_s_exp}.py` (F.69/F.76/F.77) |
 | **P4 identifiability — RUN** | `kappa`, `eps0`, `w_evening` unidentifiable at Kandy's budget; **`s_exp` is the only identifiable parameter and had never been fitted** (fitted → non-transferable, held at 1.0) | `scripts/{p4_identifiability,fit_s_exp}.py` (F.75/F.77) |
@@ -457,10 +469,12 @@ Kandy production: `data/processed/decomp/kandy_decomp_predictions_{year}_additiv
 
 - **Stage A** — satellite-ML temporal anchor (daily XGBoost 2003–2025 LOMO R²=0.63; hourly v3
   LGBM/CatBoost/XGB blend R²=0.58 + CV+ Mondrian conformal). Lineage of the T(t) anchor.
-- **Stage B** — cross-city ConvCNP residual learner (deepsensor, LOOCV mean r≈0.44–0.60);
-  reframed as the exploratory spatial-transfer result that motivated the physics decomposition.
+- **Stage B** — cross-city ConvCNP residual learner (deepsensor, LOOCV mean r≈0.44–0.60).
+  **Worse than the mean of its own input stations** (v14 0.60 vs 0.82; v15 0.55 vs 0.85, 10 of 10 cities; F.189), and its
+  Kandy maps were conditioned on placeholder observations (F.190). Retired; a negative result.
 - **Supporting PINN** (Medellín→Chiang Mai TD-PDE, FourierPINNV3) and **SharedTerrainAnsatz** —
-  methodology studies, not feeders.
+  methodology studies, not feeders. The PINN's R² 0.932 / 0.765 is not a validation (training stations; 3 stations; best
+  of 49 evaluations; F.191).
 - **PVAF** — physics valley-analogue finder; now the objective analogue-selection procedure
   (preprint Appendix E) + an OOD/descriptor tool.
 - **GeoAQ-Zero / SERENDIB** — zero-ground-truth framework (Tracks T-a/U/I/S) + planned all-island

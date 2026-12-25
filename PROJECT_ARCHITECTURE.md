@@ -1,9 +1,14 @@
 # Kandy PM2.5 — Architecture
 
-**Last updated:** 2026-10-11. Companion to `PROJECT.md` (state) and `CLAUDE.md` (rules/tasks).
+**Last updated:** 2026-12-25 (status note only; the build described is that of 2026-10-11). Companion to `PROJECT.md` (state) and `CLAUDE.md` (rules/tasks).
 This document is how the model and the evidence pipeline are built: the component maths, the
 module map, the execution/data flow, and the testing/reproducibility setup. All paths are
 relative to `d:/ProjectCD/kandy_pm25/` unless noted.
+
+**Which build this describes (2026-12-25).** This file describes the October 2026 field, which the web app and the release
+still show. The corrected anchor V5 and its hour-corrected version V6-H are separate frozen series
+(`data/processed/experiments/v5_audit_2026-12-15/{frozen,frozen_v6h}/`, predictor `scripts/v6h_predict.py`). They are not
+wired into the field. Scores of the October field at the CEA station are in-sample (ledger F.172).
 
 **As built vs as formulated (2026-08-18).** This file is the truth about **the code as it
 stands**. The *target* formulation — a hierarchical latent-process model with an explicit
@@ -226,8 +231,8 @@ kandy_pm25/
 │   │                        health_burden, paper_figures, paperfig, pubfig
 │   ├── transfer_validation/ (git-tracked) the validation harness:
 │   │                        citypack, drivers, t_anchor, assembly, anchors, vand, score
-│   ├── stage2_transfer/     supporting cross-continental PINN (historical)
-│   └── stage3_pinn/         ConvCNP + city_config (Stage B, historical)
+│   ├── stage2_transfer/     cross-continental PINN (historical; score not a validation, F.191)
+│   └── stage3_pinn/         ConvCNP + city_config (Stage B, historical; below its input mean, F.189)
 ├── scripts/                 (mostly gitignored; EVIDENCE CHAIN tracked as of 2026-07-02)
 │   ├── city_config.py       CITIES dict (per-city bbox/utm/dem/f/emix) + citypack()/cfg()/e_profile()
 │   ├── xichang_prod.py      multi-city static→T→B→field (the engine)

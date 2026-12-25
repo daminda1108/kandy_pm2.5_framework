@@ -2,7 +2,7 @@
 
 Undergraduate thesis project — Daminda Alahakoon, Department of Environmental and Industrial Sciences, University of Peradeniya.
 
-**Last updated: 2026-10-21.** Canonical state is [`CLAUDE.md`](CLAUDE.md); this README mirrors it. Build detail is in [`PROJECT_ARCHITECTURE.md`](PROJECT_ARCHITECTURE.md).
+**Last updated: 2026-12-25** (corrections only; most of the text below dates from October 2026). Canonical state is [`CLAUDE.md`](CLAUDE.md); this README mirrors it. Build detail is in [`PROJECT_ARCHITECTURE.md`](PROJECT_ARCHITECTURE.md).
 
 **Reproducing the thesis:** see [`THESIS_REPRODUCTION.md`](THESIS_REPRODUCTION.md) (environment, command sequence, data manifest) and [`VERIFICATION_thesis_a.md`](VERIFICATION_thesis_a.md) (every cited number, its source and whether it rests on public inputs). The version built for review is tag `thesis-a-2026-10-11-r16` (the PDF, the verification report and the reproduction guide come from the working tree that tag commits; the report's sha256 checksums tie them together; earlier rounds `thesis-a-2026-10-10` to `-r15`; changes made during writing are in [`CHANGELOG_thesis.md`](CHANGELOG_thesis.md)). The research that follows is set out in the thesis's future-work chapter and in [`kandy_pm25/docs/continuation_research_proposal_2026-10.md`](kandy_pm25/docs/continuation_research_proposal_2026-10.md). The reconstruction's spatial pattern is not validated at neighbourhood scale, its absolute level is a provisional correction anchored to one regulatory station, and its local fraction is a property of the decomposition, not a source apportionment.
 
@@ -22,6 +22,22 @@ Undergraduate thesis project — Daminda Alahakoon, Department of Environmental 
 > The rest of this README predates the audit: numbers below for the level (−1 %, 13.6–16.8), coverage (87.1 %), the
 > ten-city scorecard as validation, f = 0.505 and GHAP corroboration are superseded by the notice above.
 
+> **Second correction (2026-12-25).** An audit of the whole project, including the early deep learning work, found that:
+> - **The PINN transfer result was not a validation.** The R² of 0.932 (Medellín) was scored on the training stations. The
+>   R² of 0.765 (Chiang Mai) was scored on 3 stations whose daily mean was in the training loss. Both were the best of 49
+>   evaluations. The earlier statement that the result was positive is withdrawn.
+> - **The Stage B neural process did worse than a plain average of the stations it was given.** Correlation was 0.55 against
+>   0.85 over ten cities. Its Kandy maps were also computed with placeholder values passed in as if they were observations.
+> - **The corrected Kandy anchor was reproduced with separate code** (daily r 0.66, within-month 0.63). It beats a free blend
+>   of CAMS and GEOS-CF before mid-2021 and does not after October 2022. On days when the Akurana low-cost sensor works,
+>   reading it directly agrees better with the station (r 0.84) than any model tested.
+> - **The value of one station depends on the reference.** The 30 % gain above is relative to an estimate built from free data.
+>   Against the previous day's network mean it is about 10 % [4, 14] over 67 cities.
+>
+> The information-budget study described below is being redesigned with new data and a new question; treat its results as a
+> record of the first version. Evidence: ledger entries F.189–F.193 in
+> [`F_epistemic_ledger.md`](kandy_pm25/docs/model_reference/F_epistemic_ledger.md).
+
 ---
 
 ## Overview
@@ -38,8 +54,8 @@ What the framework does *not* do, in its current form: it does not replace physi
 
 ## Research result: what an air-quality observation is worth to a city without monitors
 
-The repository holds two connected pieces of work. The first, and the one now being written up as **Paper 1**
-(`papers/paper1_information_budget/`), is a registered measurement of how much each kind of information improves
+The repository holds two connected pieces of work. The first, whose question and design are
+being revised for **Paper 1** (see the second correction above), is a registered measurement of how much each kind of information improves
 a daily estimate of a city's PM2.5. The second is the Kandy production model described further below, which is
 the application that motivated it.
 
@@ -121,8 +137,8 @@ evidence ledger `kandy_pm25/docs/model_reference/F_epistemic_ledger.md` (F.117�
               └──────────────────────────────────────────────────────┘
 
    Exploratory predecessor (Stage B): a cross-city ConvCNP residual learner trained on
-   N = 3 source cities and applied zero-shot at Kandy. Technically defensible but
-   spatially over-smoothed; retained as the experiment that motivated the decomposition.
+   N = 3 source cities and applied zero-shot at Kandy. It scored below the mean of its
+   own input stations; retained as the experiment that motivated the decomposition.
 ```
 
 Native resolution is 1 km hourly. The 0.25° driving reanalyses (GEOS-CF, ERA5) have no spatial structure below ~25 km; resolving below 1 km from these inputs is unsupported. The level is anchored to the per-year Van Donkelaar **area** mean (β ≡ 1); the KOALA 24.5 µg/m³ figure is a 2019 valley-floor / populated-core point, not the basin-area mean, and no longer scales the level.
@@ -135,13 +151,13 @@ The current architecture is the result of several explicit pivots, each driven b
 
 | Date | Pivot | Reason |
 |---|---|---|
-| 2026-03 | QSS spatial PINN → **TD-PDE temporal PINN** | QSS lost spatial ordering of stations under physics pressure (λ_pde ≥ 0.38 collapsed the field). TD-PDE with the v7 curriculum (pure-data Phase 1 → ramped λ_pde to 0.15 max) recovered ordering. The TD-PDE result was later moved to a supporting experiment, since spatial PINN work was cut entirely and the temporal anchor was solved more reliably by gradient-boosted trees. |
-| 2026-05-04 | SharedTerrainAnsatz → **ConvCNP residual learner** for spatial | All six Whiteman-ansatz parameters hit bound constraints across the source-city set; the rigid functional form could not represent valley physics in different regimes. ConvCNP residual learning was adopted; the ansatz failure is retained as a documented diagnostic. |
+| 2026-03 | QSS spatial PINN → **TD-PDE temporal PINN** | QSS lost spatial ordering of stations under physics pressure (λ_pde ≥ 0.38 collapsed the field). TD-PDE with the v7 curriculum (pure-data Phase 1 → ramped λ_pde to 0.15 max) recovered ordering on the training stations. The TD-PDE result was later moved to a supporting experiment, since spatial PINN work was cut entirely and the temporal anchor was solved more reliably by gradient-boosted trees. |
+| 2026-05-04 | SharedTerrainAnsatz → **ConvCNP residual learner** for spatial | Two of the six Whiteman-ansatz parameters hit their bounds across the source-city set (earlier versions of this file said all six); the rigid functional form could not represent valley physics in different regimes. ConvCNP residual learning was adopted; the ansatz failure is retained as a documented diagnostic. |
 | 2026-05-17 | CAMS as label → **CAMS as feature** (Stage A v2 reframe) | v1 used KOALA both to calibrate CAMS labels (×0.598) and to validate the result (r = 0.515) — circular by construction. v2 promotes FECT-calibrated PurpleAir to labels and demotes CAMS / GEOS-CF to features; daily LOMO R² moved from 0.631 to 0.689. |
 | 2026-05-20 | Daily v2 → **hourly v3** | Hourly residual target with per-sensor offsets enables diurnal-cycle reproduction (against Senarathna 2024, r = +0.865). After a 39-feature Tier-1 rebuild failed to lift pooled R² above 0.581, the R² ≥ 0.60 target was closed as an honest near-miss; sensor expansion was identified as the binding constraint, not architecture. |
 | 2026-05 | N = 5 → **N = 3** source cities + **PVAF v1** | Bogotá and Mexico City were dropped from Stage B cross-validation as different atmospheric regimes (Mexico City GEOS-CF over-predicts by a factor of ~4.6). PVAF v1 was launched to select additional highland-valley analogues by physics-similarity scoring before Kandy production maps are regenerated. |
 | 2026-05-22 | Gaussian NLL → **Student-t(df = 5) + split-conformal** for UQ | ConvCNP v13 satisfied point-skill targets but Gaussian likelihood let σ collapse (cov90 fell to 0.54–0.73). v14 switched to Student-t for robust point estimation; per-(city × hour-of-day) Mondrian conformal calibration restored cov90 ∈ [0.85, 0.95] across all source cities without retraining. |
-| 2026-05–06 | ConvCNP zero-shot map → **additive decomposition production model** | The N = 3 zero-shot spatial map was technically defensible but spatially over-smoothed (only Kathmandu is a true highland-valley analogue), and a Sim2Real fine-tune on the two FECT sensors memorised sensor coordinates rather than basin physics. The deployable spatial product was rebuilt as a physically-structured additive decomposition (Van Donkelaar-anchored emission pattern + congestion-weighted traffic source + terrain confinement + WindNinja diagnostic winds); the ConvCNP work is retained as the exploratory predecessor. |
+| 2026-05–06 | ConvCNP zero-shot map → **additive decomposition production model** | The N = 3 zero-shot spatial map was spatially over-smoothed (only Kathmandu is a true highland-valley analogue), and a Sim2Real fine-tune on the two FECT sensors memorised sensor coordinates rather than basin physics. The deployable spatial product was rebuilt as a physically-structured additive decomposition (Van Donkelaar-anchored emission pattern + congestion-weighted traffic source + terrain confinement + WindNinja diagnostic winds); the ConvCNP work is retained as the exploratory predecessor. A check in December 2026 showed that it had also scored below the plain mean of its input stations. |
 | 2026-08 | Single-city model → **cross-city value-of-information ladder** | Kandy has no monitor, so the useful question became how much each observation is worth to a city without one. A declared information budget, checked in code in both directions, replaced ad hoc feature sets after an under-used bottom rung was found to inflate every gain above it. |
 | 2026-09 | One split → **split-averaged ladder (v2)** | Results from one random station split and one learner seed proved to be single draws: a headline tropical effect excluded zero in 3 of 20 splits. Every effect is now averaged over 21 splits × 5 seeds before inference. |
 | 2026-09–10 | Discovery → **registered confirmation and robustness tests** | The frozen estimator was tested once on 76 fresh cities, then under a richer baseline, other learners and full station networks, each registered before scoring (OSF ueyfr, b379r, jea58, mhgna). |
@@ -266,7 +282,7 @@ The honest reading: **temporal structure and level transfer robustly across regi
 |---|---|
 | **Kandy PM2.5 Explorer** — public web application, client-side field reconstruction | live, 2019–2026 + demonstration forecast tier |
 | **Medellín showcase app** — the same engine where a city *does* have ground truth | live, 2018–2024 |
-| **Paper 1** — the information-budget study (`papers/paper1_information_budget/`) | in preparation: reference draft, supplement and all main figures built from the registered results |
+| **Paper 1** — the information-budget study (`papers/paper1_information_budget/`) | being redesigned (version 2, December 2026); the first version's draft and figures are kept as a record |
 | **Preprint** (`kandy_pm25/docs/reports/preprint_kandy.pdf`) | 30 pp Kandy model preprint (2026-06/07); its value-of-information claims are superseded by Paper 1 |
 | **Standalone model release** — `daminda1108/kandy_pm25_model`, MIT | v1.0.0 |
 | **Technical reference** — 20-part model reference + epistemic ledger | current |
@@ -277,7 +293,22 @@ The forecast tier is labelled a **demonstration** in the interface and in every 
 
 ## Stage B — Cross-City Spatial Residual Learner
 
-**Superseded as the production spatial map by the additive decomposition above; retained as the exploratory cross-city experiment that motivated it.** Spatial estimation of `pm25 − c_prior_scaled` (additive residual against a GEOS-CF reanalysis prior, anchored per city). Framed as exploratory cross-city transfer; the spatial product inherits structure from priors and from cross-city training as much as from the source-city data themselves.
+**Superseded as the production spatial map by the additive decomposition above; retained as the exploratory cross-city experiment that motivated it.**
+
+> **Correction (2026-12-25).** The scores in this section were compared only with the reanalysis prior. In the test, 30 % of the
+> held-out city's stations were given to the network as same-hour input. The plain mean of those same stations does better:
+>
+> | | v14, 3 cities | v15, 10 cities |
+> |---|---|---|
+> | r, network | 0.599 | 0.554 |
+> | r, mean of its input stations | **0.824** | **0.846** |
+> | RMSE (µg/m³), network | 17.2 | 23.9 |
+> | RMSE (µg/m³), mean of its input stations | **10.8** | **15.1** |
+>
+> Within an hour, its correlation between stations was below 0.1, so it had almost no spatial skill. This is a negative result
+> (ledger F.189).
+
+Spatial estimation of `pm25 − c_prior_scaled` (additive residual against a GEOS-CF reanalysis prior, anchored per city). Framed as exploratory cross-city transfer; the spatial product inherits structure from priors and from cross-city training as much as from the source-city data themselves.
 
 **Reanalysis prior (preprocessing step inside Stage B).** GEOS-CF PM25_RH35_GCC at 0.25° hourly is scaled per city by `c_prior_scaled = c_prior × city_ratio`, where `city_ratio = mean(pm25) / mean(c_prior)` is computed on per-row station–timestamp overlap. The Kandy ratio is 0.536 (= 24.5 / 45.7, KOALA / GEE GEOS-CF mean). This corrects the well-documented GEOS-CF over-prediction in tropical Asia and prevents prior-inflation in the residual.
 
@@ -306,7 +337,7 @@ The forecast tier is labelled a **demonstration** in the interface and in every 
 
 UQ pipeline (locked): Student-t(df = 5) NLL during training for a robust median, plus split-conformal scaling at inference for calibrated 90 % intervals (Vovk 2005; Romano et al. 2019). KTM analogue scale factor q̂ = 3.13 (scalar) or q̂ ∈ [2.13, 3.54] (per hour-of-day).
 
-**Kandy zero-shot inference (preliminary, retained but not promoted to a primary product).** 2.25 M predictions on a 1 km × hourly grid for 2024 using checkpoint `convcnp_v13_holdout_medellin_seed3.pt` with conformal scale q̂ = 3.13 (KTM highland-valley analogue).
+**Kandy zero-shot inference (retired).** The inference script filled the PM2.5 residual with zeros at every grid cell and passed that table to the network as observations. The maps were therefore conditioned on invented data, and the table below is kept only as a record (ledger F.190). 2.25 M predictions on a 1 km × hourly grid for 2024 using checkpoint `convcnp_v13_holdout_medellin_seed3.pt` with conformal scale q̂ = 3.13 (KTM highland-valley analogue).
 
 | Anchor | Value | Reference | Result |
 |---|---|---|---|
@@ -314,7 +345,7 @@ UQ pipeline (locked): Student-t(df = 5) NLL during training for a robust median,
 | Seasonal contrast | DJF 27.7 / MAM 26.3 / JJA 11.5 / SON 23.0 | Senarathna 2024 + monsoon scavenging | qualitative match |
 | Diurnal shape | nocturnal plateau ~37; sharp 06 → 10 LT collapse; midday trough 12–15 LT ~7; evening 17–23 LT rebuild | Senarathna 2024 | shape match; morning peak phase off by ~4 h |
 
-Three known limitations are explicitly disclosed: the morning-peak phase error (model 03 LT vs Senarathna 07 LT, attributable to absence of Sri Lankan emission-timing data in training); a negative-value tail (−12 µg/m³ at the extreme, clipped at zero for plotting); and an N = 3 source set with only Kathmandu as a true highland-valley analogue. The Kandy spatial product is therefore held as preliminary, pending the PVAF source-city expansion.
+Three known limitations are explicitly disclosed: the morning-peak phase error (model 03 LT vs Senarathna 07 LT, attributable to absence of Sri Lankan emission-timing data in training); a negative-value tail (−12 µg/m³ at the extreme, clipped at zero for plotting); and an N = 3 source set with only Kathmandu as a true highland-valley analogue. The Kandy spatial product was held as preliminary for these reasons and is now retired.
 
 A Sim2Real fine-tune on the two available FECT sensors (Akurana, Hantana) was attempted and produced a negative result: r → 0.9999 at the exact sensor pixels but city-wide annual mean inflated to 37 µg/m³ via wild extrapolation. The model memorised the exact sensor coordinates as identity keys rather than basin physics. This is retained as a documented ablation supporting the case for ≥ 5 spatially diverse sensors.
 
@@ -328,13 +359,13 @@ These workstreams are documented in the repository because they were carried out
 
 ### Cross-continental PINN transfer experiment (Medellín → Chiang Mai)
 
-A time-dependent advection–diffusion PINN (FourierPINNV3, 76,261 parameters) was pre-trained on Medellín and validated on Chiang Mai, to test whether a physics-informed network with the right curriculum could transfer cross-continent. The result is positive: Medellín R² = 0.932 (r(K, BLH) = 0.998) and Chiang Mai R² = 0.765 (r(K, BLH) = 0.981, bias = −0.59 µg/m³). The canonical curriculum is a three-phase schedule (pure-data Phase 1 → λ_pde ramp → λ_pde = 0.15 steady); λ_pde > 0.15 collapses spatial ordering.
+A time-dependent advection–diffusion PINN (FourierPINNV3, 76,261 parameters) was pre-trained on Medellín and validated on Chiang Mai, to test whether a physics-informed network with the right curriculum could transfer cross-continent. **It did not show that (corrected 2026-12-25, ledger F.191).** The reported scores, R² = 0.932 at Medellín and 0.765 at Chiang Mai, are not a validation. The 11 Medellín stations and dates are the ones used in training. Chiang Mai is scored on 3 stations whose daily mean was part of the training loss. R² is computed on long-term station means, so it rests on 11 and 3 points. Both values are the best of 49 evaluations, and training ended at 0.22 and 0.49. The curriculum used is a three-phase schedule (pure-data Phase 1 → λ_pde ramp → λ_pde = 0.15 steady); λ_pde > 0.15 collapses spatial ordering.
 
-The experiment establishes a transferable curriculum for cross-continental time-dependent PINN transfer in the absence of target-city ground truth. Spatial PINN work over Kandy was cut after the rigid Whiteman-ansatz identifiability failure (see next experiment), so this checkpoint is not used as a feeder for Stage B. Code: `kandy_pm25/src/stage2_transfer/`. Canonical checkpoints: `results/models/stage2_medellin_pinn/td_pinn_v1/checkpoints/epoch_01400.pt`, `results/models/stage2_chiangmai_pinn/td_pinn_v1/checkpoints/epoch_02200.pt`.
+No conclusion about transfer to an unmonitored city follows from this experiment. Spatial PINN work over Kandy was cut after the rigid Whiteman-ansatz identifiability failure (see next experiment), so this checkpoint is not used as a feeder for Stage B. Code: `kandy_pm25/src/stage2_transfer/`. Canonical checkpoints: `results/models/stage2_medellin_pinn/td_pinn_v1/checkpoints/epoch_01400.pt`, `results/models/stage2_chiangmai_pinn/td_pinn_v1/checkpoints/epoch_02200.pt`.
 
 ### SharedTerrainAnsatz identifiability diagnostic
 
-A six-parameter rigid Whiteman terrain ansatz (`H_trap`, `α_v`, `w_stab`, `w_wind`, …) was fit jointly across Medellín, Chiang Mai, and Kathmandu. All six parameters hit bound constraints in each fit; LOOCV held-out skill on the held-out city collapsed to noise. The failure mode is identifiability: the ansatz functional form cannot simultaneously represent valley physics in regimes as different as Medellín (lowland), Chiang Mai (broad valley), and Kathmandu (dense bowl). This motivated the move to a data-driven ConvCNP residual learner for Stage B. Code: `kandy_pm25/src/stage3_pinn/models/shared_terrain_ansatz.py`.
+A six-parameter rigid Whiteman terrain ansatz (`H_trap`, `α_v`, `w_stab`, `w_wind`, …) was fit jointly across Medellín, Chiang Mai, and Kathmandu. Two of the six parameters, the trapping depth and the valley-shape exponent, were driven onto their bounds; LOOCV held-out skill on the held-out city collapsed to noise. The failure mode is identifiability: the ansatz functional form cannot simultaneously represent valley physics in regimes as different as Medellín (lowland), Chiang Mai (broad valley), and Kathmandu (dense bowl). This motivated the move to a data-driven ConvCNP residual learner for Stage B. Code: `kandy_pm25/src/stage3_pinn/models/shared_terrain_ansatz.py`.
 
 ### PVAF v1 — Physics-based Valley Analogue Finder
 

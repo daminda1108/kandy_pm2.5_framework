@@ -7952,3 +7952,86 @@ The code review found:
 - mixed networks inside a city.
 
 Under the plan's rules the panel is 59 cities in 19 networks, and India and Mexico drop out.
+
+## F.189 — 🔴 the ConvCNP was worse than the plain mean of its own input stations (2026-12-25)
+
+Post hoc check from the full audit (`docs/full_audit_2026-12-25.md`, script `scripts/audit_2026_12_25/convcnp.py`).
+Nothing was retrained. In the leave-one-city-out test, 30 % of the held-out city's stations were given to the network as
+same-hour input. Its stored predictions were compared with the mean of those same stations on the same rows.
+
+| | v14, 3 cities | v15, 10 cities |
+|---|---|---|
+| r, network | 0.599 | 0.554 |
+| r, mean of the input stations | **0.824** | **0.846** |
+| RMSE, network | 17.2 | 23.9 |
+| RMSE, mean of the input stations | **10.8** | **15.1** |
+| r between stations in the same hour, network | 0.07 | 0.09 |
+
+- **Where the network lost.** The mean has the higher r in 10 of 10 cities and the lower RMSE in 9 of 10. The exception
+  is Chandigarh, 42.7 against 42.1, which had one input station.
+- **What it did learn.** It beat its own reanalysis prior (r 0.45 in v15).
+- **Spatial skill.** It had almost none, and that was its purpose.
+- **Effect on earlier entries.** The v11 to v14 gains (mean r 0.43 to 0.60) are gains over a weak reference. Retiring the
+  ConvCNP was right, for a stronger reason than the one recorded at the time (over-smoothing).
+- **Limit.** The split into input and scored stations was recovered by matching values. The number of input stations agrees
+  with the code's 30 % rule in every city.
+
+## F.190 — 🔴 the Kandy ConvCNP maps were conditioned on placeholder observations (2026-12-25)
+
+Read in the code, not measured. `scripts/kandy_zero_shot_inference.py` lines 275–276 (and the `_v15` script) set the PM2.5
+residual to 0.0 at every grid point, and the same table is then passed to the network as **context**. The network was
+therefore told, every hour, that every cell had been observed to equal the scaled GEOS-CF prior.
+
+- The cross-city scores used real stations as context, so they never described the Kandy maps.
+- The May comparison of the v15 and v16a Kandy patterns (road r −0.41 against +0.24) is not sound evidence about the
+  choice of source cities.
+- How much the maps would change is not known. They were never part of the delivered product.
+
+## F.191 — 🔴 the PINN transfer result (R² 0.932 and 0.765) is not a validation (2026-12-25)
+
+Read in the training code and logs of the April Medellín to Chiang Mai experiment.
+
+- **Medellín, 0.932.** The "11-station holdout" is the same 11 stations and dates used in the training loss.
+- **Chiang Mai, 0.765.** The score uses 3 stations. Their individual values are kept out of the pixel loss, but their daily
+  mean is in the boundary loss.
+- **Selection.** Both values belong to the best of 49 evaluations. Training ended at 0.22 and 0.49.
+- **Size.** R² is computed on long-term station means, so it rests on 11 points and 3 points.
+
+Consequence: "a positive result" and "transfer in the absence of target-city ground truth" are withdrawn. The values may be
+quoted only as training diagnostics. Affected text: `README.md`, model reference X.1.1, Thesis B appendix (E23). Thesis A,
+the submitted thesis, does not state them.
+
+## F.192 — 🟡 V5 at the CEA station reproduced with separate code; the Akurana sensor read directly beats it (2026-12-25)
+
+`scripts/audit_2026_12_25/kandy.py`, from the raw CEA file and the stored series. Errors are level-free daily errors;
+brackets are 95 % intervals. Exploratory: these days have been scored many times (at least 45 variants, counted from the project records).
+
+| period | days | V5 r | V5 within-month r | CAMS r | V5 minus CAMS | V5 minus CAMS × GEOS-CF blend |
+|---|---|---|---|---|---|---|
+| 2019–2023 | 858 | 0.658 | 0.625 | 0.518 | −0.048 [−0.083, −0.018] | |
+| to mid-2021 | 608 | 0.734 | 0.675 | 0.479 | −0.086 [−0.123, −0.055] | −0.055 [−0.086, −0.027] |
+| from October 2022 | 250 | 0.537 | 0.534 | 0.569 | +0.015 [−0.020, +0.045] | +0.020 [−0.005, +0.050] |
+
+- **The arithmetic of F.173, F.175 and F.178 holds.** Replacing the arithmetic mean by the geometric mean in the error changes no
+  verdict.
+- **The skill is not stable.** V5 beats the blend before mid-2021 and not after the restart. Whether the model or the
+  station changed is unknown (F.164).
+- **Direct sensor.** On the 258 days with every series, the Akurana sensor has r **0.84** with CEA, V5 0.51, CAMS 0.55 and
+  the blend 0.54. On Hantana's 228 days the sensor has 0.53, V5 0.66 and CAMS 0.47. A Kandy product should therefore read
+  a good sensor directly on the days it works and use a model for the gaps.
+- **NBRO** (578 digitised days): V5 0.31, CAMS 0.38.
+- **Night to midday,** with the audit's hour bands: V5 1.07, V6-H 1.00, station 0.80 (0.77 with the F.177 bands).
+
+## F.193 — 🟡 one station against yesterday's network mean: about 10 %, not 30 % (2026-12-25)
+
+`scripts/audit_2026_12_25/persist.py`. The stored per-city results reproduce F.174 (29.5, 45.5 and 64.8 % at 1, 2 and 8
+stations against Bud0). A separate test on 67 OpenAQ cities used yesterday's mean of the withheld stations as the baseline,
+and as the fallback on days when the station has no data.
+
+- One station lowers RMSE by **10.0 % [3.6, 13.7]**, two by **18.1 % [9.2, 24.5]** (median over cities, city bootstrap).
+- One station does worse than yesterday's mean in 19 of 67 cities.
+- This baseline needs a network, so a city without monitors cannot use it. It shows how weak Bud0 was as a reference. It is
+  not the comparator of Paper 1 version 2, which uses the best free estimate.
+
+**Rule adopted from F.189 and F.193.** No method gets a second version until it has been scored, on the same rows, against
+yesterday's value, the mean of its own inputs and the best free product.
