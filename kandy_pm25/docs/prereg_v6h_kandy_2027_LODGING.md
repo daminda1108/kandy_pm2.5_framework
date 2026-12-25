@@ -82,12 +82,21 @@ uncalibrated model, on days that did not exist when the model was frozen?
 - **Expected coverage, declared now.** On the stored record 2024-10 → 2026-10 (25 months), 14 months counted (56 %),
   with about 21 valid days per counting month; the most recent 12 months gave 150 days in **7** counting months, which
   fails the rule. If 2027 behaves like 2024-10 → 2026-10 (months independent, p ≈ 0.56–0.58), the rule is met by
-  2027-12-31 with probability ≈ 0.33–0.38 and by 2028-06-30 with ≈ 0.89–0.92. The feed has been silent since
-  2026-11-30 (F.180); if that persists, the outcome is NOT SCORABLE. The most likely path is therefore the extension,
+  2027-12-31 with probability ≈ 0.33–0.38 and by 2028-06-30 with ≈ 0.89–0.92. The feed was silent
+  from 2026-11-30 and resumed on 2026-12-18 (see the opening note); if it falls silent again and too few days are
+  recorded, the outcome is NOT SCORABLE. The most likely path is therefore the extension,
   not a 12-month window. The minimum is set by the cluster-t design (≥ 7 df) and was not changed after these counts.
 - **Known caveat, declared now:** the station's absolute level is unverified (post-2022 step ×1.36 against satellite;
   an examiner judged the record unreliable). The primary endpoint is therefore **level-free**, and timing is the only
   property of the station relied on. CEA's academic-use conditions apply (agreement pending).
+- **Reliability note (added 2026-12-25; it changes no rule).** A search on that date found no published test showing that
+  this station's PM2.5 is wrong, and none confirming its level. Three other instruments in Kandy, none known to be a
+  reference monitor, read higher than the station in earlier years; one of them reads about the same under a different
+  sensor correction. CEA's annual reports for 2021 and 2022 attribute the closure from mid-2021 to October 2022 to a lack
+  of funds for parts and maintenance. The author has seen no calibration records. A constant factor in the station's
+  readings cancels in P1 (log values relative to their month) and in D1 (profiles divided by their mean). A constant
+  offset, a drift within a month, or a fault that varies with the hour or the weather does not cancel and could change
+  either verdict. The level ratio and the interval coverage (secondary) depend directly on the station's level.
 
 ## 4. Inputs for 2027 (rules fixed now)
 - **Builder.** Every 2027 input comes from the training builder (`build_dataset_v3_hourly.build(inference_grid=…)`)
