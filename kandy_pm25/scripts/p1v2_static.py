@@ -69,13 +69,19 @@ def aeqd(lat: float, lon: float):
 
 # ── population form ───────────────────────────────────────────────────────────────────────────
 def polycentric(lat, lon, pop) -> int:
-    """Number of population-density peaks >= 10 % of the highest, more than 5 km apart (1 km cells, 2 km smoothing)."""
+    return len(peaks(lat, lon, pop))
+
+
+def peaks(lat, lon, pop) -> list:
+    """Population-density peaks >= 10 % of the highest, more than 5 km apart (1 km cells, 2 km smoothing), highest first:
+    (east, north) of the peak cell's centre in km from the population centroid."""
     from scipy.ndimage import gaussian_filter, maximum_filter
     la, lo = centroid(lat, lon, pop)
     x, y = aeqd(la, lo).transform(lon, lat)
     pad = 6
     i, j = (np.floor(np.asarray(a) / 1000).astype(int) for a in (y, x))
-    i, j = i - i.min() + pad, j - j.min() + pad
+    i0, j0 = i.min() - pad, j.min() - pad
+    i, j = i - i0, j - j0
     d = np.zeros((i.max() + pad + 1, j.max() + pad + 1))
     np.add.at(d, (i, j), pop)
     s = gaussian_filter(d, 2.0, mode="constant")
@@ -84,7 +90,7 @@ def polycentric(lat, lon, pop) -> int:
     for k in np.argsort(-s[r, c], kind="stable"):
         if all((r[k] - r[m]) ** 2 + (c[k] - c[m]) ** 2 > 25 for m in keep):
             keep.append(k)
-    return len(keep)
+    return [(float(c[k] + j0 + 0.5), float(r[k] + i0 + 0.5)) for k in keep]
 
 
 # ── emissions ─────────────────────────────────────────────────────────────────────────────────

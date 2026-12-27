@@ -43,7 +43,8 @@ run_job <- function(d) {
   ctrl <- list()
   fit <- tryCatch(fit_on(y, ctrl), error = function(e) e)
   if (inherits(fit, "error")) {
-    ctrl <- list(optimizer = "nlminb")
+    # nlminb is metafor's default and fails when the between-network variance is 0: the fallback must be another one
+    ctrl <- list(optimizer = "optim", optmethod = "Nelder-Mead")
     fit <- tryCatch(fit_on(y, ctrl), error = function(e) e)
   }
   if (inherits(fit, "error")) { out$err <- conditionMessage(fit); return(as.data.frame(out)) }

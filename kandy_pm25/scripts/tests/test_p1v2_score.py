@@ -265,6 +265,18 @@ def _r_engine_available() -> bool:
 
 
 @pytest.mark.skipif(not _r_engine_available(), reason="R with metafor and clubSandwich not installed")
+def test_engine_gives_a_p_value_when_networks_do_not_differ():
+    """metafor's default optimiser stops without converging on about 1 in 20 such sets (2026-12-27)."""
+    sizes = [1, 1, 2, 3, 3, 4, 5, 6, 8, 10] * 2
+    net = np.repeat(np.arange(20), sizes)
+    rng = np.random.default_rng(4)
+    J = [pm.make_job(f"j{i}", pd.DataFrame(dict(city=np.arange(len(net)), network=net, vboot=0.0169,
+                                               est=rng.normal(0.1, 0.2, len(net)))), "two.sided") for i in range(30)]
+    r = pm.run_engine(pd.concat(J), 2)
+    assert r.p.notna().all() and (r.tau2_net < 1e-4).any()
+
+
+@pytest.mark.skipif(not _r_engine_available(), reason="R with metafor and clubSandwich not installed")
 def test_engine_contain_df_and_both_must_reject():
     rng = np.random.default_rng(0)
     d = pd.DataFrame(dict(city=[f"c{i}" for i in range(30)], network=np.repeat(range(10), 3),

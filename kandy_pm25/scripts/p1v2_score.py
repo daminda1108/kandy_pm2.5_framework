@@ -158,7 +158,7 @@ def score_city(ci: CityInput, fstar: str, refs: Optional[Sequence[str]] = None, 
     Tbar = np.zeros(D); Tcnt = np.zeros(D)
     daily_F = {r: np.zeros(D) for r in refs}; daily_M = {k: np.zeros(D) for k in ks}; daily_cnt = np.zeros(D)
     hashes = {}
-    info = dict(city=ci.city, network=ci.network, n_scored=D, partitions=[])
+    info = dict(city=ci.city, network=ci.network, fstar=fstar, n_scored=D, partitions=[])
 
     for r_i, p in enumerate(ci.partitions):
         T, valid, jk = composite(ci.Y, p["w"], p["truth"], ci.dates, ci.window)
@@ -220,7 +220,7 @@ def score_city(ci: CityInput, fstar: str, refs: Optional[Sequence[str]] = None, 
     if check:
         pa.check_same_across_k(hashes)
 
-    rows = []
+    rows, bk, bv = [], [], []                                # bk, bv: bootstrap draws of theta against F*
 
     def add(q, arm, lam, k, ref, vals_bp):
         """vals_bp: (B+1,) estimate per bootstrap row (row 0 = full); or tuple (full, per-partition array)."""
@@ -229,6 +229,9 @@ def score_city(ci: CityInput, fstar: str, refs: Optional[Sequence[str]] = None, 
         vb = float(np.var(full[1:], ddof=1)) if B > 1 else np.nan
         vp = float(np.var(perpart, ddof=1) / len(perpart)) if perpart is not None and len(perpart) > 1 else np.nan
         rows.append((q, arm, lam, k, ref, est, vb, vp))
+        if q == "theta" and ref == fstar and B > 1:
+            bk.append((arm, lam, k))
+            bv.append(full[1:])
 
     def mean_ratio(numA, denA, numB, denB):
         """log(mean_r (numA/denA) / mean_r (numB/denB)) over the (B+1) rows, plus per-partition values (full)."""
@@ -335,7 +338,9 @@ def score_city(ci: CityInput, fstar: str, refs: Optional[Sequence[str]] = None, 
     df.insert(0, "network", ci.network)
     df.insert(0, "city", ci.city)
     info["sigT"] = float(np.nanmean(sigT))
-    return dict(rows=df, info=info)
+    # covariance of theta between every pair of (arm, lambda, k): the curve model needs it (plan 10.2)
+    vcov = dict(keys=pd.DataFrame(bk, columns=["arm", "lam", "k"]), V=np.cov(np.array(bv))) if bv else None
+    return dict(rows=df, info=info, vcov=vcov)
 
 
 def pick(rows: pd.DataFrame, quantity: str, arm: str, k: int, ref: str = "", lam: Optional[float] = None):

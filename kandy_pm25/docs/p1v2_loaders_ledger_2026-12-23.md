@@ -190,7 +190,8 @@ cities with maps, and each city's population agrees with the Earth Engine total 
 on disk and were in no download list. A small night export (`terrain_pop`) now delivers both. It is queued from the night
 of 27 December. The final table is refused until it has arrived.
 
-**Known gap.** The World Bank gives no GDP for Taiwan. The value stays missing for its cities and is declared.
+**Known gap.** The World Bank gives no GDP for Taiwan. The value stays missing in this table and is
+declared; section 13 says what the free estimate uses.
 
 **Readings where the plan is silent. For the author to accept or change before the spec tag:**
 
@@ -227,11 +228,54 @@ The nightly CAMS files keep the faulty week. Any sensitivity test that reads the
 
 **Readings where the plan is silent. For the author to accept or change before the spec tag:**
 
-1. **The faulty week has no raw CAMS estimate.** Proposal: leave those local days (7 to 9 per city) out of the scoring for
-   every method alike, so that no method gains or loses from them.
+1. **The faulty week has no raw CAMS estimate.** Those local days (7 to 9 per city) are left out of the scoring for every
+   method alike. **Accepted by the author on 2026-12-27: Amendment 7.**
 2. A day needs 75 % of its hourly or 3-hourly values, the same rule as for PM2.5.
 3. Rain and radiation are booked to the hour before the time stamp, because ERA5 stamps the end of the hour.
-4. The 3-day and 30-day CAMS means include the day itself and need 2 and 20 days.
+4. The 3-day and 30-day CAMS means include the day itself and need 1 and 20 days (the 3-day mean
+   needed 2 until later the same day; with 2, the first days after the faulty week had none).
 5. Fire is in tonnes per UTC day of the same date, for grid cells whose centre lies inside the circle.
 6. Holidays are national only. Weekends follow each country's list, minus make-up working days in China and Taiwan. The
    list counts only Sunday as weekend in Hong Kong.
+
+## 13. Joining the tables, the curve model and the power calculation (written 2026-12-27)
+
+No panel exists yet, so all three ran on made-up cities only.
+
+**`scripts/p1v2_frame.py`: joins the city table (section 11), the daily table (section 12) and PM2.5 to the panel.** PM2.5 is
+read only through the guarded loader, so a sealed city stops the run. The tests plant the leaks of plan 12.5 that live at this
+step (truth site in the pool, a label from the target network, an input made from PM2.5, a sealed read) and check that the
+training label equals the scorer's own city average.
+
+**`scripts/p1v2_curve.stan`, `p1v2_curve.py`: the curve of plan 10.2**, with its rival form, the choice between them, the
+one-point check against the main engine and the calibration run. The scorer now also returns the covariance of the error
+ratios across numbers of stations, which this model needs. Calibration on 200 made-up data sets drawn from the prior: all
+eight parameters pass (smallest p 0.15; the 90 % ranges hold the truth in 87 to 93 % of the sets). In 39 of the 200 the
+sampler reported divergences, which a real fit does not accept.
+
+**`scripts/p1v2_power.py`: power from the discovery results.** It gives power for each test at the level the test really
+faces, and applies the rule that decides whether the ventilation test (H-M1) stays in the confirmatory family. It reproduces the exact
+answer for balanced sets, which also reproduces the plan's old H-M1 table.
+
+**Fault found in the test engine (`p1v2_meta.R`).** When its first optimiser did not converge, the engine tried "another" one
+that was in fact the same one, so the test returned no p-value. This happened in 2 of 42 made-up sets in which networks
+hardly differ. The second attempt now uses Nelder-Mead, which agrees with the first to six decimals where both work. Sets that
+converged before are unchanged. The final synthetic gate must be run with this version.
+
+**Readings where the plan is silent. For the author to accept or change before the spec tag:**
+
+1. 30 June 2025 (241 cities) and 29 June 2025 (8 cities) also have no CAMS value, because four time steps are missing in the
+   archive. They are treated like the faulty week: not scored for any method.
+2. The training label stops on 11 May 2026, so the free estimate never learns from the out-of-era days.
+3. A site's monthly means use every day of the data window, burn-in and out-of-era days included, as in the synthetic gate.
+4. The Taiwanese cities take the median GDP of the high-income economies. With a missing value they could not be predicted,
+   because every training city has one. This replaces "stays missing" in section 11.
+5. High and low ventilation: terciles over the scored days of log(mixing height x wind speed) minus the city's median for
+   that calendar month.
+6. A city with several population centres uses the highest one as its centre for the operator's choice of site.
+7. In Branch B the variance between days for one year comes from the discovery cities scored on 1 April 2025 to 31 March 2026.
+8. The choice between the two curve forms leaves out one city at a time and integrates over that city's own effects. Without
+   that step the method is unreliable, because every city has effects of its own. Cities for which the shortcut still fails
+   its own check (Pareto k above 0.7) are refitted exactly; in small made-up sets that was up to half of them.
+9. The one-point check against the main engine (within 0.02) is made with the prior on the mean taken out. On 14 made-up
+   networks the raw gap was 0.023 and 0.0065 without the prior, so the prior alone could fail a correct model.

@@ -6,7 +6,7 @@ Readings where the plan is silent (docs/p1v2_loaders_ledger_2026-12-23.md sectio
   * local day and time zone are the panel's (all of China on Beijing time); a day needs 75 % of its hours, as for PM2.5;
   * wind speed and humidity are computed hour by hour, then averaged (the mean of u and v understates the speed);
   * ERA5 rain and radiation are totals for the hour ENDING at the stamp, so they are booked one hour earlier;
-  * 3-day and 30-day means end on day t and need 2 and 20 days; the ratio is day t over its 30-day mean;
+  * 3-day and 30-day means end on day t and need 1 and 20 days; the ratio is day t over its 30-day mean;
   * the faulty CAMS week of February 2024 (p1v2_free.CAMS_BLANK) is missing, not low;
   * fire: tonnes per UTC day of the same date, cells whose centre lies within 100 or 300 km of the population centroid;
   * weekend per country from `holidays`, minus make-up working days; national public holidays only.
@@ -167,7 +167,7 @@ def cams_daily(P: pd.DataFrame, tz: dict) -> pd.DataFrame:
     D["cams_pm25_max"] = P["cams_pm25__max"].where(D.cams_pm25.notna())
     D = on_calendar(D)
     g = D.groupby(level="cand_id").cams_pm25
-    D["cams_pm25_3d"] = g.transform(lambda s: s.rolling(3, min_periods=2).mean())
+    D["cams_pm25_3d"] = g.transform(lambda s: s.rolling(3, min_periods=1).mean())
     D["cams_pm25_r30"] = D.cams_pm25 / g.transform(lambda s: s.rolling(30, min_periods=20).mean())
     return D
 

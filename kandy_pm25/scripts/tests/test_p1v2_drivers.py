@@ -116,9 +116,10 @@ def test_old_cams_runs_are_refused():
 
 
 def test_the_faulty_week_is_missing_and_its_neighbours_are_kept():
-    D = dr.cams_daily(dr.cams_partial(cams("b", "2024-01-10", 60), TZ), TZ).loc["b"].cams_pm25
-    gone = D["2024-02-10":"2024-03-01"].isna()
+    D = dr.cams_daily(dr.cams_partial(cams("b", "2024-01-10", 60), TZ), TZ).loc["b"]
+    gone = D.cams_pm25["2024-02-10":"2024-03-01"].isna()
     assert list(gone.index[gone]) == list(pd.date_range("2024-02-17", "2024-02-23"))
+    assert D[D.cams_pm25.notna()].cams_pm25_3d.notna().all()            # else the first days after it lose an input
 
 
 def frame(n=60, days=80):
