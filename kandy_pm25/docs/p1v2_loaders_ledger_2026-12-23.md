@@ -202,3 +202,36 @@ of 27 December. The final table is refused until it has arrived.
 4. Climate class (A to E) and income group (low to high) enter as the numbers 1 to 5 and 1 to 4.
 5. Climate, latitude and coast distance use the population centre, not the mean site position used for the balance check
    in section 10. The free estimate must not depend on where monitors stand.
+
+## 12. Daily weather, CAMS, fire and calendar table (written 2026-12-27)
+
+`scripts/p1v2_drivers.py build` makes the daily inputs of the free estimate: one row per city and local day, 1 July 2023
+to 30 June 2026. With section 11 it covers the whole frozen list. No station and no PM2.5 observation is read. A trial
+table exists. The final one is refused while exports are missing: 90 cities, among them the coastal cities whose
+population weights were corrected, have no weather or CAMS yet, CAMS and ERA5 end on 31 March 2026 for most others, and
+fire data end on 31 December 2023.
+
+**Faults found**
+
+1. **A faulty CAMS week.** Every CAMS run from 17 February 2024 00 UTC to 23 February 2024 12 UTC is almost free of
+   particles worldwide. The median city falls from 13.8 to 0.9 ug/m3 in one step and returns to 9.2 in one step. GEOS-CF,
+   MERRA-2 and MAIAC show no such fall. These steps are now missing (`p1v2_free.CAMS_BLANK`), and the build stops if a
+   similar fall appears in data still to come. No official notice was found: the ECMWF known-issues page and the CAMS
+   validation report for that winter could not be read by script. **To check by hand and cite.**
+2. **Urumqi's clock.** The nightly daily files used Urumqi time, the PM2.5 days use Beijing time. Both now use the
+   panel's rule; the nightly files are rebuilt in the next night run.
+3. **Wind speed.** The nightly files hold only the daily mean of each wind component. A speed from those is 16 % too low
+   on average. The new table averages hourly speeds.
+
+The nightly CAMS files keep the faulty week. Any sensitivity test that reads them directly must apply `CAMS_BLANK`.
+
+**Readings where the plan is silent. For the author to accept or change before the spec tag:**
+
+1. **The faulty week has no raw CAMS estimate.** Proposal: leave those local days (7 to 9 per city) out of the scoring for
+   every method alike, so that no method gains or loses from them.
+2. A day needs 75 % of its hourly or 3-hourly values, the same rule as for PM2.5.
+3. Rain and radiation are booked to the hour before the time stamp, because ERA5 stamps the end of the hour.
+4. The 3-day and 30-day CAMS means include the day itself and need 2 and 20 days.
+5. Fire is in tonnes per UTC day of the same date, for grid cells whose centre lies inside the circle.
+6. Holidays are national only. Weekends follow each country's list, minus make-up working days in China and Taiwan. The
+   list counts only Sunday as weekend in Hong Kong.

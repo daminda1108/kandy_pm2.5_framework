@@ -2467,9 +2467,10 @@ PRECIP_MM = (("total_precipitation", 1000.0), ("precipitation", 0.5))   # ERA5 m
 
 
 def _tz_map(rows):
-    from timezonefinder import TimezoneFinder
-    tf = TimezoneFinder()
-    return {r["cand_id"]: tf.timezone_at(lng=r["lon"], lat=r["lat"]) or "UTC" for r in rows}
+    """The panel's own rule (all of China on Beijing time): until 2026-12-27 Urumqi's days were 2 h off its PM2.5 days."""
+    import p1v2_panel as pp
+    iso = centres().set_index("cand_id").iso
+    return {r["cand_id"]: pp.city_tz(r["lat"], r["lon"], iso.get(r["cand_id"])) for r in rows}
 
 
 def _values(X, src, kind):
@@ -2571,7 +2572,7 @@ def aggregate(dry):
         if not files or src in STATIC_SRC:
             continue
         dest = DRV / tag / f"{src}_daily.parquet"
-        sig = f"v3:{len(files)}:{max(f.stat().st_mtime for f in files):.0f}"
+        sig = f"v4:{len(files)}:{max(f.stat().st_mtime for f in files):.0f}"
         mark = dest.with_suffix(".sig")
         if dest.exists() and mark.exists() and mark.read_text() == sig:
             continue

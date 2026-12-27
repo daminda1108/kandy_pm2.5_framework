@@ -81,6 +81,11 @@ GFAS_VERSIONS = (("1.2", None, "2025-12-31", 0), ("1.4.2", "2026-01-01", None, 1
 # north of the Arctic Circle, eastern hemisphere.
 GFAS_BLANK = dict(days=("2024-08-09", "2024-08-14"), lat_min=66.5, lon=(0.0, 180.0))
 
+# Found 2026-12-27: every CAMS run from 2024-02-17 00 UTC to 2024-02-23 12 UTC is all but free of particles worldwide (median
+# city PM2.5 13.8 -> 0.9 -> 9.2 ug/m3 at the edges; AOD 0.14 -> 0.01 -> 0.17); GEOS-CF, MERRA-2 and MAIAC show no such fall.
+# Valid times [from, to) are missing, not low.
+CAMS_BLANK = ("2024-02-17 00:00", "2024-02-24 00:00")
+
 
 class LeakError(AssertionError):
     pass
