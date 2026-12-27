@@ -164,7 +164,7 @@ A panel that has been assigned can no longer be rebuilt in the same folder.
 **Found on the way.** `p1v2_siting.py` stopped with an error once the water-corrected city set of 24 December existed, so
 the freeze would have failed there. Fixed, with a test.
 
-**Readings where the plan is silent. For the author to accept or change before the spec tag:**
+**Readings where the plan is silent. All accepted by the author on 2026-12-27: Amendment 9.**
 
 1. Population terciles use the cells of all the city's sites, cut at the terciles of the sites that may be truth. The
    synthetic gate already worked this way, and the new code gives the same draws as the gate.
@@ -193,7 +193,7 @@ of 27 December. The final table is refused until it has arrived.
 **Known gap.** The World Bank gives no GDP for Taiwan. The value stays missing in this table and is
 declared; section 13 says what the free estimate uses.
 
-**Readings where the plan is silent. For the author to accept or change before the spec tag:**
+**Readings where the plan is silent. All accepted by the author on 2026-12-27: Amendment 9.**
 
 1. Number of centres: population on 1 km cells, smoothed with a 2 km Gaussian; peaks of at least 10 % of the highest and
    more than 5 km apart. Los Angeles then has 35 and Tokyo 22; 204 of the 369 cities have one.
@@ -226,7 +226,7 @@ fire data end on 31 December 2023.
 
 The nightly CAMS files keep the faulty week. Any sensitivity test that reads them directly must apply `CAMS_BLANK`.
 
-**Readings where the plan is silent. For the author to accept or change before the spec tag:**
+**Readings where the plan is silent. All accepted by the author on 2026-12-27: no. 1 in Amendment 7, the others in Amendment 9.**
 
 1. **The faulty week has no raw CAMS estimate.** Those local days (7 to 9 per city) are left out of the scoring for every
    method alike. **Accepted by the author on 2026-12-27: Amendment 7.**
