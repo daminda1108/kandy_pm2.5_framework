@@ -124,7 +124,19 @@ are unaffected.
 - Our copy ends on 2026-05-22 at 15:00, before the window's end (2026-06-30). The source archive (HeQinWill) was not
   collecting from 23 May to 5 July 2026 except 29-31 May, and also lacks 10-13 November 2023. quotsoft.net copies the same
   platform and has those days: 45 day files, plus 3 days we already hold, are queued for the night of 25-26 December
-  (`p1v2_fetch.py cnemc_gap`). Not merged yet: first the 3 shared days must agree in clock and values.
+  (`p1v2_fetch.py cnemc_gap`).
+- **Merged on 2026-12-27 (author decision; Amendment 6).** The clocks agree (lag 0). Values: 9 November 2023 is 100 %
+  identical; 20-22 May 2026 is identical on 89-91 % of station-hours, and where they differ the median gap is 2 ug/m3 and
+  the 95th percentile 3, with no direction. The cause is not known. No station code was reassigned.
+- Rule: only station-hours with **no record** in our archive are taken. Our value always stays, also a blank one. Each
+  site-day carries `n_fill`, the number of hours from the second copy. Stations we never held are left out (no position);
+  about 260 of our stations are absent from the second copy, so they stay missing on those days.
+- Result: complete site-days 1,705,502 -> 1,768,597 (+63,095). No day without the mark changed. 64,304 site-days carry the
+  mark; 5,660 of them mix both copies. One station crosses the 1 % flat-run screen. Ozone is not filled.
+- **Correction:** 20 and 21 May 2026 were not held in full before; no station was complete on either day.
+- Still thin in our archive, found by counting complete stations per day: 13 more days (0 complete stations on 14 Nov
+  2023, 15 Jun, 6 and 7 Nov 2025, 12 and 15-18 May 2026; fewer than usual on 28 Aug 2023, 27 Mar 2024, 10 Jun 2025 and
+  8 May 2026). 22 day files are queued for the night of 27-28 December. The China cache rebuilds itself when they arrive.
 
 **Brazil (MonitorAr): Rio is hour-ending, UTC-3; the code is right.** Clear-sky solar radiation at 6 of 8 Rio stations fits the
 sun's position best with the hour centred 0.25-0.75 h before the stamp, in every year held; one station (381) drifts to

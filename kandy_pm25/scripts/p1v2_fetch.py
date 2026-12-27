@@ -152,17 +152,23 @@ QUOTSOFT = "https://quotsoft.net/air/data/china_sites_{:%Y%m%d}.csv"
 def cnemc_gap_days() -> dict[str, list[pd.Timestamp]]:
     """Days absent from the HeQinWill CNEMC archive inside the window (checked 2026-12-25). 2026-05-22 is there only to
     15:00; 2026-07-01 is needed for its 00:00 stamp, the last hour of 30 June. `overlap` = days we hold in full, for
-    comparing the two archives before anything is merged."""
+    comparing the two archives before anything is merged. `thin` (found 2026-12-27) = days on which under 90 % of the usual
+    number of stations are complete in our archive, each with the day after it for the 00:00 stamp."""
     r = lambda a, b: list(pd.date_range(a, b))                                        # noqa: E731
-    return dict(gap=r("2023-11-10", "2023-11-13") + r("2026-05-22", "2026-07-01"),
+    thin = [t for a, b in (("2023-08-28", "2023-08-29"), ("2023-11-14", "2023-11-15"), ("2024-03-27", "2024-03-28"),
+                           ("2025-06-10", "2025-06-11"), ("2025-06-15", "2025-06-16"), ("2025-11-06", "2025-11-08"),
+                           ("2026-05-08", "2026-05-09"), ("2026-05-12", "2026-05-13"), ("2026-05-15", "2026-05-19"))
+            for t in r(a, b)]
+    return dict(gap=r("2023-11-10", "2023-11-13") + r("2026-05-22", "2026-07-01"), thin=thin,
                 overlap=r("2023-11-09", "2023-11-09") + r("2026-05-20", "2026-05-21"))
 
 
 def cnemc_gap(dry: bool) -> str:
     out = RAW / "cnemc_quotsoft"
     d = cnemc_gap_days()
-    todo = [t for t in d["overlap"] + d["gap"] if not (out / f"china_sites_{t:%Y%m%d}.csv").exists()]
-    log(f"  cnemc_gap: {len(todo)} of {len(d['overlap'] + d['gap'])} day files to fetch")
+    days = d["overlap"] + d["gap"] + d["thin"]
+    todo = [t for t in days if not (out / f"china_sites_{t:%Y%m%d}.csv").exists()]
+    log(f"  cnemc_gap: {len(todo)} of {len(days)} day files to fetch")
     status = DONE
     for t in todo:
         url, dest = QUOTSOFT.format(t), out / f"china_sites_{t:%Y%m%d}.csv"

@@ -11,7 +11,7 @@ spec_version: "p1v2-spec-2026-12-24-draft"
 plan: "docs/p1v2_plan/12_INTEGRATED_PLAN_v2.md"
 plan_sha256_prefix: "3e215b8e"
 amendments: ["docs/p1v2_plan/14_AMENDMENT_2026-12-18.md", "docs/p1v2_plan/15_AMENDMENT_2026-12-23.md",
-             "docs/p1v2_plan/16_AMENDMENT_2026-12-24.md"]
+             "docs/p1v2_plan/16_AMENDMENT_2026-12-24.md", "docs/p1v2_plan/17_AMENDMENT_2026-12-27.md"]
 
 # ── novelty statement (plan §2; citations completed 2026-12-23, Amendment 4) ───────────────────────────────────────────────────────
 novelty: |

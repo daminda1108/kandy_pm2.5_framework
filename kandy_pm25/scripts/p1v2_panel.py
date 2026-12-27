@@ -55,6 +55,7 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 REPO = Path(__file__).resolve().parents[1]
 P1 = REPO / "data" / "processed" / "p1v2"
 CNEMC_RAW = REPO / "data" / "processed" / "cnemc_panel" / "raw"
+CNEMC_GAP = REPO / "data" / "processed" / "p1v2" / "raw" / "cnemc_quotsoft"   # second copy of the same platform
 CENSUS = REPO / "data" / "processed" / "cnemc_panel" / "openaq_census" / "locations_flat.csv"
 UNITS = REPO / "data" / "processed" / "modular" / "openaq_archive" / "units"
 GHSL = P1 / "ghsl_ucdb.geojson"
@@ -96,6 +97,9 @@ GHSL_REGION_KM = 75.0                # p1v2_fetch.GHSL_REGION_M: polygons reachi
 # checked on 21 providers 2026-12-17), so 1 s is taken off before flooring. CNEMC stamps are period END too: the
 # platform's notes give 16:00 = mean of 15:00-16:00 (checked 2026-12-25; loaders ledger, section 9).
 HOUR_ENDING = {"openaq": True, "cnemc": True}
+# Station-hours with no record in our CNEMC archive are read from CNEMC_GAP and counted per site-day in `n_fill`
+# (author decision 2026-12-27, Amendment 6). Days with n_fill > 0 are left out in the sensitivity check.
+CNEMC_FILL = True
 
 # Direct feeds read through p1v2_loaders. SIMAT is off by default: its clock is open by one hour (see p1v2_loaders).
 DIRECT = tuple(s for s in pl.SOURCES if s != "simat")
@@ -105,9 +109,9 @@ DEFAULT_SOURCES = ",".join(("cnemc", "openaq") + DIRECT)
 # kept ONLY as a parity check: `build --rules legacy` must reproduce the pre-review cascade row for row.
 RULES = "r22"
 _R22 = dict(LOW=-5.0, SENTINELS=(-9999.0, -999.0, 9999.0, 999.9), LEVEL_BAND=(1 / 5, 5.0), SITE_SHARE=0.5,
-            HOUR_ENDING={"openaq": True, "cnemc": True})
+            HOUR_ENDING={"openaq": True, "cnemc": True}, CNEMC_FILL=True)
 _LEGACY = dict(LOW=0.0, SENTINELS=(), LEVEL_BAND=(1 / 3, 3.0), SITE_SHARE=0.0, MIN_SITE_DAYS=180,
-               HOUR_ENDING={"openaq": False, "cnemc": False})
+               HOUR_ENDING={"openaq": False, "cnemc": False}, CNEMC_FILL=False)
 
 
 def set_rules(name: str) -> None:
@@ -710,9 +714,12 @@ def openaq_load(loc: str, years: list[int]) -> pd.DataFrame:
 
 
 def _cnemc_key() -> dict:
-    return dict(rules=RULES_VERSION, ruleset=RULES, low=LOW, high=HIGH, sentinels=list(SENTINELS), repeat=REPEAT_HIGH,
+    k = dict(rules=RULES_VERSION, ruleset=RULES, low=LOW, high=HIGH, sentinels=list(SENTINELS), repeat=REPEAT_HIGH,
                        day_share=DAY_SHARE, day_mean_min=DAY_MEAN_MIN, flat_int=FLAT_RUN_H_INT, flat_dec=FLAT_RUN_H,
                 long=LONG_RUN_H, hour_ending=HOUR_ENDING["cnemc"])
+    if CNEMC_FILL:                                             # the legacy key stays as it was
+        k["fill"] = {f.name: sha256(f) for f in sorted(CNEMC_GAP.glob("china_sites_*.csv"))}
+    return k
 
 
 CNEMC_COLS = ["station_id", "lat", "lon", "pm25", "o3", "datetime_utc"]
@@ -720,8 +727,10 @@ CNEMC_COLS = ["station_id", "lat", "lon", "pm25", "o3", "datetime_utc"]
 
 def _cnemc_month(mth: str) -> pd.DataFrame:
     """One stored CST month, duplicates kept. With hour-ending stamps the 1st 00:00 is the last hour of the month
-    before, so it is moved there: dropped here, and the next file's 1st 00:00 is appended."""
-    d = pd.read_parquet(CNEMC_RAW / f"{mth}.parquet", columns=CNEMC_COLS)
+    before, so it is moved there: dropped here, and the next file's 1st 00:00 is appended. With CNEMC_FILL the
+    station-hours absent from the archive are added from the second copy, marked fill=True."""
+    f = CNEMC_RAW / f"{mth}.parquet"
+    d = pd.read_parquet(f, columns=CNEMC_COLS) if f.exists() else _cnemc_empty()
     if not HOUR_ENDING["cnemc"]:
         return d
 
@@ -734,7 +743,58 @@ def _cnemc_month(mth: str) -> pd.DataFrame:
     if nxt.exists():
         e = pd.read_parquet(nxt, columns=CNEMC_COLS)
         d = pd.concat([d, e[wall(e) == (p + 1).start_time]], ignore_index=True)
+    if CNEMC_FILL:
+        x = _cnemc_fill(p, d.assign(t=wall(d)))
+        if len(x):
+            d = pd.concat([d.assign(fill=False), x], ignore_index=True)
     return d
+
+
+def _cnemc_empty() -> pd.DataFrame:
+    return pd.DataFrame(dict(station_id=pd.Series(dtype=object), lat=pd.Series(dtype=float), lon=pd.Series(dtype=float),
+                             pm25=pd.Series(dtype=float), o3=pd.Series(dtype=float),
+                             datetime_utc=pd.Series(dtype="datetime64[ns, UTC]")))
+
+
+def _cnemc_fill(p: pd.Period, d: pd.DataFrame) -> pd.DataFrame:
+    """PM2.5 of the second copy (CNEMC_GAP, same platform, same stamps) for the station-hours of month p with no
+    record in `d`. A record of ours always wins, also when it is blank: a blank is what the platform published.
+    Coordinates come from our own archive (this month, else the month before); a station we have never held is left
+    out, because the second copy gives no position. Ozone is not taken."""
+    days = pd.date_range(p.start_time, (p + 1).start_time)                       # last one only for its 00:00
+    fs = [CNEMC_GAP / f"china_sites_{t:%Y%m%d}.csv" for t in days]
+    fs = [f for f in fs if f.exists()]
+    if not fs:
+        return pd.DataFrame()
+    parts = []
+    for f in fs:
+        x = pd.read_csv(f, encoding="utf-8-sig")
+        x = x[x.type == "PM2.5"].drop(columns="type").melt(["date", "hour"], var_name="station_id", value_name="pm25")
+        parts.append(x.dropna(subset=["pm25"]))
+    x = pd.concat(parts, ignore_index=True)
+    x["t"] = pd.to_datetime(x.date.astype(str), format="%Y%m%d") + pd.to_timedelta(x.hour.astype(int), unit="h")
+    x = x[(x.t > p.start_time) & (x.t <= (p + 1).start_time)]
+    if x.duplicated(["station_id", "t"]).any():
+        raise AssertionError(f"cnemc fill {p}: a station-hour appears twice in the second copy")
+    have = pd.MultiIndex.from_frame(d[["station_id", "t"]].astype({"t": "datetime64[ns]"}))
+    x = x[~pd.MultiIndex.from_frame(x[["station_id", "t"]].astype({"t": "datetime64[ns]"})).isin(have)]
+    pos = [d[["station_id", "lat", "lon"]]]
+    prev = CNEMC_RAW / f"{(p - 1).strftime('%Y-%m')}.parquet"
+    if prev.exists():
+        pos.append(pd.read_parquet(prev, columns=["station_id", "lat", "lon"]))
+    pos = [q.dropna().groupby("station_id")[["lat", "lon"]].median() for q in pos]
+    xy = pos[0] if len(pos) == 1 else pos[0].combine_first(pos[1])
+    x = x[x.station_id.isin(xy.index)]
+    return pd.DataFrame(dict(station_id=x.station_id, lat=x.station_id.map(xy.lat), lon=x.station_id.map(xy.lon),
+                             pm25=x.pm25.astype(float), o3=np.nan, datetime_utc=x.t.dt.tz_localize("UTC"),
+                             fill=True)).reset_index(drop=True)
+
+
+def _fill_hours(d: pd.DataFrame) -> pd.DataFrame:
+    """Hours per site and local day that came from the second copy (hour-ending stamps, China Standard Time)."""
+    x = d[d.fill.astype(bool) & np.isfinite(qc_values(d.pm25))]
+    day = (x.t_utc - pd.Timedelta(seconds=1)).dt.tz_convert("Asia/Shanghai").dt.tz_localize(None).dt.floor("D")
+    return x.assign(date=day).groupby(["site_id", "date"]).size().rename("n_fill").reset_index()
 
 
 def cnemc_pass(months: list[str] | None = None, force: bool = False) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
@@ -758,10 +818,10 @@ def cnemc_pass(months: list[str] | None = None, force: bool = False) -> tuple[pd
     st, dl, o3, stats, dup_rows, n_rows = [], [], [], [], 0, 0
     for mth in months:
         f = CNEMC_RAW / f"{mth}.parquet"
-        if not f.exists():
+        d = _cnemc_month(mth) if f.exists() or CNEMC_FILL else pd.DataFrame()
+        if d.empty:
             print(f"  cnemc {mth}: missing", flush=True)
             continue
-        d = _cnemc_month(mth)
         n_rows += len(d)
         n0 = len(d)
         d = d.drop_duplicates()                                    # exact duplicate rows (~35 %)
@@ -773,6 +833,10 @@ def cnemc_pass(months: list[str] | None = None, force: bool = False) -> tuple[pd
         ish = (st[-1].nint / st[-1].n.clip(lower=1)).median()
         dd, stt = hourly_to_daily(d[["site_id", "t_utc"]].assign(value=d.pm25.to_numpy()), "Asia/Shanghai",
                                   integer_network=bool(ish >= INT_SHARE), hour_ending=HOUR_ENDING["cnemc"])
+        if CNEMC_FILL:
+            if "fill" in d:
+                dd = dd.merge(_fill_hours(d), on=["site_id", "date"], how="left")
+            dd["n_fill"] = dd.n_fill.fillna(0).astype(int) if "n_fill" in dd else 0
         dl.append(dd)
         stats.append(stt.assign(n_lng=stt.long_run_share * stt.n_qc_hours, n_zero=stt.zero_share * stt.n_qc_hours,
                                 n_neg=stt.neg_share * stt.n_qc_hours))
@@ -780,7 +844,8 @@ def cnemc_pass(months: list[str] | None = None, force: bool = False) -> tuple[pd
         tb = oo.t_utc - pd.Timedelta(seconds=1) if HOUR_ENDING["cnemc"] else oo.t_utc
         oo = oo.assign(hl=tb.dt.tz_convert("Asia/Shanghai").dt.hour)               # hour beginning
         o3.append(oo.groupby("hl").o3.agg(["sum", "count"]))
-        print(f"  cnemc {mth}: {n0:,} rows, {n0 - len(d):,} exact duplicates", flush=True)
+        print(f"  cnemc {mth}: {n0:,} rows, {n0 - len(d):,} exact duplicates"
+              + (f", {int(d.fill.sum()):,} hours from the second copy" if "fill" in d else ""), flush=True)
     S = pd.concat(st).groupby(level=0).agg(lat=("lat", "median"), lon=("lon", "median"), n=("n", "sum"),
                                            nint=("nint", "sum")).reset_index()
     S["int_share"] = S.nint / S.n.clip(lower=1)
@@ -1126,7 +1191,10 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
         ids = S[(S.city == c) & (S.status == "panel")].site_id
         d = MD[MD.site_id.isin(ids)].sort_values(["site_id", "date"]).assign(city=c)
         p = out / "daily" / f"{re.sub(r'[^A-Za-z0-9_+.-]', '_', c)}.parquet"
-        _atomic_parquet(d[["city", "site_id", "date", "pm25", "n_hours", "complete"]], p)
+        if RULES != "legacy":                               # hours from the second CNEMC copy; 0 for every other source
+            d["n_fill"] = d["n_fill"].fillna(0).astype(int) if "n_fill" in d else 0
+        _atomic_parquet(d[["city", "site_id", "date", "pm25", "n_hours", "complete"]
+                          + (["n_fill"] if RULES != "legacy" else [])], p)
         written.append(p)
     # a daily file left by an earlier build (a city that no longer qualifies) would sit beside the new panel,
     # outside the manifest, and be read by anything that globs daily/ (found in review 22: px_SG_+001.36_+0103.82)
@@ -1155,7 +1223,7 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
                            elig_window=[str(ELIG_W0.date()), str(ELIG_W1.date())], sentinels=list(SENTINELS),
                            repeat_high=REPEAT_HIGH, repeat_share=REPEAT_SHARE, day_mean_min=DAY_MEAN_MIN,
                            flat_run_h_int=FLAT_RUN_H_INT, level_band=list(LEVEL_BAND), city_buffer_km=CITY_BUFFER_KM,
-                           hour_ending=HOUR_ENDING, zero_clip_share=ZERO_CLIP_SHARE,
+                           hour_ending=HOUR_ENDING, cnemc_fill=CNEMC_FILL, zero_clip_share=ZERO_CLIP_SHARE,
                            min_hours=MIN_HOURS, merge_m=MERGE_M, dup=DUP, min_sites=MIN_SITES, k_max=K_MAX,
                            max_diam_km=MAX_DIAM_KM, min_scored_days=MIN_SCORED_DAYS, min_site_days=min_site_days,
                            truth_min=TRUTH_MIN, block_km=BLOCK_KM, cap=CAP, seed=SEED, qc_low=LOW, qc_high=HIGH,
