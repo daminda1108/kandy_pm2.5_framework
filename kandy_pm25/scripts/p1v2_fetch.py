@@ -469,6 +469,18 @@ def _eea_body(countries, ds):
                 aggregationType="hour")
 
 
+def _eea_meta_held(out: Path) -> bool:
+    """The two files p1v2_loaders.read_eea reads: the sampling-point table (tab-separated; its coordinates are blank for
+    PM2.5) and the station layer that gives the coordinates. An error page or an empty file does not count."""
+    try:
+        with open(out / "eea_metadata.csv", encoding="utf-8-sig") as f:
+            head_, row = f.readline().rstrip("\n").split("\t"), f.readline()
+        ok = {"SamplingPoint", "AirQualityStationEoICode", "AirPollutant", "AirQualityStationType"} <= set(head_) and row
+        return bool(ok) and (out / "eea_stations_arcgis.json").stat().st_size > 1e6
+    except OSError:
+        return False
+
+
 def eea(dry: bool) -> str:
     out = RAW / "eea"
     countries = [c["countryCode"] for c in S.get(f"{EEA}/Country", timeout=60).json()]
@@ -509,7 +521,9 @@ def eea(dry: bool) -> str:
         if dry:
             log(f"  eea {tag}: url lists resolve for {len(countries)} countries (only the first HEAD-checked)")
     meta = out / "PanEuropean_metadata.csv"
-    if not meta.exists():
+    if _eea_meta_held(out):
+        log("  eea metadata: held from the other EEA addresses (p1v2_fetch2.py eea_meta); the refused list is not needed")
+    elif not meta.exists():
         code, n = head(EEA_META)
         if code != 200:
             log(f"  eea metadata: HTTP {code} at {EEA_META} (EEA services disrupted on 2026-12-17); retry next night")

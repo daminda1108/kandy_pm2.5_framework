@@ -1628,6 +1628,9 @@ def natearth(dry):
                                       RAW / "natearth" / "ne_10m_coastline.zip")], dry)
 
 
+WP_FILE = "GIS/Population/Global_2015_2030/R2025A/2025/{}/v1/100m/constrained/{}_pop_2025_CN_100m_R2025A_v1.tif"
+
+
 def worldpop(dry):
     """WorldPop R2025A constrained 100 m, 2025, one GeoTIFF per panel country (hub REST API gives the path)."""
     isos = sorted(centres().iso.unique())
@@ -1649,9 +1652,13 @@ def worldpop(dry):
                 return PENDING
             continue
         br.ok()
-        if not rec:
-            log(f"  worldpop {iso3}: no R2025A 2025 record")
-            continue
+        if not rec:                                 # the hub index lacks Kosovo, the file is there (found 2026-12-27)
+            rec = dict(data_file=WP_FILE.format(iso3, iso3.lower()))
+            code, _ = head("https://data.worldpop.org/" + rec["data_file"])
+            if code != 200:
+                log(f"  worldpop {iso3}: not in the hub index and no file at the usual address (HTTP {code})")
+                status = status if code == 404 else PENDING
+                continue
         units.append(("https://data.worldpop.org/" + rec["data_file"], dest))
     log(f"  worldpop: {len(units)} country files to fetch ({len(isos)} panel countries)")
     if dry:
@@ -2661,7 +2668,10 @@ def worldpop_clip(dry):
     GeoTIFF that covers it, in the file's native grid, and store `<cand_id>.npz` in the gee_clips format (value, col,
     row, crs, transform, band, meta; no-data -> NaN). A centre whose rectangle crosses a border is cut from every country
     file it touches, the grids are aligned through the shared WorldPop global 3 arc-second lattice, and summed where
-    both have data. Once every centre is clipped the country files are only needed to re-clip."""
+    both have data. Once every centre is clipped the country files are only needed to re-clip.
+    A clip without any data is finished only if the centre's OWN country file was read: then `<cand_id>.nodata.json`
+    says so and no .npz is written, so a reader finds the population missing, never zero. Without that file it stays
+    PENDING (Kosovo was cut from the Serbian file only, which is blank there)."""
     import json
     import numpy as np
     import rasterio
@@ -2670,7 +2680,9 @@ def worldpop_clip(dry):
     tag, rows = geometry()
     out = STATIC / "worldpop_2025" / tag
     tifs = sorted((RAW / "worldpop").glob("*_pop_2025_CN_100m_R2025A_v1.tif"))
-    todo = [r for r in rows if not (out / f"{r['cand_id']}.npz").exists()]
+    todo = [r for r in rows if not (out / f"{r['cand_id']}.npz").exists()
+            and not (out / f"{r['cand_id']}.nodata.json").exists()]
+    iso = centres().set_index("cand_id").iso
     log(f"  worldpop_clip: {len(rows)} centres, {len(todo)} to clip from {len(tifs)} country files")
     if not todo or dry:
         return DONE
@@ -2710,8 +2722,16 @@ def worldpop_clip(dry):
                 cur = v[sl]
                 v[sl] = np.where(np.isnan(cur), a, np.where(np.isnan(a), cur, cur + a))
             if not np.isfinite(v).any():
-                log(f"  worldpop_clip {r['cand_id']}: clip entirely no-data (PENDING)")
-                status = PENDING
+                own = f"{ISO3[iso[r['cand_id']]].lower()}_pop_"
+                used = [os.path.basename(d.name) for d in hits]
+                if any(u.startswith(own) for u in used):
+                    write_bytes(out / f"{r['cand_id']}.nodata.json", json.dumps(dict(
+                        cand_id=r["cand_id"], source="worldpop_2025", population=None, files=used,
+                        reason="WorldPop has no data inside this city; missing, not zero")).encode())
+                    log(f"  worldpop_clip {r['cand_id']}: no data in its own country file; recorded as missing")
+                else:
+                    log(f"  worldpop_clip {r['cand_id']}: clip entirely no-data, own country file not held (PENDING)")
+                    status = PENDING
                 continue
             cols, rws = np.meshgrid(np.arange(col0, col1, dtype="int32"), np.arange(row0, row1, dtype="int32"))
             tmp = out / f"{r['cand_id']}.tmp.npz"
