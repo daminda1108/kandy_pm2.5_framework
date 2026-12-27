@@ -6,8 +6,8 @@
 PM2.5 is read only through p1v2_io.load_pm, so a sealed city stops the run. The inputs of a confirmation city need no PM2.5:
 its free estimate can be made, its score cannot.
 
-Readings where the plan is silent (docs/p1v2_loaders_ledger_2026-12-23.md section 13):
-  * a day without a raw CAMS value is left out for every method (author, 2026-12-27, for the faulty week of February 2024);
+Readings where the plan is silent (accepted by the author 2026-12-27: Amendment 8):
+  * a day without a raw CAMS value is left out for every method (February 2024 week, 29 and 30 June 2025);
   * labels stop at the end of the primary window, so the estimate never learns from the out-of-era days;
   * a site's monthly means use the whole data window, as in the synthetic gate;
   * Taiwan has no World Bank GDP: it takes the median of the high-income economies;

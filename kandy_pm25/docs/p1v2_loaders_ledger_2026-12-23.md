@@ -262,7 +262,7 @@ that was in fact the same one, so the test returned no p-value. This happened in
 hardly differ. The second attempt now uses Nelder-Mead, which agrees with the first to six decimals where both work. Sets that
 converged before are unchanged. The final synthetic gate must be run with this version.
 
-**Readings where the plan is silent. For the author to accept or change before the spec tag:**
+**Readings where the plan is silent. All nine accepted by the author on 2026-12-27: Amendment 8.**
 
 1. 30 June 2025 (241 cities) and 29 June 2025 (8 cities) also have no CAMS value, because four time steps are missing in the
    archive. They are treated like the faulty week: not scored for any method.
