@@ -179,3 +179,26 @@ the freeze would have failed there. Fixed, with a test.
 
 **To watch at the freeze.** In 4 of the 8 dry-run cities the truth sites cover less than half of the population within
 5 km. The sensitivity that drops such cities (plan 3.4) may therefore remove a large part of the panel.
+
+## 11. City background table for the free estimate (written 2026-12-27)
+
+`scripts/p1v2_static.py build` makes the 22 fixed inputs per city that the plan lists (5.1): emissions, population and
+urban form, terrain, coast, climate and income. Nothing in it comes from a monitoring site. A trial table covers all 369
+cities with maps, and each city's population agrees with the Earth Engine total within 5 %. No PM2.5 was read.
+
+**A gap found.** Two inputs in the frozen list, `closure` (how far hills enclose a city) and `pop_25km`, had no data source
+on disk and were in no download list. A small night export (`terrain_pop`) now delivers both. It is queued from the night
+of 27 December. The final table is refused until it has arrived.
+
+**Known gap.** The World Bank gives no GDP for Taiwan. The value stays missing for its cities and is declared.
+
+**Readings where the plan is silent. For the author to accept or change before the spec tag:**
+
+1. Number of centres: population on 1 km cells, smoothed with a 2 km Gaussian; peaks of at least 10 % of the highest and
+   more than 5 km apart. Los Angeles then has 35 and Tokyo 22; 204 of the 369 cities have one.
+2. Major roads are motorway, trunk, primary and secondary, without link ramps. Both sides of a divided road count.
+3. `closure` compares the highest terrain on each of 16 lines of 20 km with the mean height within 500 m of the
+   population centre.
+4. Climate class (A to E) and income group (low to high) enter as the numbers 1 to 5 and 1 to 4.
+5. Climate, latitude and coast distance use the population centre, not the mean site position used for the balance check
+   in section 10. The free estimate must not depend on where monitors stand.

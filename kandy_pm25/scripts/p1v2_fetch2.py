@@ -990,6 +990,34 @@ def dem(dry):
     return gee_static("dem", build, dry, cols=8)
 
 
+def terrain_pop(dry):
+    """Two frozen F1 inputs that no other item delivers (found 2026-12-27): highest terrain along 16 rays of 20 km from
+    the population-weighted centroid (closure) and the population within 25 km. Long table: cand_id, what, bearing, v."""
+    def build(polys, rows):
+        from shapely.geometry import shape
+        import p1v2_static as ps
+        import p1v2_truth as pt
+        ee = ee_init()
+        z = ee.ImageCollection("COPERNICUS/DEM/GLO30_2024_1").select("DEM").mosaic()
+        ray, pts = [], []
+        for r in rows:
+            la, lo = ps.centroid(*pt.load_grid(STATIC / "ghs_pop_2025" / geometry()[0] / f"{r['cand_id']}.npz", shape(r["geom"])))
+            pts.append(ee.Feature(ee.Geometry.Point([lo, la]), {"cand_id": r["cand_id"], "bearing": -1}))
+            ray += [ee.Feature(ee.Geometry.LineString(xy), {"cand_id": r["cand_id"], "bearing": b, "what": "ray"})
+                    for b, xy in ps.rays(la, lo)]
+        pts = ee.FeatureCollection(pts)
+
+        def around(img, m, what, reducer, scale):
+            fc = pts.map(lambda f: f.buffer(m).set("what", what))
+            return img.reduceRegions(collection=fc, reducer=reducer.setOutputs(["v"]), scale=scale, tileScale=8)
+        fc = (z.reduceRegions(collection=ee.FeatureCollection(ray), reducer=ee.Reducer.max().setOutputs(["v"]), scale=90,
+                              tileScale=8)
+              .merge(around(z, 500, "centre", ee.Reducer.mean(), 30))
+              .merge(around(ee_pop(), ps.POP_KM * 1000, "pop25", ee.Reducer.sum(), 100)))
+        return fc.map(lambda f: ee.Feature(None, f.toDictionary(["cand_id", "what", "bearing", "v"])))
+    return gee_static("terrain_pop", build, dry, cols=18 * 4)
+
+
 def viirs(dry):
     def build(polys, rows):
         ee = ee_init()
@@ -2433,7 +2461,7 @@ def fireworks(dry):
 # ── local-day aggregation ─────────────────────────────────────────────────────────────────────
 DAILY_SRC = ("maiac", "firms")          # one image per UTC day (time_start 00 UTC): the UTC date IS the day (the MODIS
                                         # overpasses ~10:30/13:30 local fall on the same calendar date for |UTC offset| < 10 h)
-STATIC_SRC = ("ghs_built", "dem", "viirs")
+STATIC_SRC = ("ghs_built", "dem", "viirs", "terrain_pop")
 META_COLS = {"cand_id", "t_ms", "init", "fh", "kind", "w", "r_km"}
 PRECIP_MM = (("total_precipitation", 1000.0), ("precipitation", 0.5))   # ERA5 m per hour; IMERG mm/h per 30-min step
 
@@ -2572,7 +2600,7 @@ def aggregate(dry):
 
 
 SUPP_ITEMS = ["ghs_built", "dem", "viirs", "imerg", "cams_nrt", "era5", "merra2", "maiac", "geoscf", "firms",
-              "osm_targeted", "ghs_pop", "landscan", "worldpop_clip", "aggregate"]
+              "osm_targeted", "ghs_pop", "terrain_pop", "landscan", "worldpop_clip", "aggregate"]
 
 
 def supplement(dry, items=None):
@@ -2756,7 +2784,7 @@ ORDER = [
     # priority 1, fast
     "fireworks", "ucdb", "aqs_meta", "eea_meta", "japan_sites", "korea_sites", "victoria", "hk_epic", "turkiye",
     # async submissions: Earth Engine (statics first, then series by priority), CDS/ADS
-    "ghs_built", "dem", "viirs", "imerg", "cams_nrt", "era5", "merra2", "maiac", "geoscf", "firms",
+    "ghs_built", "dem", "viirs", "terrain_pop", "imerg", "cams_nrt", "era5", "merra2", "maiac", "geoscf", "firms",
     "gfas", "cams_overlap", "era5_pl", "cams_glob_ant",
     # the same per-city items for cities added after the main list was frozen
     "supplement",
@@ -2767,7 +2795,7 @@ ORDER = [
     # local finish
     "gee_drain", "aggregate",
 ]
-GEE_ITEMS = ["ghs_built", "dem", "viirs", "imerg", "cams_nrt", "era5", "merra2", "maiac", "geoscf", "firms"]
+GEE_ITEMS = ["ghs_built", "dem", "viirs", "terrain_pop", "imerg", "cams_nrt", "era5", "merra2", "maiac", "geoscf", "firms"]
 DS_ITEMS = ["gfas", "cams_overlap", "era5_pl", "cams_glob_ant"]
 EXPLICIT_ONLY = ["osm"]   # deprecated: 93 Geofabrik extracts, ~23.6 GB; never part of `all`
 FUNCS = {k: globals()[k] for k in ORDER + EXPLICIT_ONLY}
