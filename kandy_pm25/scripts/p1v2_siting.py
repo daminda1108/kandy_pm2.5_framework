@@ -85,6 +85,8 @@ def classify(sites: pd.DataFrame, metrics: bool = False) -> pd.DataFrame:
     import p1v2_fetch2 as f2
     need, layer = {}, {}
     for name in ("",) + f2.SETS:                                         # main cities, then the supplementary sets
+        if name == "popfix":                     # repeats cities of the other sets; has no sites or OSM layer of its own
+            continue
         with f2.use_set(name):
             if not f2.poly_path().exists():
                 continue

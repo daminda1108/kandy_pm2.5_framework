@@ -947,6 +947,8 @@ def candidates(diam_km: float = PROXY_DIAM_KM, min_sites: int = MIN_SITES) -> pd
 # ── build ─────────────────────────────────────────────────────────────────────────────────────
 def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_days: int = MIN_SITE_DAYS,
           limit_sources: str = DEFAULT_SOURCES, force_cnemc: bool = False) -> pd.DataFrame:
+    if (Path(out) / "assignment.json").exists():
+        raise SystemExit(f"{out} is already assigned and sealed: build a new panel in another folder")
     t0 = time.time()
     srcs = set(limit_sources.split(","))
     casc = []

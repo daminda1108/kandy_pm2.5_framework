@@ -146,3 +146,36 @@ sun's position best with the hour centred 0.25-0.75 h before the stamp, in every
 - **Sao Paulo (CETESB) has no PM2.5 concentrations in the national files** (338,877 rows in 2023-25, index only, all blank),
   so its label cannot be tested here and does not matter: it brings no data.
 - No Brazilian city is in the candidate lists, so Brazil does not enter the panel as things stand.
+
+## 10. Truth split, assignment and guarded loader (written 2026-12-27, before any panel build)
+
+The panel freeze needed three scripts that did not exist. They are written and tested. **They have not been run on the
+real panel, which is not built.** No PM2.5 value was read. The dry run used site positions of 8 cities in 5 networks that
+are already scored, with made-up daily values.
+
+| script | does | writes |
+|---|---|---|
+| `p1v2_truth.py build` | 5 held-out truth sets per city, weights, k per city, background-truth rule | `partitions.json`, `membership.csv` |
+| `p1v2_assign.py build`, then `seal` | discovery or confirmation per network, branch, count rules; then moves every non-discovery file to `panel/sealed/` | `assignment.json` (once) |
+| `p1v2_io.load_pm()` | only door to panel PM2.5; closed before the assignment, for confirmation cities before registration, and for 2027 days until after 2028-06-30 | - |
+
+A panel that has been assigned can no longer be rebuilt in the same folder.
+
+**Found on the way.** `p1v2_siting.py` stopped with an error once the water-corrected city set of 24 December existed, so
+the freeze would have failed there. Fixed, with a test.
+
+**Readings where the plan is silent. For the author to accept or change before the spec tag:**
+
+1. Population terciles use the cells of all the city's sites, cut at the terciles of the sites that may be truth. The
+   synthetic gate already worked this way, and the new code gives the same draws as the gate.
+2. A small city may draw the same truth set twice. This is counted (`distinct_truths`), not forbidden.
+3. The set with 5 truth sites takes the terciles in turn (1, 2, 3, 1, 2) and gets its own k.
+4. The city polygon is the urban centre plus 2 km, the same one that decides which sites belong to the city.
+5. The 20 % limit for scored cities counts all qualifying cities of a network. All other counts are after the cap of 6.
+6. Balance passes if each category in the confirmation set is within one network, or within 10 percentage points, of its
+   share in all networks.
+7. Regions are World Bank regions, from the same file as the income groups. The plan names UN regions for another use.
+8. A city whose mean position falls on water in the climate map takes the nearest land cell (Boston, Dalian).
+
+**To watch at the freeze.** In 4 of the 8 dry-run cities the truth sites cover less than half of the population within
+5 km. The sensitivity that drops such cities (plan 3.4) may therefore remove a large part of the panel.
