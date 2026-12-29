@@ -192,7 +192,8 @@ needed the wild bootstrap.
 - **City coverage: fails.** The 90 % intervals of single cities hold the true value in 84.3 % (one station, M), 85.1 % (X, lambda
   0.8) and 84.7 % (X, lambda 0.5) of 523 synthetic cities. The floor is 85 %. The estimates are those of 21 December; only the
   bootstrap draws differ, and the Monte Carlo error is 1.6 points. Intervals not judged by the gate are worse: 78 % for H5 and
-  81 % for H4 with arm X. The cause is known: 30-day blocks miss part of the slow variation.
+  81 % for H4 with arm X. The December tests of block length showed the main cause: a bootstrap
+  variance from about 1,000 days per city is a little too small. Blocks of 45 days gain about one point, longer ones no more.
 - **What it touches:** intervals printed for single cities, and H3. The confirmatory tests take their error from the spread between
   cities and networks, and their false-positive rates above hold with the short intervals in place.
 - **Decision needed from the author** before the code freeze: accept and disclose, or change the interval.
