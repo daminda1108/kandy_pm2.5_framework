@@ -73,6 +73,15 @@ def make_subsets(pool: Sequence[int], ks: Sequence[int], rng: np.random.Generato
     return out
 
 
+def worst_class_orders(pool: Sequence[int], is_traffic, rng: np.random.Generator, k_max: int, n_order: int = N_ORDER):
+    """Random orderings with every traffic station of the pool before the others; None if the pool has no traffic station."""
+    tr = [int(i) for i in pool if is_traffic[i]]
+    if not tr:
+        return None
+    rest = [int(i) for i in pool if not is_traffic[i]]
+    return [(*(int(x) for x in rng.permutation(tr)), *(int(x) for x in rng.permutation(rest)))[:k_max] for _ in range(n_order)]
+
+
 def operator_order(pool, sx, sy, is_traffic, centre, grid_xy=None, grid_pop=None, k_max=8):
     """Operator siting (§5.3): background site nearest `centre`, then greedy p-median on the population grid.
 
@@ -118,6 +127,16 @@ class InfoSet:
             if (d <= BLOCK_KM).any():
                 raise LeakError(f"{self.city} r{self.partition}: input {i} within {BLOCK_KM} km of a truth site")
         return self
+
+
+def check_arm_uses_past(Y: np.ndarray, F: np.ndarray, subsets: Sequence[tuple], R: np.ndarray, probe_days: Sequence[int]):
+    """The same check through `arms`, for the R that is being scored: station values from day t on are changed."""
+    for t in probe_days:
+        Y2 = Y.copy()
+        Y2[t:] = Y2[t:] * 3.0 + 50.0
+        R2 = arms(Y2, F, subsets)[1]
+        if not np.allclose(R2[: t + 1], R[: t + 1], equal_nan=True):
+            raise LeakError(f"R_k on days <= {t} depends on station data dated >= {t}")
 
 
 def check_fit_uses_past(beta: np.ndarray, M: np.ndarray, F: np.ndarray, probe_days: Sequence[int]):

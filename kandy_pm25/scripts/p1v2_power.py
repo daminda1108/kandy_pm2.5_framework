@@ -24,28 +24,26 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import p1v2_meta as pm                                                 # noqa: E402
-import p1v2_score as ps                                                # noqa: E402
 import p1v2_spec as sp                                                 # noqa: E402
+import p1v2_tests as pt                                                # noqa: E402
 
 P1 = Path(__file__).resolve().parents[1] / "data" / "processed" / "p1v2"
 SEED = 20261227
 H4_PLAN = float(np.log(0.81))
 HM1_EFFECT = 0.10
 YEAR_IN_WINDOW = ("2025-04-01", "2026-03-31")        # the same months as the 2027 year
-ALT = {"H1": ("less", 0.0), "H2": ("less", pm.H2_MARGIN), "H4": ("less", pm.H4_MARGIN), "H-M1": ("two.sided", 0.0)}
+ALT = {t: pt.TESTS[t] for t in ("H1", "H2", "H4", "H-M1")}
 
 
-def quantity(rows: pd.DataFrame, test: str, choice: dict) -> pd.DataFrame:
+def quantity(rows, test: str, choice: dict) -> pd.DataFrame:
     """The per-city values a test uses, for the arm and lambdas chosen on discovery."""
-    f, arm, lam = choice["fstar"], choice["arm"], {int(k): v for k, v in choice["lambda"].items()}
-    x = arm == "X"
-    l1 = lam[1] if x else None
-    q = {"H1": ("theta", arm, 1, f, l1), "H2": ("h2", "X", 1, "", lam[1]), "H-M1": ("hm1:via", arm, 1, f, l1),
-         "H4": (f"h4x:{lam[3]:.2f}", "X", 3, f, l1) if x else ("h4", "M", 3, f, None)}[test]
-    d = ps.pick(rows, q[0], q[1], q[2], q[3], q[4]).dropna(subset=["est", "vboot"])
-    if d.city.duplicated().any():
-        raise ValueError(f"{test}: a city has two values")
-    return d
+    return (rows if isinstance(rows, pt.Rows) else pt.Rows(rows)).value(test, choice)
+
+
+def check_year(info: dict) -> None:
+    """The one-year scores must cover the year they are meant for (written by p1v2_run.py beside the rows)."""
+    if tuple(info.get("scored", ())) != YEAR_IN_WINDOW:
+        raise SystemExit(f"rows_year.parquet covers {info.get('scored')}, not {YEAR_IN_WINDOW}")
 
 
 def components(d: pd.DataFrame, n_proc: int = 1) -> dict:
@@ -105,6 +103,7 @@ def evaluate(rows: pd.DataFrame, choice: dict, conf: pd.DataFrame, branch: str, 
     if branch == "B" and year is None:
         raise ValueError("Branch B tests on one year: give the discovery scores of one year")
     unseen = set(conf.network) if unseen is None else set(unseen)
+    rows, year = pt.Rows(rows), None if year is None else pt.Rows(year)
     s1 = conf.groupby("network").size().to_numpy()
     s3 = conf[conf.k_city >= 3].groupby("network").size().to_numpy()
     comp = {}
@@ -126,7 +125,9 @@ def evaluate(rows: pd.DataFrame, choice: dict, conf: pd.DataFrame, branch: str, 
             continue
         d = quantity(rows, t, choice)
         out[t] = {n: power(replicates(s, comp[t], e, reps, 4, t), first, n_proc) for n, e in effects.items()}
-        out[t]["discovery, networks redrawn"] = power(replicates(s, comp[t], comp[t]["est"], reps, 5, t, d), first, n_proc)
+        # Branch B: the spread between redrawn cities must be that of one year, so it is taken from the one-year scores
+        z = d if year is None else quantity(year, t, choice)
+        out[t]["discovery, networks redrawn"] = power(replicates(s, comp[t], comp[t]["est"], reps, 5, t, z), first, n_proc)
     if never.network.nunique() >= 2:
         out["H3"] = {"calibrated": h3_power(quantity(rows, "H1", choice).groupby("network").size().to_numpy(),
                                             never.groupby("network").size().to_numpy(), dict(comp["H1"], v=comp["H1"].get("v_window", comp["H1"]["v"])),
@@ -152,6 +153,8 @@ def main() -> int:
         raise SystemExit("the scores hold a city that is not a discovery city")
     rows = rows[rows.city.isin(M.city)]                                       # the capped cities, as in the confirmation
     y = a.scores / "rows_year.parquet"
+    if A["branch"] == "B":
+        check_year(json.loads((a.scores / "rows_year.json").read_text(encoding="utf-8")))
     R = evaluate(rows, json.loads((a.scores / "choice.json").read_text(encoding="utf-8")), M if A["branch"] == "B" else M[role == "Cn"],
                  A["branch"], pd.read_parquet(y) if A["branch"] == "B" else None, set(A["cn"]["networks"]), a.reps)
     out = a.scores / "power.json"

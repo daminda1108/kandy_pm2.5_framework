@@ -1,10 +1,12 @@
-"""p1v2_truth.py -- truth partitions, weights and panel membership (frozen plan 3.1-3.4, 4). Metadata and maps only: no
-PM2.5 value is read here. The composite itself is p1v2_score.composite.
+"""p1v2_truth.py -- truth partitions, weights and panel membership (frozen plan 3.1-3.4, 4). Metadata, maps and the column
+that says whether a station-day is complete: no PM2.5 value is read here. The composite itself is p1v2_score.composite.
 
 For each city: R = 5 seeded partitions of m_T = 3 held-out truth sites, one per population tercile of the sites' Voronoi
 cells in turn (plain draw where a tercile has no candidate), >= 2 km apart; pool = non-industrial sites > 2 km from all of
 them. k_city = first of 8, 5, 3, 1 for which <= 200 attempts give 5 partitions with a pool of >= k_city + 1, so
-P1 >= P3 >= P5 >= P8 and the truth never depends on k. A second set with m_T = 5 is for the P5/P8 and H5 checks.
+P1 >= P3 >= P5 >= P8 and the truth never depends on k. A second set with m_T = 5 is for the P5/P8 and H5 checks, a third with
+stations >= 5 km apart for the block-distance check.
+A truth set needs >= 180 valid days in the primary window (Amendment 10, M2); a set with fewer uses up one of the 200 attempts.
 
 Readings where the plan is silent (docs/p1v2_loaders_ledger_2026-12-23.md section 10):
   * terciles: cells of ALL the city's sites, cut at the terciles of the truth-eligible ones (as in the synthetic gate);
@@ -36,6 +38,8 @@ PARTS, ATTEMPTS = 5, 200
 BLOCK_KM, WEIGHT_CAP = 2.0, 0.50
 COVER_KM, COVER_MIN = 5.0, 0.5
 K_TRY = (8, 5, 3, 1)
+MIN_TRUTH_DAYS, VALID_WEIGHT = 180, 0.80
+BLOCK_SENS_KM = 5.0
 SEED = 20261218
 
 
@@ -72,8 +76,10 @@ def to_km(lat, lon, lat0: float, lon0: float):
 
 
 # ── partitions ────────────────────────────────────────────────────────────────────────────────
-def draw(sx, sy, truth_ok, pool_ok, grid, rng, m_t: int = M_T, k_try=K_TRY, n: int = PARTS, attempts: int = ATTEMPTS):
-    """(k_city, partitions) or None. truth_ok / pool_ok: which sites may be truth / inputs. grid = (gx, gy, pop), km."""
+def draw(sx, sy, truth_ok, pool_ok, grid, rng, m_t: int = M_T, k_try=K_TRY, n: int = PARTS, attempts: int = ATTEMPTS,
+         present=None, block_km: float = BLOCK_KM):
+    """(k_city, partitions) or None. truth_ok / pool_ok: which sites may be truth / inputs. grid = (gx, gy, pop), km.
+    present: bool (days of the primary window, sites), the complete station-days; None = every day (synthetic gate)."""
     sx, sy = np.asarray(sx, float), np.asarray(sy, float)
     elig = [int(i) for i in np.flatnonzero(truth_ok)]
     if len(elig) < m_t:
@@ -86,19 +92,22 @@ def draw(sx, sy, truth_ok, pool_ok, grid, rng, m_t: int = M_T, k_try=K_TRY, n: i
         for _ in range(attempts):
             chosen: list[int] = []
             while len(chosen) < m_t:
-                far = [i for i in elig if i not in chosen and (D[i, chosen] >= BLOCK_KM).all()]
+                far = [i for i in elig if i not in chosen and (D[i, chosen] >= block_km).all()]
                 cand = [i for i in far if terc[i] == len(chosen) % 3] or far
                 if not cand:
                     break
                 chosen.append(int(rng.choice(cand)))
             if len(chosen) < m_t:
                 continue
-            clear = (D[:, chosen] > BLOCK_KM).all(axis=1)
+            clear = (D[:, chosen] > block_km).all(axis=1)
             pool = [int(i) for i in np.flatnonzero(clear & np.asarray(pool_ok))]
             if len(pool) < kc + 1:
                 continue
             w = cap_weights(voronoi_pop(sx[chosen], sy[chosen], *grid))
-            parts.append(dict(truth=chosen, pool=pool, w=w, seed=int(rng.integers(2 ** 31)),
+            days = None if present is None else int((present[:, chosen] @ w >= VALID_WEIGHT - 1e-9).sum())
+            if days is not None and days < MIN_TRUTH_DAYS:
+                continue
+            parts.append(dict(truth=chosen, pool=pool, w=w, valid_days=days, seed=int(rng.integers(2 ** 31)),
                               n_unused=int((np.asarray(pool_ok) & ~clear).sum()) - int(np.asarray(pool_ok)[chosen].sum())))
             if len(parts) == n:
                 return kc, parts
@@ -117,13 +126,17 @@ def allowed(cls: pd.Series, mode: str):
     return ~ind & ~(tra & (mode == "background")), ~ind
 
 
-def city_partitions(city: str, g: pd.DataFrame, grid_ll, mode: str, m_t: int = M_T):
-    """g: site_id, lat, lon, class, in a fixed order. grid_ll = (lat, lon, pop). Truth and pool come back as site ids."""
+def city_partitions(city: str, g: pd.DataFrame, grid_ll, mode: str, m_t: int = M_T, complete: pd.DataFrame | None = None,
+                    block_km: float = BLOCK_KM):
+    """g: site_id, lat, lon, class, in a fixed order. grid_ll = (lat, lon, pop). complete: bool, day x site_id, over the primary
+    window. Truth and pool come back as site ids."""
     lat0, lon0 = float(np.average(grid_ll[0], weights=grid_ll[2])), float(np.average(grid_ll[1], weights=grid_ll[2]))
     sx, sy = to_km(g.lat, g.lon, lat0, lon0)
     gx, gy = to_km(grid_ll[0], grid_ll[1], lat0, lon0)
     t_ok, p_ok = allowed(g["class"], mode)
-    r = draw(sx, sy, t_ok, p_ok, (gx, gy, grid_ll[2]), city_rng(city, m_t, mode), m_t)
+    here = None if complete is None else complete.reindex(columns=g.site_id, fill_value=False).to_numpy(bool)
+    r = draw(sx, sy, t_ok, p_ok, (gx, gy, grid_ll[2]), city_rng(city, m_t, mode if block_km == BLOCK_KM else f"{mode}|{block_km:g}km"),
+             m_t, present=here, block_km=block_km)
     if r is None:
         return None
     ids = g.site_id.tolist()
@@ -177,15 +190,25 @@ def truth_mode(sites: pd.DataFrame, part: dict, primary: set) -> dict:
     return {k: v for k, v in r.items() if k not in ("kept", "sites")}
 
 
-def make(sites: pd.DataFrame, primary: set, grid_of) -> tuple[dict, pd.DataFrame, dict]:
-    """sites: city, site_id, network, lat, lon, class. grid_of(city) -> (lat, lon, pop)."""
+def complete_days(panel: Path, city: str) -> pd.DataFrame:
+    """bool, day of the primary window x site: is the station-day complete? Only this column of the daily file is read."""
+    import p1v2_io as pio
+    import p1v2_spec as sp
+    d = pd.read_parquet(Path(panel) / "daily" / pio.file_name(city), columns=["site_id", "date", "complete"])
+    d = d[d.complete].assign(date=pd.to_datetime(d.date))
+    return pd.crosstab(d.date, d.site_id).reindex(pd.date_range(*sp.load_spec()["window"]["primary_scored"]), fill_value=0) > 0
+
+
+def make(sites: pd.DataFrame, primary: set, grid_of, days_of=lambda c: None) -> tuple[dict, pd.DataFrame, dict]:
+    """sites: city, site_id, network, lat, lon, class. grid_of(city) -> (lat, lon, pop). days_of(city) -> complete_days()."""
     sites = sites.sort_values(["city", "site_id"]).reset_index(drop=True)
-    part = {}
+    part, wide = {}, {}
     for c, g in sites.groupby("city"):
-        ll = grid_of(c)
+        ll, dd = grid_of(c), days_of(c)
         for mode in ("all_sites", "background"):
             for m_t in (M_T, M_T_SENS):
-                part[(c, mode, m_t)] = city_partitions(c, g, ll, mode, m_t)
+                part[(c, mode, m_t)] = city_partitions(c, g, ll, mode, m_t, dd)
+            wide[(c, mode)] = city_partitions(c, g, ll, mode, M_T, dd, BLOCK_SENS_KM)
     rule = truth_mode(sites, part, primary)
     mode = rule["primary"]
     rows = []
@@ -194,10 +217,16 @@ def make(sites: pd.DataFrame, primary: set, grid_of) -> tuple[dict, pd.DataFrame
         cov = float(np.mean([p["pop_within_5km"] for p in r[1]])) if r else np.nan
         rows.append(dict(city=c, network=g.network.iloc[0], primary=c in primary, k_city=r[0] if r else 0,
                          k_city_mT5=r5[0] if r5 else 0, n_sites=len(g),
+                         min_valid_days=min((p["valid_days"] for p in r[1]), default=0) if r and r[1][0]["valid_days"] is not None else np.nan,
                          distinct_truths=len({tuple(sorted(p["truth"])) for p in r[1]}) if r else 0,
                          pop_within_5km=round(cov, 3), low_coverage=bool(cov < COVER_MIN) if r else False))
     out = {f"{c}|{m}|mT{t}": dict(k_city=v[0], partitions=v[1]) for (c, m, t), v in part.items() if v is not None}
+    out |= {f"{c}|{m}|b5": dict(k_city=v[0], partitions=v[1]) for (c, m), v in wide.items() if v is not None}
     return out, pd.DataFrame(rows), rule
+
+
+def _sha(p: Path) -> str:
+    return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
 def _write(text: str, path: Path) -> None:
@@ -221,8 +250,10 @@ def main() -> int:
     lost = sorted(set(S.city) - set(G))
     if lost:
         raise SystemExit(f"no population grid for {len(lost)} panel cities: {lost[:10]}")
-    parts, M, rule = make(si.classify(S), set(C[C.primary].city), lambda c: load_grid(*G[c]))
-    _write(json.dumps(dict(seed=SEED, mode=rule["primary"], rule=rule, sets=parts), indent=1), a.panel / "partitions.json")
+    parts, M, rule = make(si.classify(S), set(C[C.primary].city), lambda c: load_grid(*G[c]),
+                          lambda c: complete_days(a.panel, c))
+    made = {n: _sha(a.panel / n) for n in ("manifest.json", "cities.csv", "city_sites.csv")}
+    _write(json.dumps(dict(seed=SEED, made_from=made, mode=rule["primary"], rule=rule, sets=parts), indent=1), a.panel / "partitions.json")
     _write(M.to_csv(index=False, lineterminator="\n"), a.panel / "membership.csv")
     print(json.dumps(rule, indent=1))
     P = M[M.primary]

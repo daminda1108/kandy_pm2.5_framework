@@ -101,8 +101,9 @@ Better than the plan's thresholds in 20 of 20 held-out repeats, so adopted under
 Thresholds chosen on one network do not help the other (US to Europe 0.33 against 0.44 for the plan's; Europe to US 0.42
 against 0.42). The gain is mostly fewer US background sites called industrial (58 to 5). In Europe the tuned rule now
 finds 6 of 67 industrial sites (29 before) and 60 of 124 traffic sites (67 before). The derived class is used where a
-site has no declared class: the 980 European sites without one and the networks that publish none (China, Japan and
-others), where nothing here tests it. Declared classes
+site has no declared class: the 980 European sites without one and the networks that publish none (China and
+others), where nothing here tests it. **Corrected 2026-12-28:** Japan and Korea do publish station types. OpenAQ does not
+carry them, and this section wrongly listed Japan as publishing none. Their official lists are now read (section 14). Declared classes
 are unaffected.
 
 ## 9. Hour labels of China and Brazil (checked 2026-12-25)
@@ -279,3 +280,25 @@ converged before are unchanged. The final synthetic gate must be run with this v
    its own check (Pareto k above 0.7) are refitted exactly; in small made-up sets that was up to half of them.
 9. The one-point check against the main engine (within 0.02) is made with the prior on the mean taken out. On 14 made-up
    networks the raw gap was 0.023 and 0.0065 without the prior, so the prior alone could fail a correct model.
+
+## 14. Changes after the code review (written 2026-12-28, Amendment 10)
+
+- **Station types.** Japan and Korea: official lists on disk are joined before the class is set (`p1v2_screens.py`).
+- **Order of the quality rules.** Bad stations now leave before stations are merged, so a bad record cannot become part of
+  a good one. New rules: malfunction, step, high value that no neighbour shares, periods between documented changes.
+- **China.** The archive comes in monthly files. The rule against repeated high placeholders and the rule that compares
+  neighbours now read the whole record first, so the build reads the archive twice.
+- **Rio.** All stations of the Brazilian feed for Rio carry one coordinate. Stations without a position of their own leave.
+- **India** leaves by rule.
+- **City size** is measured between stations. The outline's diameter is only reported.
+- **Truth split** (`p1v2_truth.py`): every truth set needs 180 valid days, read from completeness only. A second set of
+  partitions has all input stations at least 5 km from the truth.
+- **Assignment** (`p1v2_assign.py`): stops if the ledger or the truth split is older than the panel, or if readable tables
+  of an earlier trial panel are still on disk.
+- **Opening sealed cities** needs a registration record with a real OSF id, a real commit and the hash of the closed choice file.
+- **Clocks at the join.** The daily inputs now carry their time zone, and the join stops if it differs from the panel's.
+- **Extra inputs** (`p1v2_drivers.py extras`): CAMS at the centroid, MAIAC aerosol (ends 2025-03-31) and GEOS-CF
+  (nothing between 2025-04-01 and 2025-08-04), for the F0-centroid and F1+ arms only.
+- **The run** (`p1v2_run.py`): discovery, curve, close, confirm. Each step refuses to run twice; the confirmation needs the
+  registration, unchanged files and unchanged code.
+- **The direct-feed caches must be made again** before the panel is built, because the US cache now stores method and position changes.

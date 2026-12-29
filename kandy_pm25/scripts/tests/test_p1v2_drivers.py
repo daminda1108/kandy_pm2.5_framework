@@ -177,7 +177,7 @@ def test_fire_file_day_unit_and_lag(tmp_path, monkeypatch):
 
 # -- calendar ----------------------------------------------------------------------------------
 def test_calendar():
-    fw = pd.DataFrame(dict(iso=["CN", "DE"], date=["2024-02-10", "2023-12-31"]))
+    fw = pd.DataFrame(dict(iso2=["CN", "*"], date=["2024-02-10", "2023-12-31"]))
     K = dr.calendar(["CN", "DE"], fw).set_index(["iso", "date"])
     g = {(i, d): K.loc[(i, pd.Timestamp(d))] for i, d in (("CN", "2024-02-10"), ("DE", "2023-12-31"), ("DE", "2024-12-25"),
                                                           ("CN", "2024-02-17"), ("CN", "2024-02-04"), ("DE", "2024-02-04"))}
@@ -186,7 +186,8 @@ def test_calendar():
     assert g["CN", "2024-02-04"].weekend == 0                           # a make-up working Sunday before the New Year week
     assert K.loc[("DE", pd.Timestamp("2024-01-01"))].doy_cos == 1.0
     with pytest.raises(ValueError, match="fireworks"):
-        dr.calendar(["FR"], fw)
+        dr.calendar(["FR"], fw[fw.iso2 != "*"])                           # a list without the rows for every country
+    assert dr.calendar(["FR"], fw).set_index("date").fireworks.loc["2023-12-31"] == 1
 
 
 def test_missing_days_are_reported_and_stop_the_final_build():

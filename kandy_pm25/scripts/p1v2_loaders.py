@@ -87,7 +87,12 @@ def aqs_frame(d: pd.DataFrame, settings: dict | None = None):
     s = _sites(dict(site_id=sid[first], src="aqs", src_id=sid[first].str[4:], provider="AQS",
                     iso=d["State Code"][first].map(AQS_ISO).fillna("US"), lat=d["Latitude"][first],
                     lon=d["Longitude"][first], siting_class=aid[first].map(settings or {})))
-    return s, _hourly(sid, t, d["Sample Measurement"])
+    h = _hourly(sid, t, d["Sample Measurement"])
+    if "Method Code" in d:                               # first hour of every method and position a monitor reported
+        h.attrs["segments"] = pd.DataFrame(dict(
+            site_id=sid, method=d["Method Code"], lat=d["Latitude"].astype(float), lon=d["Longitude"].astype(float), first=t)).groupby(
+            ["site_id", "method", "lat", "lon"], as_index=False)["first"].min()
+    return s, h
 
 
 def aqs_class(m: pd.DataFrame) -> dict:
@@ -107,7 +112,7 @@ def read_aqs():
     m = m[m["Parameter Code"] == "88101"]
     setting = aqs_class(m)
     use = ["State Code", "County Code", "Site Num", "Parameter Code", "POC", "Latitude", "Longitude", "Date GMT",
-           "Time GMT", "Sample Measurement"]
+           "Time GMT", "Sample Measurement", "Method Code"]
     for y in YEARS:
         z = zipfile.ZipFile(RAW / "aqs" / f"hourly_88101_{y}.zip")
         for c in pd.read_csv(z.open(z.namelist()[0]), dtype=str, usecols=use, chunksize=1_000_000):
@@ -331,9 +336,10 @@ def build_cache(src: str) -> pd.DataFrame:
     d = CACHE / src
     d.mkdir(parents=True, exist_ok=True)
     (d / "sites.csv").unlink(missing_ok=True)
-    S, buf = [], {}
+    S, buf, seg = [], {}, []
     for s, h in READERS[src]():
         S.append(s)
+        seg.append(h.attrs.get("segments"))
         if len(h):
             t = h.t_utc.astype("datetime64[ns, UTC]").astype("int64").to_numpy() // 10 ** 9
             for k, ix in h.groupby("site_id", sort=False).indices.items():
@@ -350,6 +356,9 @@ def build_cache(src: str) -> pd.DataFrame:
         x.to_parquet(d / f"{i}.parquet", index=False)
         n.append(len(x))
     S = S.assign(file=np.arange(len(S)), hours=n)
+    if any(x is not None for x in seg):                  # documented changes of a station (p1v2_screens.break_segments)
+        import p1v2_screens as sc
+        sc.break_segments(pd.concat(seg)).to_csv(d / "breaks.csv", index=False)
     tmp = d / "sites.tmp"
     S.to_csv(tmp, index=False)
     tmp.replace(d / "sites.csv")
@@ -364,6 +373,14 @@ def cached_sites(src: str) -> pd.DataFrame:
         raise SystemExit(f"{src}: cache missing or older than its raw files; run `p1v2_loaders.py cache {src}`")
     s = pd.read_csv(d / "sites.csv", dtype={"src_id": str}, keep_default_na=False, na_values=[""])
     return s[s.hours > 0].reset_index(drop=True)
+
+
+def cached_breaks(src: str) -> pd.DataFrame:
+    """site_id, t (UTC) of the documented changes; empty for a feed that gives none."""
+    p = CACHE / src / "breaks.csv"
+    if not p.exists():
+        return pd.DataFrame(columns=["site_id", "t"])
+    return pd.read_csv(p).assign(t=lambda x: pd.to_datetime(x.t, utc=True, format="ISO8601"))
 
 
 def cached_hourly(src: str, file: int) -> pd.DataFrame:

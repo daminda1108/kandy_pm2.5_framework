@@ -3,8 +3,9 @@
 **Reviewed:** commit `2c51f66`, against the frozen plan, Amendments 1 to 9, `p1v2_spec.yaml` and the ledger.
 **Reviewers:** four fresh agent sessions without the project conversation, one per part. Not yet done: the labmate's review.
 **Limits kept:** no repository file changed, no panel built, no statistic of observed PM2.5 computed; made-up data only.
-**Result: the gate stays OPEN.** The core arithmetic is right, but 9 findings are high and must be closed before the code freeze.
-Nothing has been fixed yet.
+**Result on 2026-12-27: the gate stays OPEN.** The core arithmetic is right, but 9 findings are high and must be closed
+before the code freeze. The tables below are as written that day. **What was done about each finding: "Status on 2026-12-28"
+at the end.**
 
 "Checked by": **run** = reproduced by the session lead with their own run; **code** = the lead read the code and plan and
 agrees; **reviewer** = shown by the reviewer only.
@@ -95,3 +96,112 @@ before the build.
 
 The real panel (not built); the final input tables (files still arriving); Korean site types; H1 to H3 power against an
 exact answer; the two slow wild-bootstrap tests (passed earlier the same day, before the review).
+
+## Status on 2026-12-28
+
+The author accepted D1 to D8 (Amendment 10) and asked for the findings to be fixed. "Test" names the test that fails if the
+fault comes back.
+
+### High
+
+| # | what was done | test |
+|---|---|---|
+| H1 | The official Japanese and Korean lists are joined before the class is set; ledger section 8 corrected | `screens::test_station_class`, `test_official_lists` |
+| H2 | Every truth set needs 180 valid days, counted from completeness only | `truth_assign` (180 days, completeness-only read) |
+| H3 | The drivers read the frozen fireworks list and refuse any other | `drivers::test_calendar` |
+| H4 | A missing p-value counts as p = 1; the family size does not change | `score::test_a_missing_p_value_counts_as_one`, `tests::test_decide_keeps_the_family_that_was_fixed` |
+| H5 | One module, `p1v2_tests.py`, builds every test; the gate, the power step and the real run use it. The run is `p1v2_run.py` | `test_p1v2_tests.py`, `test_p1v2_run.py` |
+| H6 | The gate states its own margins, checks the scorer against an independent one, plants effects and fails on missing p-values | the gate itself (result below) |
+| H7 | Lambda stops at any city outside discovery and at the target's own zone | `score::test_choose_lambda_minimises_network_mean`, `tests::test_a_zone_with_the_targets_own_city_stops` |
+| H8 | Models are saved; the hash covers data, settings and model; the 2027 step loads them and fits nothing | `score::test_saved_models_predict_the_same_and_cannot_be_edited`, `run::test_the_2027_year_uses_saved_models_and_frozen_cuts` |
+| H9 | Registered arms written, exploratory ones dropped (Amendment 10, M4). F1-ACAG has code but no data yet, see below | `run::test_robustness_and_factor_tables` |
+
+### Medium
+
+| # | what was done |
+|---|---|
+| M1 | The four rules are written and tested, also through the whole builder (`test_p1v2_build.py`). Three method checks remain, see below |
+| M2 | 60 km between stations |
+| M3 | The tail check covers every arm and has a variance |
+| M4 | One F* rule and one family rule, in `p1v2_spec.py` |
+| M5 | Order recorded, unchanged |
+| M6 | The gate tests both branches |
+| M7 | Extra noise term per point; the integral behind the form comparison now uses a grid that narrows on the peak |
+| M8 | An unhealthy fit is tried once more, then reported; the comparison goes on |
+| M9 | Balanced and corrected fits, k50 and the prior check are written; the calibration covers both forms, a covariate and the expected noise |
+| M10 | The guard compares the truth and the days that each k really used |
+| M11 | Seeds and monotone inputs equal the spec, and a test compares them |
+| M12 | A test moves the labels of one quarter; it fails without the rule |
+| M13 | Any input that copies the label, scaled, logged or shifted by a day, stops the fit, whatever its name |
+| M14 | Repeated city-days stop the fit |
+| M15 | Stations without a position of their own leave before the merge |
+| M16 | The assignment stops when the ledger or the truth split is older than the panel |
+
+### Low
+
+Closed: India by rule · screens before the merge · China's repeated highs over the whole record · registration record checked
+against OSF id, commit and choice file · excluded cities are neither discovery nor confirmation · the cap of 10 counts cities
+with a label · the plumbing check runs the real join and the real run · the Amendment 6 check reaches the labels · second
+optimiser in the bootstrap refits · cities that leave a test are counted · the scorer calls `check_fit_uses_past` · bootstrap
+seed from the spec · the run writes the power inputs and the year is checked · finer integration · a missing coastal
+correction stops the build.
+Kept and stated: Branch B power with redrawn networks is slightly optimistic; now it takes the spread from one-year scores.
+Two steps wait for the build itself: the direct-feed caches must be made again, and readable trial panels must be moved first
+(the assignment refuses to run while they exist).
+
+### Planted leaks
+
+Each case of plan 12.5 now has a test on the real path: station outside the k and truth changing with k in the scorer,
+confirmation rows in the lambda step, the same urban centre under another provider in the free estimate, UTC days at the
+join, a copied label under any name.
+
+### Found while fixing
+
+- The new check of the recalibration inside the scorer first treated two missing values as different. It would have stopped the
+  real run at the faulty CAMS week. Fixed before use.
+- A station record merged from two instruments ignored a method change of the second one. It now opens a new period.
+- Choosing the moderators started the 4,999-draw bootstrap for each candidate, although only the fitted slope is used. Now it
+  fits only. The rule of choice is unchanged.
+- A network could be left without any discovery city that has three inputs, and the run would have stopped there. It now takes
+  its lambda for k = 1, and the choice file lists it (Amendment 10, reading 14).
+- The free estimate's cities and the panel could have used different clocks without notice. The join now compares them.
+
+### Checks run on 2026-12-28
+
+| check | result |
+|---|---|
+| Plumbing: made-up panel of 24 networks through discovery, close and confirmation, with the real engine, twice | passes; both runs identical |
+| Engine against exact answers and against `wildmeta`, with the slow bootstrap tests | 10 of 10 |
+| Curve model on known curves | 4 of 4 |
+| Curve calibration, 200 fits | passes: no parameter departs from uniform ranks (chi-square, limit 0.01 shared over the parameters) |
+| Synthetic gate, both branches, 8, 12, 19 and 28 networks, 1,000 repeats each | 6 of 7 criteria pass; **city coverage does not** (below) |
+
+The engine step of the gate (56,000 jobs) ran on Kaggle with the same engine file (`p1v2_gate_kaggle.py`). R, `metafor` and
+`clubSandwich` had the versions of the author's machine; `Matrix` was 1.7-4 instead of 1.7-3. Fourteen reference jobs gave
+the same numbers to 8 decimals before each part started. Two of the four parts reached the time limit, so 8,451 jobs were
+finished on the author's machine. 406 jobs without a bootstrap and one with it were run on both and agree. No job failed; 60
+needed the wild bootstrap.
+
+### Result of the synthetic gate (finished 2026-12-29)
+
+- **False positives:** H1, H4, H-M1 and H5 are at or below 3.8 % at every size. H2 is at or below 4.9 % with 19 and 28 networks,
+  where it may be tested. With 8 networks it reaches 7.5 % and with 12 it reaches 5.7 % (branch A), which is why it is barred
+  below 19 networks. The chance of any false finding is at most 4.9 %.
+- **Planted effects:** found in 95 to 100 % of the repeats with 12 or more networks. No opposite effect was found.
+- **Bias, missing p-values, independent scorer:** pass.
+- **City coverage: fails.** The 90 % intervals of single cities hold the true value in 84.3 % (one station, M), 85.1 % (X, lambda
+  0.8) and 84.7 % (X, lambda 0.5) of 523 synthetic cities. The floor is 85 %. The estimates are those of 21 December; only the
+  bootstrap draws differ, and the Monte Carlo error is 1.6 points. Intervals not judged by the gate are worse: 78 % for H5 and
+  81 % for H4 with arm X. The cause is known: 30-day blocks miss part of the slow variation.
+- **What it touches:** intervals printed for single cities, and H3. The confirmatory tests take their error from the spread between
+  cities and networks, and their false-positive rates above hold with the short intervals in place.
+- **Decision needed from the author** before the code freeze: accept and disclose, or change the interval.
+
+### Still open
+
+| what | why | proposal |
+|---|---|---|
+| F1-ACAG | the ACAG files on disk cover Asia only; the global years 2019 to 2023 are not downloaded | download at night; until then the arm is skipped and listed as skipped |
+| Method checks: validated data only, without T640, cross-method truth | only the US feed names the method, and its hourly file holds no filter (FRM) stations, so cross-method truth cannot be built | drop the three by amendment |
+| Loaders for the 2027 year | the data do not exist yet | write them before the first 2027 file is read |
+| Labmate review | needs a person | author |

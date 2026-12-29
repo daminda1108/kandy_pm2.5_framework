@@ -51,7 +51,7 @@ def test_stan_data_pads_short_curves_and_refuses_gaps(cities):
     c = [dict(cities[0], k=[1, 2, 3], y=cities[0]["y"][:3], V=cities[0]["V"][:3, :3]), cities[1]]
     D = pc.stan_data(c)
     assert D["nk"] == [3, 5] and D["kval"] == [1, 2, 3, 5, 8]
-    np.testing.assert_allclose(D["L"][0][:3, :3] @ D["L"][0][:3, :3].T, c[0]["V"], atol=1e-6)
+    np.testing.assert_allclose(D["V"][0][:3, :3], c[0]["V"], atol=1e-6)
     with pytest.raises(ValueError, match="leading part"):
         pc.stan_data([dict(c[0], k=[1, 3, 5]), cities[1]])
 
@@ -70,7 +70,8 @@ def test_lkj_draws_have_the_right_spread():
 # -- the integral behind leave-one-city-out ------------------------------------------------------
 @pytest.mark.parametrize("form", ["power", "exponential"])
 @pytest.mark.parametrize("fixed", [True, False])
-def test_city_likelihood_matches_plain_monte_carlo(form, fixed):
+@pytest.mark.parametrize("sig", [0.0, 0.1])
+def test_city_likelihood_matches_plain_monte_carlo(form, fixed, sig):
     r = np.random.default_rng(2)
     k, m = np.array([1., 2, 3, 5]), np.array([-0.7, -1.2, 0.1])
     B = np.array([[0.4, 0, 0], [0.1, 0.5, 0], [0.05, -0.1, 0.0 if fixed else 0.3]])
@@ -82,9 +83,70 @@ def test_city_likelihood_matches_plain_monte_carlo(form, fixed):
     phi, g = 1 / (1 + np.exp(-x[:, 1])), np.exp(x[:, 2])[:, None]
     h = k ** -g if form == "power" else np.exp(-g * (k - 1))
     mu = x[:, [0]] + np.log(phi[:, None] + (1 - phi[:, None]) * h)
-    mc = np.log(stats.multivariate_normal(np.zeros(4), V).pdf(y - mu).mean())
-    got = pc.city_loglik(y, V, k, m[None], (B @ B.T)[None], form)[0]
+    mc = np.log(stats.multivariate_normal(np.zeros(4), V + sig ** 2 * np.eye(4)).pdf(y - mu).mean())
+    got = pc.city_loglik(y, V, k, m[None], (B @ B.T)[None], form, np.array([sig]))[0]
     assert abs(got - mc) < 0.03
+
+
+def test_integration_grid_is_fine_enough_at_small_noise():
+    """Code review: with precise scores the old grid (81 x 21) was too coarse."""
+    r = np.random.default_rng(4)
+    p = TRUE | dict(sig=0.02)
+    c = pc.simulate(r, p, [1] * 6, sd=0.04, rho=0.5)
+    S = np.diag([0.41, 1.0, 1.0])[None]
+    for z in c:
+        a, b = (pc.city_loglik(z["y"], z["V"], z["k"], np.array([[-0.75, -1.4, 0.0]]), S, "power", 0.02, *g)[0] for g in ((33, 3), (1201, 0)))
+        assert abs(a - b) < 0.01, (a, b)
+
+
+def test_k50_is_half_of_the_whole_fall():
+    for form in pc.FORMS:
+        phi, g = 0.3, 0.8
+        k = pc.k50(phi, g, form)
+        h = k ** -g if form == "power" else np.exp(-g * (k - 1))
+        assert np.isclose(np.log(phi + (1 - phi) * h), np.log(phi) / 2) and k > 1
+
+
+def test_priors_allow_every_plausible_curve():
+    """At k = 1 the monitor may help or harm; from 1 to 8 the error never rises, by nothing up to a factor of several."""
+    q = pc.prior_check(1500)
+    assert 0.5 < q["share_first_monitor_helps"] < 0.9 and q["change_k1_to_k8"][2] <= 0
+    assert q["theta1"][0] < np.log(0.1) and 0.2 < q["share_gain_over_half"] < 0.9, q
+
+
+def test_balanced_and_corrected_curves():
+    r = np.random.default_rng(0)
+    S = [score("a", (1, 2, 3), r), score("b", (1, 2, 3, 5), r), score("c", (1, 2, 3, 5, 8), r)]
+    assert [(o["city"], o["k"][-1], o["V"].shape[0]) for o in pc.curve_data(S, balanced=5)] == [("b", 5, 4), ("c", 5, 4)]
+    assert {o["k"][-1] for o in pc.curve_data(S, balanced=3)} == {3}
+    for s in S:
+        s["rows"] = pd.concat([s["rows"], s["rows"].assign(quantity="thstar", est=s["rows"].est - 1)])
+        s["vcov_star"] = dict(s["vcov"], V=s["vcov"]["V"] * 2)
+    S[1]["rows"].loc[(S[1]["rows"].quantity == "thstar") & (S[1]["rows"].k == 5), "est"] = np.nan
+    S[2]["vcov_star"] = None
+    a, b = pc.curve_data(S), pc.curve_data(S, star=True)
+    assert [o["city"] for o in b] == ["a"] and np.allclose(b[0]["y"], a[0]["y"] - 1) and np.allclose(b[0]["V"], 2 * a[0]["V"])
+    byn = {k: {"n": v} for k, v in {1: 0.8, 2: 0.5, 3: 0.8, 5: 0.8, 8: 0.8}.items()}
+    x, y = pc.curve_data(S, "X", byn), pc.curve_data(S, "X", {k: v["n"] for k, v in byn.items()})
+    assert all(np.array_equal(i["y"], j["y"]) for i, j in zip(x, y, strict=True))
+
+
+def test_an_unhealthy_fit_does_not_stop_the_comparison(monkeypatch, cities):
+    calls = []
+
+    class Fake:
+        def __init__(self, form):
+            self.form = form
+
+    def fake_fit(data, **kw):
+        calls.append(kw.get("adapt_delta"))
+        if data["form"] == 1:
+            raise pc.Unhealthy("bad", Fake("exponential"))
+        return Fake("power")
+    monkeypatch.setattr(pc, "fit", fake_fit)
+    monkeypatch.setattr(pc, "loglik", lambda f, D, thin=4: np.random.default_rng(0).normal(-5 if f.form == "power" else -1, 0.1, (2, 200, D["C"])))
+    r = pc.compare(cities)
+    assert r["choice"] == "power" and r["difference"] < 0 and list(r["unhealthy"]) == ["exponential"] and 0.995 in calls
 
 
 # -- sampling ------------------------------------------------------------------------------------
@@ -119,7 +181,7 @@ def test_a_refit_agrees_with_the_shortcut_where_the_shortcut_is_reliable(cities)
     ll = pc.loglik(pc.fit(D, **kw), D)
     r = az.loo(az.from_dict(posterior={"b0": ll[..., 0]}, log_likelihood={"y": ll}), pointwise=True)
     i = int(np.argmin(r.pareto_k.values))
-    assert r.pareto_k.values[i] < 0.6 and abs(pc.exact(c, None, i, "power", **kw) - r.loo_i.values[i]) < 0.25
+    assert r.pareto_k.values[i] < 0.6 and abs(pc.exact(c, None, i, "power", **kw)[0] - r.loo_i.values[i]) < 0.25
 
 
 @needs_stan
@@ -133,4 +195,4 @@ def test_one_point_fit_is_the_two_level_mean(cities):
 @pytest.mark.skipif(os.environ.get("P1V2_SLOW") != "1", reason="200 fits (~95 min); set P1V2_SLOW=1")
 def test_simulation_based_calibration():
     _, s = pc.sbc(200, 3)
-    assert s.p_uniform.min() > 0.01 / len(pc.PARS), s
+    assert s.p_uniform.min() > 0.01 / len(pc.SBC_PARS), s

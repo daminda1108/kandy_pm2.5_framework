@@ -49,6 +49,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import p1v2_screens as sc
 import p1v2_loaders as pl  # noqa: E402
 
 warnings.filterwarnings("ignore", category=FutureWarning)
@@ -61,7 +62,7 @@ UNITS = REPO / "data" / "processed" / "modular" / "openaq_archive" / "units"
 GHSL = P1 / "ghsl_ucdb.geojson"
 CACHE = P1 / "cache"
 
-RULES_VERSION = "p1v2-panel-2026-12-17-r22"      # r22 = code review 22 (frozen plan v2 §11.2 / v1 §2.2 QC)
+RULES_VERSION = "p1v2-panel-2026-12-28-r23"      # r22 = code review 22 (frozen plan v2 §11.2 / v1 §2.2 QC)
 W0, W1 = pd.Timestamp("2023-07-01"), pd.Timestamp("2026-06-30")      # amendment 1 (2026-12-17)
 MIN_HOURS = 18                       # legacy name: 75 % of a 24-h day (DAY_SHARE drives the rule)
 DAY_SHARE = 0.75                     # site-day valid if >= 75 % of the local day's hours (18/24, 18/23, 19/25)
@@ -104,6 +105,9 @@ CNEMC_FILL = True
 # Direct feeds read through p1v2_loaders. SIMAT is off by default: its clock is open by one hour (see p1v2_loaders).
 DIRECT = tuple(s for s in pl.SOURCES if s != "simat")
 DEFAULT_SOURCES = ",".join(("cnemc", "openaq") + DIRECT)
+
+# Amendment 10 (2026-12-28): India is out by rule; screens run before the merge; 60 km is measured between stations.
+EXCLUDED_ISO = {"IN": "excluded_country"}
 
 # Rule set. "r22" = the frozen plan (v2 §11.2 + v1 §2.2), the default. "legacy" = the rules as coded before review 22,
 # kept ONLY as a parity check: `build --rules legacy` must reproduce the pre-review cascade row for row.
@@ -377,14 +381,16 @@ def daily_from_hourly(h: pd.DataFrame, tz: str | None = None, day_share: float =
     return g[~(g.pm25 < DAY_MEAN_MIN)].reset_index(drop=True)
 
 
-def hourly_to_daily(df: pd.DataFrame, tz: str, integer_network: bool, hour_ending: bool = False):
+def hourly_to_daily(df: pd.DataFrame, tz: str, integer_network: bool, hour_ending: bool = False, repeated: bool = True):
     """Full per-site chain: QC -> local hourly -> repeated-high placeholders -> flat runs (>= 8 h decimal,
     >= 24 h integer series) -> local day. Returns (daily, stats); stats per site: n_valid_hours, long_run_share
-    (share of valid hours in runs >= 72 h), zero_share, neg_share."""
+    (share of valid hours in runs >= 72 h), zero_share, neg_share. repeated=False: the caller already took out the
+    repeated-high values (China, whose record comes month by month)."""
     d = df.copy()
     d["value"] = qc_values(d.value)
     h = to_local_hourly(d, tz, hour_ending).sort_values(["site_id", "t_hour"]).reset_index(drop=True)
-    h.loc[repeated_high_mask(h), "value"] = np.nan
+    if repeated:
+        h.loc[repeated_high_mask(h), "value"] = np.nan
     if len(h):
         long_ = flat_run_mask(h, LONG_RUN_H)
         flat = flat_run_mask(h, FLAT_RUN_H_INT if integer_network else FLAT_RUN_H)
@@ -691,7 +697,7 @@ def openaq_sites() -> pd.DataFrame:
                 have[d.name] = ys
     f["site_id"] = "oaq:" + f.loc_id.astype(int).astype(str)
     f["cached_years"] = f.loc_id.astype(int).astype(str).map(lambda x: have.get(x, []))
-    return pd.DataFrame(dict(site_id=f.site_id, src="openaq", src_id=f.loc_id.astype(int).astype(str),
+    return pd.DataFrame(dict(site_id=f.site_id, src="openaq", name=f["name"], src_id=f.loc_id.astype(int).astype(str),
                              provider=f.provider.astype(str), iso=f.iso.astype(str), lat=f.lat.astype(float),
                              lon=f.lon.astype(float), is_monitor=f.is_monitor.astype(bool),
                              dt_first=f.dt_first, dt_last=f.dt_last, cached_years=f.cached_years))
@@ -797,25 +803,63 @@ def _fill_hours(d: pd.DataFrame) -> pd.DataFrame:
     return x.assign(date=day).groupby(["site_id", "date"]).size().rename("n_fill").reset_index()
 
 
-def cnemc_pass(months: list[str] | None = None, force: bool = False) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+def _cnemc_scan(months: list[str]):
+    """First reading of the archive: per station its position, its median over the whole record, and the values >= 500 that fill
+    more than 0.5 % of all its hours (placeholders)."""
+    cnt, pos = [], []
+    for mth in months:
+        d = _cnemc_month(mth)[["station_id", "lat", "lon", "pm25", "datetime_utc"]].drop_duplicates()
+        if d.empty:
+            continue
+        v = pd.Series(np.round(qc_values(d.pm25), 3))
+        cnt.append(v.groupby([d.station_id.astype(str).to_numpy(), v.to_numpy()]).size())
+        pos.append(d.groupby(d.station_id.astype(str))[["lat", "lon"]].median())
+    c = pd.concat(cnt).groupby(level=[0, 1]).sum().rename_axis(["s", "v"]).rename("n").reset_index()
+    tot = c.groupby("s").n.transform("sum")
+    med = c[c.groupby("s").n.cumsum() >= tot / 2].groupby("s").v.first()
+    rep = c[(c.v >= REPEAT_HIGH) & (c.n > REPEAT_SHARE * tot)][["s", "v"]]
+    return pd.concat(pos).groupby(level=0).median(), med, pd.MultiIndex.from_frame(rep)
+
+
+def _cnemc_mask(d: pd.DataFrame, med: pd.Series, rep: pd.MultiIndex, city: pd.Series | None) -> np.ndarray:
+    """Hours of one month to remove: placeholders, and hours far above the station's median that no neighbour shares."""
+    v, s = np.round(qc_values(d.pm25), 3), d.station_id.astype(str)
+    out = np.asarray(pd.MultiIndex.from_arrays([s, v]).isin(rep))
+    if city is None:
+        return out
+    h = pd.DataFrame(dict(site_id=s.to_numpy(), value=np.where(out, np.nan, v), hour=(d.t_utc - pd.Timedelta(seconds=1)).dt.floor("h").to_numpy(),
+                          city=s.map(city).to_numpy()))
+    hot = h.value > np.maximum(sc.HIGH_ABS, sc.HIGH_REL * h.site_id.map(med))
+    for (c, _), g in h[h.city.isin(h.city[hot].dropna()) & h.hour.isin(h.hour[hot])].groupby(["city", "hour"]):
+        out[g.index.to_numpy()] |= sc.relative_high(g, med)
+    return out
+
+
+def cnemc_pass(months: list[str] | None = None, force: bool = False, city_of=None, unit: str = "") -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """One pass over the local CNEMC archive (window months; stored month = CST month). Returns
     (stations, daily, o3_by_local_hour). Each month runs the SAME QC chain as the other sources (hourly_to_daily:
     bounds, sentinels, repeated highs, flat runs, day rule); the network is integer-resolution unless the month's
     median station integer share is < INT_SHARE. Runs crossing a month boundary are counted per month (a 72-h run
     split at the boundary may be under-counted). Cached under data/processed/p1v2/cache/ with the QC parameters;
-    a cache built under other parameters is rebuilt, never reused (gotcha #109)."""
+    a cache built under other parameters is rebuilt, never reused (gotcha #109). city_of(stations) -> city per station, for
+    the rule that compares a station with its neighbours; unit names it in the cache key."""
     CACHE.mkdir(parents=True, exist_ok=True)
     fs, fd, fo = CACHE / "cnemc_stations.parquet", CACHE / "cnemc_daily.parquet", CACHE / "cnemc_o3hour.parquet"
     fk = CACHE / f"cnemc_cache_key{'_legacy' if RULES == 'legacy' else ''}.json"
     if RULES == "legacy":
         fs, fd, fo = (x.with_name(x.stem + "_legacy.parquet") for x in (fs, fd, fo))
-    key_ok = fk.exists() and json.loads(fk.read_text(encoding="utf-8")) == json.loads(json.dumps(_cnemc_key()))
+    key = _cnemc_key() if RULES == "legacy" else {**_cnemc_key(), "neighbours": unit if city_of else None}
+    key_ok = fk.exists() and json.loads(fk.read_text(encoding="utf-8")) == json.loads(json.dumps(key))
     if not force and key_ok and fs.exists() and fd.exists() and fo.exists():
         return pd.read_parquet(fs), pd.read_parquet(fd), pd.read_parquet(fo)
     if not key_ok and fs.exists():
         print("  cnemc: cache built under other QC parameters -> rebuilding", flush=True)
     months = months or [p.strftime("%Y-%m") for p in pd.period_range(W0, W1, freq="M")]
     st, dl, o3, stats, dup_rows, n_rows = [], [], [], [], 0, 0
+    if RULES != "legacy":
+        have = [m for m in months if (CNEMC_RAW / f"{m}.parquet").exists() or CNEMC_FILL]
+        pos, med, rep = _cnemc_scan(have)
+        city = None if city_of is None else city_of(pos.reset_index(names="station_id").assign(iso="CN")).set_axis(pos.index)
     for mth in months:
         f = CNEMC_RAW / f"{mth}.parquet"
         d = _cnemc_month(mth) if f.exists() or CNEMC_FILL else pd.DataFrame()
@@ -827,12 +871,15 @@ def cnemc_pass(months: list[str] | None = None, force: bool = False) -> tuple[pd
         d = d.drop_duplicates()                                    # exact duplicate rows (~35 %)
         dup_rows += n0 - len(d)
         d["t_utc"] = cnemc_stored_to_utc(d.datetime_utc)
+        if RULES != "legacy":
+            d = d.reset_index(drop=True)
+            d.loc[_cnemc_mask(d, med, rep, city), "pm25"] = np.nan
         d["site_id"] = "cnemc:" + d.station_id.astype(str)
         st.append(d.groupby("site_id").agg(lat=("lat", "median"), lon=("lon", "median"),
                                            n=("pm25", "count"), nint=("pm25", lambda v: int((v == v.round()).sum()))))
         ish = (st[-1].nint / st[-1].n.clip(lower=1)).median()
         dd, stt = hourly_to_daily(d[["site_id", "t_utc"]].assign(value=d.pm25.to_numpy()), "Asia/Shanghai",
-                                  integer_network=bool(ish >= INT_SHARE), hour_ending=HOUR_ENDING["cnemc"])
+                                  integer_network=bool(ish >= INT_SHARE), hour_ending=HOUR_ENDING["cnemc"], repeated=RULES == "legacy")
         if CNEMC_FILL:
             if "fill" in d:
                 dd = dd.merge(_fill_hours(d), on=["site_id", "date"], how="left")
@@ -864,7 +911,7 @@ def cnemc_pass(months: list[str] | None = None, force: bool = False) -> tuple[pd
     S["dup_rows_share_archive"] = dup_rows / max(n_rows, 1)
     for x, p_ in ((S, fs), (D, fd), (O, fo)):
         _atomic_parquet(x, p_)
-    _atomic_text(json.dumps(_cnemc_key()), fk)
+    _atomic_text(json.dumps(key), fk)
     print(f"  cnemc: {meta}", flush=True)
     return S, D, O
 
@@ -944,12 +991,50 @@ def candidates(diam_km: float = PROXY_DIAM_KM, min_sites: int = MIN_SITES) -> pd
     return g
 
 
+# ── screens ───────────────────────────────────────────────────────────────────────────────────
+def city_cams() -> dict:
+    """City -> daily CAMS PM2.5 (raw, model values), for the malfunction screen."""
+    import p1v2_drivers as dr
+    if not dr.OUT.exists():
+        raise SystemExit(f"{dr.OUT} is missing: the malfunction screen needs the daily CAMS table (p1v2_drivers.py build)")
+    d = pd.read_parquet(dr.OUT, columns=["city", "date", "cams_pm25"])
+    return {c: g.set_index("date").cams_pm25 for c, g in d.groupby("city")}
+
+
+def drop_high(raws: dict, ending: pd.Series) -> None:
+    """Station-relative high rule on the hourly records of one city, in place."""
+    h = pd.concat([pd.DataFrame(dict(site_id=s, value=qc_values(r.value),
+                                     hour=(r.t_utc - pd.Timedelta(seconds=int(ending[s]))).dt.floor("h"))) for s, r in raws.items()],
+                  ignore_index=True)
+    bad, i = sc.relative_high(h), 0
+    for s, r in raws.items():
+        m = bad[i:i + len(r)]
+        i += len(r)
+        if m.any():
+            raws[s] = r.assign(value=np.where(m, np.nan, r.value))
+
+
+def screen_city(g: pd.DataFrame, daily: pd.DataFrame, cams: pd.Series | None, malfunction: bool = True) -> pd.Series:
+    """site_id -> 'malfunction', 'step' or ''. The correlations are not kept: they would be PM2.5 statistics of a network that
+    may still be unscored."""
+    ids = g.site_id.tolist()
+    D = dist_matrix(g.lat, g.lon)
+    out = pd.Series("", index=ids)
+    s = sc.steps(daily, ids, D)
+    out[s.site_id[s["drop"]]] = "step"
+    if malfunction:
+        m = sc.malfunction(daily, ids, D, cams)
+        out[m.site_id[m["drop"]]] = "malfunction"
+    return out
+
+
 # ── build ─────────────────────────────────────────────────────────────────────────────────────
 def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_days: int = MIN_SITE_DAYS,
-          limit_sources: str = DEFAULT_SOURCES, force_cnemc: bool = False) -> pd.DataFrame:
+          limit_sources: str = DEFAULT_SOURCES, force_cnemc: bool = False, malfunction: bool = True) -> pd.DataFrame:
     if (Path(out) / "assignment.json").exists():
         raise SystemExit(f"{out} is already assigned and sealed: build a new panel in another folder")
     t0 = time.time()
+    cams = city_cams() if malfunction and not proxy and RULES != "legacy" else None
     srcs = set(limit_sources.split(","))
     casc = []
 
@@ -963,7 +1048,8 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
     # R0: everything on disk in the window
     parts = []
     if "cnemc" in srcs:
-        CS, CD, CO = cnemc_pass(force=force_cnemc)
+        CS, CD, CO = cnemc_pass(force=force_cnemc, city_of=(lambda s: proxy_cities(s, diam_proxy)) if proxy else (lambda s: ucdb_cities(s)[0]),
+                                unit=f"proxy {diam_proxy:g} km" if proxy else "ucdb")
         CS = CS.assign(src="cnemc", provider="CNEMC", iso="CN", src_id=CS.site_id.str[6:])
         parts.append(CS[["site_id", "src", "src_id", "provider", "iso", "lat", "lon", "int_share",
                          "long_run_share", "zero_share", "neg_share"]])
@@ -975,13 +1061,15 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
         rep = pl.replaced_by_direct(label_sites(O.reset_index(drop=True)), srcs).to_numpy()
         if rep.any():
             print(f"  openaq: {int(rep.sum()):,} sites left out, their network is read from its own feed", flush=True)
-        parts.append(O[~rep][["site_id", "src", "src_id", "provider", "iso", "lat", "lon", "cached_years"]])
+        parts.append(O[~rep][["site_id", "src", "src_id", "provider", "name", "iso", "lat", "lon", "cached_years"]])
     for s in pl.SOURCES:
         if s in srcs:
             parts.append(pl.cached_sites(s)[pl.SITE_COLS + ["file"]])
     S = pd.concat(parts, ignore_index=True)
     S["status"], S["reason"] = "kept", ""
-    S["siting_class"] = S.siting_class if "siting_class" in S else np.nan
+    S["siting_class"] = S.siting_class.astype(object) if "siting_class" in S else np.nan
+    if RULES != "legacy" and "name" in S:                 # Japan and Korea publish the type; OpenAQ does not carry it
+        S["siting_class"] = S.siting_class.fillna(sc.station_class(S))
     S = label_sites(S)
     step("R0", "sites on disk with data in the window", S)
 
@@ -993,6 +1081,11 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
     S.loc[S.reason == "not_reference:", "reason"] = "not_reference"
     drop(S.grade == "invalid_iso", "invalid_iso")
     drop(S.grade == "review", "grade_review")
+    if RULES != "legacy":
+        for iso, why in EXCLUDED_ISO.items():
+            drop(S.iso == iso, why)
+        # MonitorAr gives all stations of Rio one point: without a position of its own a station cannot be used or merged
+        drop((S.src == "monitorar") & (S.groupby(["src", "lat", "lon"]).site_id.transform("size") >= 3), "no_own_position")
     K = S[S.status == "kept"]
     assert_network_labels(K)
     step("R1", "reference allow-list (confirmed grade), ISO-3166 network labels", K, nets=K.network.nunique())
@@ -1054,13 +1147,16 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
     daily_parts, stat_parts = [], []
     for city, g in S[S.status == "kept"].groupby("city"):
         tz = cen.at[city, "tz"]
-        for r in g.itertuples():
-            if r.src == "cnemc":
-                continue
+        raws = {}
+        for r in g[g.src != "cnemc"].itertuples():
             raw = (pl.cached_hourly(r.src, r.file) if r.src in pl.SOURCES
                    else openaq_load(r.src_id, list(r.cached_years)))
-            if raw.empty:
-                continue
+            if len(raw):
+                raws[r.site_id] = raw
+        if RULES != "legacy" and raws:
+            drop_high(raws, g.set_index("site_id").src.map({**pl.HOUR_ENDING, **HOUR_ENDING}))
+        for r in g[g.site_id.isin(list(raws))].itertuples():
+            raw = raws[r.site_id]
             dd, stt = hourly_to_daily(raw.assign(site_id=r.site_id), tz, net_int.get(r.network, False),
                                       hour_ending={**pl.HOUR_ENDING, **HOUR_ENDING}[r.src])
             daily_parts.append(dd)
@@ -1077,7 +1173,21 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
         S[c] = S.site_id.map(STATS[c]).fillna(old).fillna(0.0)
     drop(~S.site_id.isin(DAILY.site_id.unique()) & S.city.notna(), "no_data_in_window")
 
-    # R3 merge, per city
+    if RULES != "legacy":                                 # before the merge, so that no bad record becomes part of a good one
+        mean_ = DAILY[DAILY.complete].groupby("site_id").pm25.mean()
+        drop(S.long_run_share > LONG_RUN_SHARE, "flat_runs_ge72h")
+        cm = S[S.status == "kept"].assign(m=S.site_id.map(mean_)).groupby("city").m.median()
+        ratio = S.site_id.map(mean_) / S.city.map(cm)
+        drop(S.city.notna() & ratio.notna() & ~ratio.between(*LEVEL_BAND), "level_outside_fifth_to_5x")
+        why = pd.concat([screen_city(g, DAILY[DAILY.site_id.isin(g.site_id)], None if cams is None else cams.get(city), malfunction)
+                         for city, g in S[S.status == "kept"].groupby("city")])
+        for reason in ("malfunction", "step"):
+            drop(S.site_id.isin(why.index[why == reason]), reason)
+        K = S[S.status == "kept"]
+        step("R3", f"QC before the merge: flat runs, level [{LEVEL_BAND[0]:.3g}, {LEVEL_BAND[1]:g}], malfunction, step", K,
+             K.city.nunique(), K.network.nunique())
+
+    # merge, per city
     S["merged_into"], S["merge_reason"] = S.site_id, ""
     merged_daily = []
     for city, g in S[S.status == "kept"].groupby("city"):
@@ -1092,28 +1202,27 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
     if RULES != "legacy":
         drop(S.city.notna() & (S.network != S.city_network), "minority_network_in_city")
     K = S[S.status == "kept"]
-    step("R3", "merge < 100 m / identical coords; duplicate feed (<= 1 km)"
+    step("R3" if RULES == "legacy" else "R4", "merge < 100 m / identical coords; duplicate feed (<= 1 km)"
          + ("" if RULES == "legacy" else "; one network per city"), K,
          K.city.nunique(), K.network.nunique())
 
-    # R4 QC
+    # R4 QC (legacy), zero-clip flag and ozone phase
     long_ex = S.long_run_share > LONG_RUN_SHARE                        # every network (rules §9; r22)
     if RULES == "legacy":
         long_ex &= ~S.network.map(net_int).fillna(False).astype(bool)
     drop(long_ex, "flat_runs_ge72h")
-    mean_ = MD[MD.complete].groupby("site_id").pm25.mean()
-    S["mean_pm25"] = S.site_id.map(mean_)
-    cm = S[S.status == "kept"].groupby("city").mean_pm25.median()
-    ratio = S.mean_pm25 / S.city.map(cm)
     if RULES == "legacy":                       # pre-r22: a site with no complete day fell here (mislabelled)
+        mean_ = MD[MD.complete].groupby("site_id").pm25.mean()
+        S["mean_pm25"] = S.site_id.map(mean_)
+        cm = S[S.status == "kept"].groupby("city").mean_pm25.median()
+        ratio = S.mean_pm25 / S.city.map(cm)
         drop(S.city.notna() & ~ratio.between(*LEVEL_BAND), "level_outside_third_to_3x")
-    else:
-        drop(S.city.notna() & ratio.notna() & ~ratio.between(*LEVEL_BAND), "level_outside_fifth_to_5x")
     neg_net = S[S.status == "kept"].groupby("network").neg_share.max() > 0        # network reports negatives
     S["zero_clip"] = (S.zero_share > ZERO_CLIP_SHARE) & (S.neg_share == 0) & S.network.map(neg_net).fillna(False).astype(bool)
     drop(S.network.map(lambda n: not o3_ok.get(n, True)), "network_ozone_phase")
     K = S[S.status == "kept"]
-    step("R4", f"QC (flat runs >= 72 h, level band [{LEVEL_BAND[0]:.3g}, {LEVEL_BAND[1]:g}], O3 phase)", K,
+    step("R4" if RULES == "legacy" else "R4b", f"QC (flat runs >= 72 h, level band [{LEVEL_BAND[0]:.3g}, {LEVEL_BAND[1]:g}], O3 phase)"
+         if RULES == "legacy" else "ozone phase of the network", K,
          K.city.nunique(),
          K.network.nunique())
 
@@ -1136,14 +1245,16 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
     rows = []
     for city, g in K.groupby("city"):
         net = g.network.value_counts()
-        diam = diameter_km(g.lat.to_numpy(), g.lon.to_numpy())
-        if polys is not None:
-            pr = polys.set_index("city")
-            diam = max(diam, float(pr.at[city, "diameter_km"])) if city in pr.index else diam
+        diam = diameter_km(g.lat.to_numpy(), g.lon.to_numpy())              # between stations (Amendment 10, M1)
+        outline = np.nan
+        if polys is not None and city in set(polys.city):
+            outline = float(polys.set_index("city").at[city, "diameter_km"])
+            if RULES == "legacy":
+                diam = max(diam, outline)
         d = MD[MD.site_id.isin(g.site_id)]
         sd = scored_days(d, g, TRUTH_MIN, BLOCK_KM)
         rows.append(dict(city=city, iso=g.iso.iloc[0], network=net.index[0], n_networks=len(net),
-                         network_share=float(net.iloc[0] / len(g)), n_sites=len(g), diameter_km=round(diam, 2),
+                         network_share=float(net.iloc[0] / len(g)), n_sites=len(g), diameter_km=round(diam, 2), outline_diameter_km=round(outline, 2),
                          scored_days=len(sd), lat=g.lat.mean(), lon=g.lon.mean(), tz=cen.at[city, "tz"],
                          integer_network=net_int.get(net.index[0]), unit=("proxy" if proxy else "ucdb"),
                          n_zero_clip=int(g.zero_clip.sum())))
@@ -1188,6 +1299,8 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
     out.mkdir(parents=True, exist_ok=True)
     (out / "daily").mkdir(exist_ok=True)
     keep_c = CT[CT.fail.isin(["", "cap_excess"])].city
+    BR = pd.concat([pl.cached_breaks(s) for s in pl.SOURCES if s in srcs] or [pd.DataFrame(columns=["site_id", "t"])])
+    BR = BR.assign(site_id=BR.site_id.map(S.set_index("site_id").merged_into).fillna(BR.site_id))      # a merged record changes with any of its parts
     written = []
     for c in keep_c:
         ids = S[(S.city == c) & (S.status == "panel")].site_id
@@ -1195,8 +1308,12 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
         p = out / "daily" / f"{re.sub(r'[^A-Za-z0-9_+.-]', '_', c)}.parquet"
         if RULES != "legacy":                               # hours from the second CNEMC copy; 0 for every other source
             d["n_fill"] = d["n_fill"].fillna(0).astype(int) if "n_fill" in d else 0
+            d["period"] = 0                                 # periods between documented changes of a station (plan 3.3)
+            for s_, b_ in BR[BR.site_id.isin(ids)].groupby("site_id"):
+                m_ = d.site_id == s_
+                d.loc[m_, "period"] = sc.period_of(d.date[m_], b_.t.dt.tz_convert(cen.at[c, "tz"]).dt.tz_localize(None))
         _atomic_parquet(d[["city", "site_id", "date", "pm25", "n_hours", "complete"]
-                          + (["n_fill"] if RULES != "legacy" else [])], p)
+                          + (["n_fill", "period"] if RULES != "legacy" else [])], p)
         written.append(p)
     # a daily file left by an earlier build (a city that no longer qualifies) would sit beside the new panel,
     # outside the manifest, and be read by anything that globs daily/ (found in review 22: px_SG_+001.36_+0103.82)
@@ -1225,7 +1342,8 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
                            elig_window=[str(ELIG_W0.date()), str(ELIG_W1.date())], sentinels=list(SENTINELS),
                            repeat_high=REPEAT_HIGH, repeat_share=REPEAT_SHARE, day_mean_min=DAY_MEAN_MIN,
                            flat_run_h_int=FLAT_RUN_H_INT, level_band=list(LEVEL_BAND), city_buffer_km=CITY_BUFFER_KM,
-                           hour_ending=HOUR_ENDING, cnemc_fill=CNEMC_FILL, zero_clip_share=ZERO_CLIP_SHARE,
+                           hour_ending=HOUR_ENDING, cnemc_fill=CNEMC_FILL,
+                           malfunction_screen=cams is not None, excluded_iso=sorted(EXCLUDED_ISO), zero_clip_share=ZERO_CLIP_SHARE,
                            min_hours=MIN_HOURS, merge_m=MERGE_M, dup=DUP, min_sites=MIN_SITES, k_max=K_MAX,
                            max_diam_km=MAX_DIAM_KM, min_scored_days=MIN_SCORED_DAYS, min_site_days=min_site_days,
                            truth_min=TRUTH_MIN, block_km=BLOCK_KM, cap=CAP, seed=SEED, qc_low=LOW, qc_high=HIGH,
@@ -1259,6 +1377,7 @@ def main() -> int:
     b.add_argument("--sources", default=DEFAULT_SOURCES)
     b.add_argument("--out", default="")
     b.add_argument("--force-cnemc", action="store_true")
+    b.add_argument("--no-malfunction-screen", action="store_true", help="robustness check only; needs its own --out")
     b.add_argument("--min-sites", type=int, default=MIN_SITES)
     b.add_argument("--k-max", type=int, default=K_MAX, help="largest station count k the curve needs per city")
     b.add_argument("--truth-min", type=int, default=TRUTH_MIN)
@@ -1279,7 +1398,9 @@ def main() -> int:
     out = Path(a.out) if a.out else P1 / ("panel_proxy" if a.proxy else "panel")
     if a.rules == "legacy" and not a.out:
         out = out.with_name(out.name + "_legacy")
-    build(a.proxy, out, a.proxy_diam_km, msd, a.sources, a.force_cnemc)
+    if a.no_malfunction_screen and not a.out:
+        raise SystemExit("--no-malfunction-screen is a robustness check: give it its own --out")
+    build(a.proxy, out, a.proxy_diam_km, msd, a.sources, a.force_cnemc, not a.no_malfunction_screen)
     return 0
 
 

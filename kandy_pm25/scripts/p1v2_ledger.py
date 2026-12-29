@@ -214,6 +214,18 @@ def scan(scratch=(), roots=None, out: Path = OUT):
     return ev, un, lg
 
 
+def newer_than(t: float, roots=None) -> list[str]:
+    """Result tables on disk written after time t that a scan would read (the panel's own files apart)."""
+    out = []
+    for root, pre in roots or [(DP, ""), (REPO / "results", "results/")]:
+        for p in Path(root).rglob("*"):
+            if p.suffix.lower() in (".csv", ".parquet") and p.is_file() and p.stat().st_mtime > t:
+                rel = pre + p.relative_to(root).as_posix()
+                if classify(rel) == "scan" and kind(rel) != "qc":
+                    out.append(rel)
+    return sorted(out)
+
+
 def nearest(c: pd.DataFrame, ev: pd.DataFrame):
     if not len(ev):
         return np.full(len(c), np.inf), np.array([""] * len(c), dtype=object)

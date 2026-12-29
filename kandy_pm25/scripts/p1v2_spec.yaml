@@ -13,7 +13,7 @@ plan_sha256_prefix: "3e215b8e"
 amendments: ["docs/p1v2_plan/14_AMENDMENT_2026-12-18.md", "docs/p1v2_plan/15_AMENDMENT_2026-12-23.md",
              "docs/p1v2_plan/16_AMENDMENT_2026-12-24.md", "docs/p1v2_plan/17_AMENDMENT_2026-12-27.md",
              "docs/p1v2_plan/18_AMENDMENT_2026-12-27b.md", "docs/p1v2_plan/19_AMENDMENT_2026-12-27c.md",
-             "docs/p1v2_plan/20_AMENDMENT_2026-12-27d.md"]
+             "docs/p1v2_plan/20_AMENDMENT_2026-12-27d.md", "docs/p1v2_plan/21_AMENDMENT_2026-12-28.md"]
 
 # ── novelty statement (plan §2; citations completed 2026-12-23, Amendment 4) ───────────────────────────────────────────────────────
 novelty: |
@@ -160,7 +160,7 @@ free_estimate:
     deterministic: true
     force_col_wise: true
     seeds: [1, 2, 3, 4, 5]
-    monotone_increasing: ["cams_pm25_mean", "cams_pm25_3d_mean"]
+    monotone_increasing: ["cams_pm25", "cams_pm25_3d"]      # the feature names of p1v2_free.py: UC mean and its 3-day mean
   time_block: {unit: "calendar_quarter", margin_days: 14}
   # A2: candidates and choice rule, applied once on D. Delta = network-weighted mean over D cities of
   # log(MSE_candidate / MSE_current), LONO + 300 km, time-blocked. A switch needs the bootstrap upper bound < 0.

@@ -116,6 +116,42 @@ def test_leak_recalibration_using_day_t(monkeypatch):
         pa.check_fit_uses_past(leaky(M, F), M, F, [50, 120])
 
 
+def _changed_arms(monkeypatch, change):
+    """The scorer with one line of the arms replaced: is the leak seen in the arrays that are scored?"""
+    real = pa.arms
+
+    def arms(Y, F, subsets):
+        M, R, b = real(Y, F, subsets)
+        return change(Y, F, subsets, M, R), b
+    monkeypatch.setattr(pa, "arms", lambda *a: (*arms(*a)[0], arms(*a)[1]))
+
+
+def test_planted_same_day_recalibration_is_caught_in_the_scorer(monkeypatch):
+    def leaky(M, F):
+        return pd.DataFrame(np.log(np.maximum(M, 1)) - np.log(np.maximum(F, 1))[:, None]).rolling(90, min_periods=1).median().to_numpy()
+    monkeypatch.setattr(pa, "recal_beta", leaky)
+    with pytest.raises(pa.LeakError, match="depends on station data"):
+        ps.score_city(_gauss_city(n_days=300), "F1", B=0)
+
+
+def test_planted_truth_that_changes_with_k_is_caught_in_the_scorer(monkeypatch):
+    """The input stations are taken out of the truth: its days then depend on k."""
+    real, ci = ps.pa.arms, _gauss_city(n_days=300)
+
+    def arms(Y, F, subsets):
+        Y[5 * len(subsets[0]):5 * len(subsets[0]) + 40, 0] += 100.0                   # the truth station is edited while an arm is built
+        return real(Y, F, subsets)
+    monkeypatch.setattr(pa, "arms", arms)
+    out = ps.score_city(ci, "F1", B=0)                                                # the truth was fixed before the arms ran ...
+    monkeypatch.undo()
+    a, b = (x["rows"].query("quantity == 'theta' and arm == 'M'").est.to_numpy() for x in (out, ps.score_city(_gauss_city(n_days=300), "F1", B=0)))
+    assert np.allclose(a, b)                                                          # ... so nothing changes
+    h = iter(range(100))
+    monkeypatch.setattr(pa, "_hash", lambda x: str(next(h)))                          # and a truth that does differ stops the run
+    with pytest.raises(pa.LeakError):
+        ps.score_city(ci, "F1", B=0)
+
+
 def test_leak_truth_changes_with_k():
     with pytest.raises(pa.LeakError):
         pa.check_same_across_k({1: ("a", "x"), 3: ("b", "x")})
@@ -207,6 +243,73 @@ def _toy_frame(n=600, seed=0):
     return df
 
 
+def _panel_frame(days=504):
+    """Three networks far apart; the label follows CAMS."""
+    rng, out = np.random.default_rng(0), []
+    for i, c in enumerate("abcd"):
+        d = _toy_frame(n=days, seed=i).assign(city=c, date=pd.date_range("2024-01-01", periods=days))
+        out.append(d)
+    F = pd.concat(out, ignore_index=True)
+    F["label"] += rng.normal(0, 1, len(F))
+    t = pd.DataFrame(dict(city=list("abcd"), network=["A", "B", "C", "D"], lat=[0, 20, 40, -30], lon=[0, 20, 40, 100], is_d=[True] * 3 + [False],
+                          is_cn=[False] * 3 + [True]))
+    return F, pf.CityMeta(t)
+
+
+def test_time_block_drops_the_target_quarter():
+    """Code review M12: nothing failed when the rule was taken out. Labels of one quarter are moved; the target city's
+    estimates of that quarter must not notice, those of the others must."""
+    F, m = _panel_frame()
+    G = F.copy()
+    q = pd.PeriodIndex(G.date, freq="Q") == pd.Period("2024Q3")
+    G.loc[q & (G.city != "a"), "label"] += 50
+    a, b = (pf.free_estimates(x, m, ["a"], kinds=("F1lin", "F1std"), n_seeds=1) for x in (F, G))
+    s = pd.PeriodIndex(a.date, freq="Q") == pd.Period("2024Q3")
+    assert np.allclose(a.F1lin[s], b.F1lin[s])
+    assert np.isclose(a.F1lin[~s], b.F1lin[~s]).mean() < 0.02 and (b.F1std[s] - a.F1std[s]).mean() > 3               # the unblocked fit does notice
+
+
+def test_saved_models_predict_the_same_and_cannot_be_edited(tmp_path):
+    F, m = _panel_frame()
+    r = pf.free_estimates(F, m, ["d"], kinds=("F1", "F1log", "F1lin"), n_seeds=1, final=True)
+    pf.save_models(r.attrs["models"], tmp_path)
+    fits = r.attrs["fits"]
+    new = F[F.city == "d"].assign(date=lambda x: x.date + pd.Timedelta(days=2000)).drop(columns="label")
+    M = pf.load_models(tmp_path, fits.model_sha)
+    p = pf.apply_models(new, fits, M, m, ["d"])
+    tr = F[F.city.isin(m.training_cities("D", labelled=set("abc")))]
+    assert np.allclose(p.F1, pf.fit_predict(tr, new, list(pf.FEATURES), "F1", n_seeds=1))
+    with pytest.raises(pf.LeakError, match="not after"):
+        pf.apply_models(F[F.city == "d"], fits, M, m, ["d"])                          # days inside the training window
+    f = tmp_path / f"{fits.model_sha.iloc[0]}.json"
+    f.write_bytes(f.read_bytes().replace(b"F1", b"F2", 1))
+    with pytest.raises(pf.LeakError, match="changed after"):
+        pf.load_models(tmp_path, fits.model_sha)
+
+
+def test_a_copy_of_the_label_is_caught_whatever_its_name():
+    F, m = _panel_frame()
+    for bad in (F.label * 2 + 1, F.groupby("city").label.shift(1), np.log(F.label.clip(lower=1))):
+        with pytest.raises(pf.LeakError, match="copy the label"):
+            pf.free_estimates(F.assign(era5_rh=bad.fillna(0)), m, ["a"], kinds=("F1lin",))
+    with pytest.raises(pf.LeakError, match="twice"):
+        pf.free_estimates(pd.concat([F, F.iloc[:3]]), m, ["a"], kinds=("F1lin",))
+
+
+def test_cap_of_ten_counts_cities_that_have_a_label():
+    n = 14
+    t = pd.DataFrame(dict(city=[f"b{i:02d}" for i in range(n)] + ["a"], network=["B"] * n + ["A"], lat=[40.0] * n + [0.0], lon=0.0, is_d=True, is_cn=False))
+    got = pf.CityMeta(t).training_cities("A", labelled={f"b{i:02d}" for i in range(4, n)})
+    assert got == [f"b{i:02d}" for i in range(4, n)]
+
+
+def test_region_arm_leaves_the_region_out():
+    t = _meta().table.assign(subregion=["x", "x", "y", "x", "z", "z"])
+    assert pf.CityMeta(t).training_cities("A", region=True) == ["e1"]
+    with pytest.raises(ValueError, match="subregion"):
+        _meta().training_cities("A", region=True)
+
+
 def test_lgbm_deterministic_and_monotone():
     pytest.importorskip("lightgbm")
     tr = _toy_frame(); te = _toy_frame(seed=1).iloc[:50].copy()
@@ -230,10 +333,9 @@ def test_holm_and_gate():
     assert out["H2"] and not out["H3"]
 
 
-def test_count_rules():
-    assert pm.membership(19, 19, 0.4) == ["H2"]
-    assert pm.membership(18, 18, 0.4) == []
-    assert pm.membership(20, 20, 0.6) == ["H2", "H3", "H4", "HM1"]
+def test_a_missing_p_value_counts_as_one():
+    assert pm.holm({"a": 0.012, "b": np.nan, "c": 0.024, "d": 0.9}) == {"a": True, "b": False, "c": False, "d": False}       # 4 members, not 3
+    assert pm.family(np.nan, {"H2": 1e-9}) == {"H1": False, "H2": False}
 
 
 def test_pooled_v_and_margins():
@@ -252,7 +354,15 @@ def test_choose_lambda_minimises_network_mean():
     for net in range(4):
         for lam in pa.LAMBDA_GRID:
             rows.append(dict(city=f"c{net}", network=net, k=1, lam=lam, est=(lam - 0.6) ** 2))
-    assert pm.choose_lambda(pd.DataFrame(rows))[1] == pytest.approx(0.6)
+    d = pd.DataFrame(rows)
+    assert pm.choose_lambda(d, set(d.city))[1] == pytest.approx(0.6)
+    with pytest.raises(pm.LeakError):
+        pm.choose_lambda(d, {"c0", "c1"})                                             # a confirmation row in the frame
+    with pytest.raises(pm.LeakError):
+        pm.lambda_table(d, set(d.city), {0: ["c0", "c1"]})                            # the target's own city in its fit
+    e = d.assign(est=np.where(d.network == 3, (d.lam - 0.2) ** 2, d.est))
+    t = pm.lambda_table(e, set(e.city), {3: ["c0", "c1"], 0: ["c3"]})
+    assert t[1] == {3: pytest.approx(0.6), 0: pytest.approx(0.2)}
 
 
 def _r_engine_available() -> bool:
@@ -292,10 +402,10 @@ def test_engine_constants_match_spec():
     import p1v2_spec as pspec
     eng = pspec.load_spec()["engine"]
     src = pm.R_SCRIPT.read_text(encoding="utf-8")
-    call = re.search(r"cwb <- tryCatch\(cwb_wald\((.*?)error = function", src, re.S).group(1)
+    call = re.search(r"cwb <- tryCatch\(cwb_wald\((.*?)\n\s*error = function\(e\) e\)", src, re.S).group(1)
     assert f"R = {eng['cwb_R']}" in call and f"seed = {eng['cwb_seed']}" in call
     assert f'auxiliary_dist = "{eng["wildmeta_weights"]}"' in call
-    assert f"rob$ddf < {eng['cr2_min_df']}" in src
+    assert f"rdf < {eng['cr2_min_df']}" in src
     assert f'res$cwb_weights <- "{eng["wildmeta_weights"]}"' in src
 
 
@@ -342,4 +452,4 @@ def test_cwb_matches_wildmeta():
 def test_choose_lambda_tie_goes_to_largest():
     rows = [dict(city=f"c{n}", network=f"n{n}", k=1, lam=lam, est=0.0 if lam >= 0.5 else 1.0)
             for n in range(3) for lam in (0.0, 0.5, 0.8, 1.0)]
-    assert pm.choose_lambda(pd.DataFrame(rows))[1] == pytest.approx(1.0)
+    assert pm.choose_lambda(pd.DataFrame(rows), {"c0", "c1", "c2"})[1] == pytest.approx(1.0)

@@ -21,7 +21,7 @@ the oracle values of the same quantity (same lambda).
 Commands
     python p1v2_synth.py bank  --out DIR --networks 160 --procs 4 [--oracle-days 6000]
     python p1v2_synth.py gate  --out DIR --reps 1000 --sizes 8,12,19,28 --procs 4
-    python p1v2_synth.py plumb --out DIR --reps 10        (full LONO F1 refit on a synthetic feature table)
+    python p1v2_synth.py plumb --out DIR --reps 3 --procs 3   (the real run, start to end, on a made-up panel)
 
 Pass criteria (§12.4): 90 % interval coverage of theta_c(1) in [0.85, 0.95]; type-I error of H1, H2, H4 and H5
 <= alpha under their nulls (H4 null at exactly log 0.9, H2 at log 0.95 per F5); gate + Holm FWER <= 0.05.
@@ -31,8 +31,8 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import json
+import itertools
 import math
-import os
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -44,7 +44,10 @@ from scipy.signal import lfilter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import p1v2_arms as pa      # noqa: E402
+import p1v2_meta as pm      # noqa: E402
 import p1v2_score as ps     # noqa: E402
+import p1v2_spec as sp      # noqa: E402
+import p1v2_tests as pt     # noqa: E402
 
 PLANNING = dict(
     log_mu_mean=np.log(15.0), log_mu_sd=0.45, seas_amp=(0.15, 0.40), syn_sd=(0.25, 0.40), syn_phi=0.75,
@@ -263,16 +266,21 @@ def bank_network(args):
         dates = pd.date_range(WINDOW_START, periods=BURN + N_SCORED, freq="D")
         ci = _city_input(sc, cs, parts, kc, net_id, c, dates, BURN, np.random.default_rng([sc.seed, net_id, c, 1]),
                          subsets, seed=int(crng.integers(2 ** 31)))
-        win = ps.score_city(ci, "F1", refs=["F1", "F0"], B=sc.B, sigma2T_scale=sc.sigma2T_scale, subsets=subsets)
+        win = ps.score_city(ci, "F1", refs=["F1", "F0"], B=sc.B, sigma2T_scale=sc.sigma2T_scale, subsets=subsets, extras=False)
+        # Branch B: one more year of the same city, independent of the window
+        yi = _city_input(sc, cs, parts, kc, net_id, c, pd.date_range("2027-03-02", periods=BURN + 366), BURN,
+                         np.random.default_rng([sc.seed, net_id, c, 3]), subsets, seed=ci.seed + 1)
+        yr = ps.score_city(yi, "F1", refs=["F1", "F0"], B=sc.B, sigma2T_scale=sc.sigma2T_scale, subsets=subsets, extras=False)
         odates = pd.date_range("1990-01-01", periods=BURN + sc.oracle_days, freq="D")
         oi = _city_input(sc, cs, parts, kc, net_id, c, odates, BURN, np.random.default_rng([sc.seed, net_id, c, 2]),
                          subsets, seed=ci.seed)
         orc = ps.score_city(oi, "F1", refs=["F1", "F0"], B=0, sigma2T_scale=sc.sigma2T_scale, subsets=subsets,
-                            check=False)
+                            check=False, extras=False)
         w = win["rows"]
         o = orc["rows"][["quantity", "arm", "lam", "k", "ref", "est"]].rename(columns={"est": "oracle"})
         key = ["quantity", "arm", "lam", "k", "ref"]
-        m = w.merge(o, on=key, how="left")
+        y = yr["rows"][["quantity", "arm", "lam", "k", "ref", "est", "vboot"]].rename(columns={"est": "est_year", "vboot": "vboot_year"})
+        m = w.merge(o, on=key, how="left").merge(y, on=key, how="left")
         m["kc"] = kc
         m["n_sites"] = cs["n"]
         res.append(m)
@@ -298,36 +306,38 @@ def build_bank(out: Path, sc: Scenario, n_networks: int, procs: int):
 
 
 # ------------------------------------------------------------------------------------------------ stage 2
-def _lamkey(lam):
-    return "na" if lam is None or (isinstance(lam, float) and np.isnan(lam)) else f"{float(lam):.2f}"
+# The gate's own copy of side and margin, written as numbers: a wrong margin in p1v2_tests.py shows up as a wrong size.
+EXPECTED = {"H1": ("less", 0.0), "H2": ("less", -0.051293294387550578), "H4": ("less", -0.105360515657826281),
+            "H-M1": ("two.sided", 0.0), "H5": ("two.sided", 0.0)}
+MAX_NO_P = 0.005                   # share of tests without a p-value; each one also counts as a false rejection
+PLANT_SE, PLANT_MIN = 4.0, 0.85       # a planted effect of 4 standard errors must be found this often
+WRONG_MAX = 0.02                   # rejections of a one-sided test when the same effect points the other way
 
 
 class Bank:
+    """Bank rows for the window (Branch A and every discovery choice) and for one independent year (Branch B)."""
+
     def __init__(self, bank: pd.DataFrame):
-        b = bank.copy()
-        b["lk"] = [_lamkey(x) for x in b.lam]
-        self.b = b
-        self.idx = {k: g for k, g in b.groupby(["quantity", "arm", "lk", "k", "ref"], sort=False)}
-        cities = b.drop_duplicates("city")[["city", "network", "kc"]]
-        self.cities = cities
-        self.nets = np.array(sorted(cities.network.unique()))
-        self.p3_nets = set(cities[cities.kc >= 3].network)
-        self._pop = {}
+        self.b = bank
+        self.rows = {"window": pt.Rows(bank), "year": pt.Rows(bank, "est_year", "vboot_year")}
+        self.oracle = pt.Rows(bank, "oracle", "vboot")
+        self.cities = bank.drop_duplicates("city")[["city", "network", "kc"]].rename(columns={"kc": "k_city"})
+        self.nets = np.array(sorted(self.cities.network.unique()))
+        self._pop, self._sd = {}, {}
 
     def get(self, quantity, arm, lam, k, ref):
-        return self.idx[(quantity, arm, _lamkey(lam), k, ref)]
+        """city, network, est, vboot, oracle."""
+        g = self.rows["window"].get(quantity, arm, lam, k, ref)
+        return g.assign(oracle=self.oracle.get(quantity, arm, lam, k, ref).est)
 
-    def pop(self, quantity, arm, lam, k, ref, centre: str = "window"):
-        """Null location for the gate. 'window' (default, author decision 2026-12-20): network-weighted bank mean of
-        the window estimates, so each replicate is a draw from a bank whose own mean is exactly the null; the bank's
-        offset from the truth is checked separately (bias_check). 'oracle': network-weighted bank mean of the oracle
-        (the first run; a finite bank's sampling offset then leaks into the size, e.g. H-M1 0.10 at 28 networks)."""
-        col = {"window": "est", "oracle": "oracle"}[centre]
-        key = (quantity, arm, _lamkey(lam), k, ref, col)
-        if key not in self._pop:
-            g = self.idx[key[:5]].dropna(subset=[col])
-            self._pop[key] = float(g.groupby("network")[col].mean().mean())
-        return self._pop[key]
+    def pop(self, key, when: str = "window") -> tuple:
+        """(mean, SD between networks) of the network means over the whole bank. The mean places the null (author decision
+        2026-12-20): each replicate is a draw from a bank whose own mean is exactly the null; the bank's offset from the
+        truth is checked separately (bias_check)."""
+        if (key, when) not in self._pop:
+            m = self.rows[when].get(*key).dropna(subset=["est"]).groupby("network").est.mean()
+            self._pop[key, when] = (float(m.mean()), float(m.std(ddof=1)))
+        return self._pop[key, when]
 
     def bias_check(self, keys: dict) -> dict:
         """Network-weighted mean of (window - oracle) per quantity, with a network-cluster SE. The scorer is
@@ -341,103 +351,117 @@ class Bank:
         return out
 
 
-def _sel(g, nets):
-    return g[g.network.isin(nets)]
+def replicate_jobs(bank: Bank, branch: str, M: int, rep: int, seed: int):
+    """One replicate, through the code of the real run (p1v2_tests). Branch A: M confirmation networks beside 2 M / 3 discovery
+    networks, both on the window. Branch B: M networks in all, 40 % of them discovery on the window; the tests run on all M in
+    the independent year and H3 on the networks discovery did not see."""
+    rng = np.random.default_rng([seed, M, rep, "AB".index(branch)])
+    n_d = max(8, int(round(2 * M / 3))) if branch == "A" else max(3, int(round(0.4 * M)))
+    perm = rng.permutation(bank.nets)[:n_d + M if branch == "A" else M]
+    D, new = set(perm[:n_d]), set(perm[n_d:])
+    when = "window" if branch == "A" else "year"
+    C = bank.cities[bank.cities.network.isin(perm)]
+    d_cities = C[C.network.isin(D)]
+    zone = {n: d_cities.city[d_cities.network != n].tolist() for n in perm}
+    choice = pt.discovery(bank.rows["window"], "F1", set(d_cities.city), zone.__getitem__, perm)
+    conf = C[C.network.isin(new)] if branch == "A" else C
+    R, out, shift = bank.rows[when], [], {}
+    tag = f"{branch}|{M}|{rep}"
+    left = 0
+    for t, (alt, margin) in EXPECTED.items():
+        J, info = pt.jobs(R, choice, conf, (t,), f"{tag}|")
+        left += info[t]["expected"] - info[t]["used"]
+        d = R.value(t, choice, set(conf.network)).set_index("city")
+        ps_ = {k: bank.pop(k, when) for k in set(d.key)}
+        mu = J.city.map(d.key.map(lambda k: ps_[k][0]))
+        out.append(J.assign(yi=J.yi - mu + margin, job=J.job + "|null"))       # the null, by the gate's own margin
+        shift[t] = -PLANT_SE * float(np.mean([v[1] for v in ps_.values()])) / np.sqrt(J.network.nunique())
+        if t == "H1":
+            out.append(J.assign(job=J.job + "|world"))
+    g = bank.rows["window"].value("H1", choice, D)
+    out.append(pm.make_job(f"{tag}|H3|fit", g, "fit", 0.0, pool=False))
+    rec = dict(branch=branch, M=M, rep=rep, arm=choice["arm"], lam1=float(np.median(list(choice["lambda"][1].values()))), n_D=len(D),
+               p3=int(conf[conf.k_city >= 3].network.nunique()), left=left, shift=shift)
+    return pd.concat(out, ignore_index=True), rec, (choice, C[C.network.isin(new)][["city", "network"]], len(D))
 
 
-def replicate_jobs(bank: Bank, M_C: int, rep: int, seed: int):
-    """One Branch-A-style replicate: disjoint D and Cn network draws; discovery choices on D; Cn engine jobs.
-    Returns (jobs DataFrame, replicate record dict, H3 inputs)."""
-    rng = np.random.default_rng([seed, M_C, rep])
-    M_D = max(8, int(round(2 * M_C / 3)))
-    perm = rng.permutation(bank.nets)
-    D, Cn = set(perm[:M_D]), set(perm[M_D:M_D + M_C])
-    lams = pa.LAMBDA_GRID
-    # discovery choices (A6, §5.2)
-    rows = []
-    for k in (1, 3):
-        mM = _sel(bank.get("theta", "M", None, k, "F1"), D).set_index("city").est
-        for lam in lams:
-            gx = _sel(bank.get("theta", "X", lam, k, "F1"), D).set_index("city")
-            rows.append(pd.DataFrame(dict(city=gx.index, network=gx.network, k=k, lam=lam,
-                                          est=(gx.est - mM.reindex(gx.index)).to_numpy())))
-    import p1v2_meta as pm
-    lam_k = pm.choose_lambda(pd.concat(rows, ignore_index=True))
-    arm = pm.choose_arm(_sel(bank.get("h2", "X", lam_k[1], 1, ""), D))
-    l1 = lam_k[1] if arm == "X" else None
-    l3 = lam_k[3]
-    spec = {
-        "H1": ("theta", arm, l1, 1, "F1", "less", 0.0),
-        "H2": ("h2", "X", lam_k[1], 1, "", "less", pm.H2_MARGIN),
-        "H4": (("h4", "M", None, 3, "F1") if arm == "M" else (f"h4x:{l3:.2f}", "X", lam_k[1], 3, "F1")) + ("less", pm.H4_MARGIN),
-        "HM1": ("hm1:via", arm, l1, 1, "F1", "two.sided", 0.0),
-        "H5": ("h5", arm, l1, 1, "F1", "two.sided", 0.0),
-    }
-    jobs = []
-    rec = dict(M_C=M_C, rep=rep, arm=arm, lam1=lam_k[1], lam3=l3, n_cn_p3=len(Cn & bank.p3_nets))
-    for name, (q, a, lam, k, ref, alt, margin) in spec.items():
-        g = _sel(bank.get(q, a, lam, k, ref), Cn).dropna(subset=["est", "vboot"])
-        mu = bank.pop(q, a, lam, k, ref)
-        rec[f"pop_{name}"] = mu
-        shifted = g.assign(est=g.est - mu + margin)
-        jobs.append(pm.make_job(f"{M_C}|{rep}|{name}|null", shifted, alt, margin))
-        if name == "H1":
-            jobs.append(pm.make_job(f"{M_C}|{rep}|H1|world", g, alt, margin))
-    # H3: PI built on D (city-specific V), scored on Cn
-    gD = _sel(bank.get("theta", arm, l1, 1, "F1"), D).dropna(subset=["est", "vboot"])
-    jobs.append(pm.make_job(f"{M_C}|{rep}|H3|Dfit", gD, "two.sided", 0.0, pool=False))
-    gC = _sel(bank.get("theta", arm, l1, 1, "F1"), Cn).dropna(subset=["est", "vboot"])
-    rec["n_D"] = len(D)
-    return pd.concat(jobs, ignore_index=True), rec, (gC[["city", "network", "est", "vboot"]], len(D))
-
-
-def run_gate(out: Path, bank_name: str, sizes, reps: int, procs: int, seed: int = 20261221):
-    import p1v2_meta as pm
+def shifted_p(e, shift: float, alt: str) -> float:
+    """p-value of the null job `e` after every city is moved by `shift`. In a model with a mean only, a constant shift moves the
+    estimate and leaves the variances and the degrees of freedom as they are, so no new fit is needed. Not for the bootstrap."""
     from scipy import stats
+    if e.cwb != "no":
+        return np.nan
+
+    def p(se, df):
+        t = (e.est + shift) / se
+        return stats.t.cdf(t, df) if alt == "less" else 2 * stats.t.sf(abs(t), df)
+    return max(p(e.se_reml, e.df_reml), p(e.se_cr2, e.df_cr2))
+
+
+def _worker(a):
+    bank, seed, items = a
+    return [replicate_jobs(bank, b, m, r, seed) for b, m, r in items]
+
+
+def outside_engine(folder: Path, jobs: pd.DataFrame) -> pd.DataFrame:
+    """Engine results computed elsewhere (p1v2_gate_kaggle.py): only if they are for exactly these jobs."""
+    sent = pd.concat([pd.read_csv(f) for f in sorted(folder.glob("in*.csv.gz"))], ignore_index=True)
+    a, b = (d.sort_values(["job", "city"]).reset_index(drop=True) for d in (sent, jobs))
+    same = len(a) == len(b) and all((a[c] == b[c]).all() for c in ("job", "network", "city", "alt"))
+    if not same or max(np.abs(a[c] - b[c]).max() for c in ("yi", "vi", "margin")) > 1e-12:
+        raise SystemExit("the jobs computed elsewhere are not the jobs of this gate")
+    res = pd.concat([pd.read_csv(f) for f in sorted(folder.glob("engine_*.csv.gz"))], ignore_index=True)
+    if res.job.duplicated().any() or set(res.job) != set(jobs.job):
+        raise SystemExit("some jobs are missing or doubled in the results computed elsewhere")
+    return res
+
+
+def run_gate(out: Path, bank_name: str, sizes, reps: int, procs: int, seed: int = 20261221, engine: Path | None = None):
+    from scipy import stats
+    if any(pt.TESTS[t][0] != a or abs(pt.TESTS[t][1] - m) > 1e-12 for t, (a, m) in EXPECTED.items()):
+        raise SystemExit(f"p1v2_tests.TESTS {pt.TESTS} is not what the gate expects")
     bank = Bank(pd.read_parquet(out / f"bank_{bank_name}.parquet"))
     meta = json.loads((out / f"bank_{bank_name}.json").read_text())
     L_or, D_days = meta["oracle_days"], meta["D"]
     t0 = time.time()
-    all_jobs, recs, h3in = [], [], {}
-    for M_C in sizes:
-        for rep in range(reps):
-            j, rec, h3 = replicate_jobs(bank, M_C, rep, seed)
-            all_jobs.append(j); recs.append(rec); h3in[(M_C, rep)] = h3
-    jobs = pd.concat(all_jobs, ignore_index=True)
+    items = [(b, m, r) for b in "AB" for m in sizes for r in range(reps)]
+    with ProcessPoolExecutor(procs) as ex:
+        parts = [x for y in ex.map(_worker, [(bank, seed, items[i::procs]) for i in range(procs)]) for x in y]
+    jobs, recs = pd.concat([p[0] for p in parts], ignore_index=True), [p[1] for p in parts]
+    h3in = {(p[1]["branch"], p[1]["M"], p[1]["rep"]): p[2] for p in parts}
     print(f"  {jobs.job.nunique()} engine jobs built in {time.time() - t0:.0f}s", flush=True)
-    res = pm.run_engine(jobs, n_proc=procs).set_index("job")
+    res = (pm.run_engine(jobs, n_proc=procs) if engine is None else outside_engine(engine, jobs)).set_index("job")
     res.to_csv(out / f"gate_{bank_name}_engine.csv")
     print(f"  engine done {time.time() - t0:.0f}s", flush=True)
-    R = pd.DataFrame(recs)
-    out_rows = []
-    for _, rec in R.iterrows():
-        M_C, rep = int(rec.M_C), int(rec.rep)
-        g = lambda name, kind="null": res.loc[f"{M_C}|{rep}|{name}|{kind}"]
-        row = dict(M_C=M_C, rep=rep, arm=rec.arm, lam1=rec.lam1, lam3=rec.lam3)
-        for name in ("H1", "H2", "H4", "HM1", "H5"):
-            e = g(name)
-            row[f"p_{name}"] = e.p; row[f"preml_{name}"] = e.p_reml; row[f"pcr2_{name}"] = e.p_cr2
-            row[f"dfcr2_{name}"] = e.df_cr2; row[f"cwb_{name}"] = e.cwb
-            # 90 % two-sided CI of the shifted mean (REML-t, model-based) and of CR2: does it hold the null value?
-            row[f"ci_reml_{name}"] = abs(e.est) <= stats.t.ppf(0.95, e.df_reml) * e.se_reml
-            row[f"ci_cr2_{name}"] = abs(e.est) <= stats.t.ppf(0.95, e.df_cr2) * e.se_cr2
-        w = g("H1", "world"); row["p_H1_world"] = w.p
-        # H3
-        dfit = g("H3", "Dfit"); gC, nD = h3in[(M_C, rep)]
-        lo, hi = pm.h3_pi(dfit, nD, gC.vboot.to_numpy())
-        h3 = pm.h3_test(pd.DataFrame(dict(network=gC.network, hit=(gC.est >= lo) & (gC.est <= hi))))
-        row.update(p_H3=h3["p"], cov_H3=h3["coverage"], band_H3=h3["in_band"])
-        # family (worst case: every member kept), H1 at its world value, H2/H4/HM1 at their nulls
-        # H2 enters only at >= COUNT_RULE_H2_CN_NETS networks; the other members are kept (worst case)
-        fp = {"H3": h3["p"], "H4": row["p_H4"], "HM1": row["p_HM1"]}
-        if M_C >= pm.COUNT_RULE_H2_CN_NETS:
-            fp["H2"] = row["p_H2"]
-        fam = pm.family(w.p, fp, extra_success={"H3": h3["in_band"]})
-        row["gate"] = fam["H1"]
-        row["H2_in_family"] = "H2" in fp
-        row["false_any"] = bool(fam.get("H2", False) or fam["H4"] or fam["HM1"])
-        out_rows.append(row)
-    G = pd.DataFrame(out_rows)
+    rows = []
+    for rec in recs:
+        key = (rec["branch"], rec["M"], rec["rep"])
+        tag = "|".join(map(str, key))
+        row = {k: v for k, v in rec.items() if k != "shift"}
+        for t in EXPECTED:
+            e = res.loc[f"{tag}|{t}|null"]
+            row |= {f"p_{t}": e.p, f"preml_{t}": e.p_reml, f"pcr2_{t}": e.p_cr2, f"dfcr2_{t}": e.df_cr2, f"cwb_{t}": e.cwb,
+                    f"ci_reml_{t}": abs(e.est) <= stats.t.ppf(0.95, e.df_reml) * e.se_reml,
+                    f"ci_cr2_{t}": abs(e.est) <= stats.t.ppf(0.95, e.df_cr2) * e.se_cr2}
+            row[f"effect_{t}"] = shifted_p(e, rec["shift"][t], EXPECTED[t][0])
+            if EXPECTED[t][0] == "less":
+                row[f"wrong_{t}"] = shifted_p(e, -rec["shift"][t], "less")
+        row["p_H1_world"] = res.p[f"{tag}|H1|world"]
+        choice, unseen, n_d = h3in[key]
+        h3 = pt.h3(bank.rows["window" if rec["branch"] == "A" else "year"], choice, res.loc[f"{tag}|H3|fit"], n_d, unseen)
+        row |= dict(p_H3=h3["p"], cov_H3=h3["coverage"], band_H3=h3["in_band"])
+        # the family as the count rules make it (H-M1 kept in Branch B), and the worst case with every member kept;
+        # H1 at its world value, the others at their nulls
+        n_new = unseen.network.nunique()
+        fam = sp.confirmatory_family(rec["branch"], rec["M"], rec["p3"], n_new, 1.0, n_new)
+        every = dict(fam, family=[t for t in ("H2", "H3", "H4", "H-M1") if t != "H2" or rec["M"] >= sp.H2_MIN_CONF_NETWORKS])
+        p = dict(H1=row["p_H1_world"], H3=h3["p"], **{t: row[f"p_{t}"] for t in ("H2", "H4", "H-M1")})
+        for nm, f in (("rule", fam), ("all", every)):
+            r = pt.decide(p, f, h3["in_band"])["rejected"]
+            row[f"false_{nm}"] = any(r.get(t, False) for t in ("H2", "H4", "H-M1"))
+        row["gate"] = r["H1"]
+        rows.append(row)
+    G = pd.DataFrame(rows)
     G.to_csv(out / f"gate_{bank_name}_reps.csv", index=False)
     # stage-1 coverage of city theta against the oracle (F2 criterion)
     cov = city_coverage(bank, D_days, L_or)
@@ -449,8 +473,87 @@ def run_gate(out: Path, bank_name: str, sizes, reps: int, procs: int, seed: int 
         "H2 X1 vs M1 l0.80": ("h2", "X", 0.8, 1, ""), "H4 M": ("h4", "M", None, 3, "F1"),
         "H-M1 M": ("hm1:via", "M", None, 1, "F1"), "H5 M": ("h5", "M", None, 1, "F1")})
     summ["verdict"]["bias_ok"] = all(v["ok"] for v in summ["bias_check"].values())
+    summ["plain_scorer_max_difference"] = plain_check()
+    summ["verdict"]["plain_scorer_ok"] = summ["plain_scorer_max_difference"] < 1e-8
     (out / f"gate_{bank_name}_summary.json").write_text(json.dumps(summ, indent=1, default=float))
     return summ
+
+
+# ------------------------------------------------------------------------------------------------ a second scorer
+def plain_score(ci: ps.CityInput, lam: float) -> dict:
+    """The main quantities written out day by day from the plan's formulas, without any function of p1v2_arms or p1v2_score."""
+    F, Y, nT = ci.F["F1"], ci.Y, len(ci.dates)
+    days = [t for t in range(nT) if ci.scored[t]]
+    lo, hi = ci.strata["via"]
+    month = [(d.year, d.month) for d in ci.dates]
+    acc: dict = {}
+
+    def arms(sub):
+        """M, R, X on every day: M is the mean of the valid inputs; R scales F by the past 90 days only."""
+        logs = [math.log(max(sum(v) / len(v), 1.0)) - math.log(max(F[t], 1.0)) if (v := [Y[t, i] for i in sub if Y[t, i] == Y[t, i]]) else None
+                for t in range(nT)]
+        out = []
+        for t in range(nT):
+            past = sorted(x for x in logs[max(0, t - 90):t] if x is not None)
+            n = len(past)
+            med = 0.0 if n == 0 else past[n // 2] if n % 2 else (past[n // 2 - 1] + past[n // 2]) / 2
+            r = max(F[t], 1.0) * math.exp(n / (n + 14) * med)
+            v = [Y[t, i] for i in sub if Y[t, i] == Y[t, i]]
+            m = sum(v) / len(v) if v else r
+            out.append((m, r, lam * m + (1 - lam) * r))
+        return out
+    for p in ci.partitions:
+        w = [x / sum(p["w"]) for x in p["w"]]
+        T = {}
+        mean = {}
+        for s in p["truth"]:
+            allv = [Y[t, s] for t in range(nT) if Y[t, s] == Y[t, s]]
+            for mo in set(month):
+                v = [Y[t, s] for t in range(nT) if month[t] == mo and Y[t, s] == Y[t, s]]
+                mean[s, mo] = sum(v) / len(v) if len(v) >= 10 else sum(allv) / len(allv)
+        for t in days:
+            here = [(wi, s) for wi, s in zip(w, p["truth"]) if Y[t, s] == Y[t, s]]
+            share = sum(wi for wi, _ in here)
+            if share >= 0.8 - 1e-9:
+                T[t] = sum(wi * mean[s, month[t]] for wi, s in zip(w, p["truth"])) + \
+                    sum(wi * (Y[t, s] - mean[s, month[t]]) for wi, s in here) / share
+        groups = dict(all=list(T), lo=[t for t in T if lo[t]], hi=[t for t in T if hi[t]])
+        for g, dd in groups.items():
+            acc.setdefault(("F", 0, g), []).append(sum((F[t] - T[t]) ** 2 for t in dd) / len(dd))
+        free = [i for i in p["pool"] if not ci.is_traffic[i]] or list(p["pool"])
+        near = min(free, key=lambda i: (ci.sx[i] - ci.centre[0]) ** 2 + (ci.sy[i] - ci.centre[1]) ** 2)
+        for name, k, subs in (("rnd", 1, [(i,) for i in p["pool"]]), ("rnd", 3, list(itertools.combinations(p["pool"], 3))), ("op", 1, [(near,)])):
+            A = [arms(s) for s in subs]
+            for g, dd in groups.items():
+                for a in range(3):
+                    acc.setdefault((name + "MRX"[a], k, g), []).append(sum((z[t][a] - T[t]) ** 2 for z in A for t in dd) / len(A) / len(dd))
+    m = {k: sum(v) / len(v) for k, v in acc.items()}
+
+    def th(a, k, g="all"):
+        return math.log(m[a, k, g] / m["F", 0, g])
+    return {("theta", "M", 1): th("rndM", 1), ("theta", "R", 1): th("rndR", 1), ("theta", "X", 1): th("rndX", 1), ("theta", "M", 3): th("rndM", 3),
+            ("theta", "X", 3): th("rndX", 3), ("h4", "X", 3): th("rndX", 3) - th("rndX", 1), ("h2", "X", 1): math.log(m["rndX", 1, "all"] / m["rndM", 1, "all"]),
+            ("h5", "X", 1): th("opX", 1) - th("rndX", 1), ("hm1:via", "X", 1): th("rndX", 1, "lo") - th("rndX", 1, "hi")}
+
+
+def plain_check(n: int = 2, days: int = 420, lam: float = 0.6) -> float:
+    """Largest difference between the scorer and plain_score on n small synthetic cities."""
+    worst, done, i = 0.0, 0, 0
+    sc = Scenario(n_sites=(8, 10))
+    while done < n:
+        rng = np.random.default_rng([77, i])
+        i += 1
+        cs = make_city(sc, make_network(sc, rng), rng)
+        pr = draw_partitions(cs, rng, k_try=(3,))
+        if pr is None:
+            continue
+        ci = _city_input(sc, cs, pr[1], 3, 0, i, pd.date_range(WINDOW_START, periods=BURN + days), BURN, rng, None, seed=1)
+        got = pt.Rows(ps.score_city(ci, "F1", B=2, extras=False)["rows"])
+        for (q, a, k), v in plain_score(ci, lam).items():
+            g = got.get(q, a, lam if a == "X" else None, k, "" if q == "h2" else "F1")
+            worst = max(worst, abs(float(g.est.iloc[0]) - v))
+        done += 1
+    return worst
 
 
 def city_coverage(bank: Bank, D_days: int, L_or: int):
@@ -487,7 +590,7 @@ def fit_curve(ks, th):
 def known_answer(bank: Bank):
     """Population values of the generator (network-weighted oracle means) and the same read from the window
     estimates: theta1, the balanced-P8 curve (phi, gamma, theta_inf), delta of H-M1, H2, H4 and H5."""
-    p8 = set(bank.cities[bank.cities.kc >= 8].city)
+    p8 = set(bank.cities[bank.cities.k_city >= 8].city)
     out = {}
     for col in ("oracle", "est"):
         means = []
@@ -508,41 +611,46 @@ def known_answer(bank: Bank):
 
 
 def summarise(G, cov, reps):
+    """A test without a p-value counts as a false rejection here."""
     alpha = 0.05
-    mc = lambda p: float(np.sqrt(p * (1 - p) / reps))
-    out = dict(reps=reps, sizes={}, city_coverage=cov.to_dict(orient="records"))
-    for M_C, g in G.groupby("M_C"):
+    mc = float(np.sqrt(alpha * (1 - alpha) / reps))
+    out, no_p = dict(reps=reps, sizes={}, city_coverage=cov.to_dict(orient="records")), []
+    strict = within = planted = True
+
+    def rej(x):
+        return float(((x <= alpha) | x.isna()).mean())
+    for (branch, M), g in G.groupby(["branch", "M"]):
         s = {}
-        for h in ("H1", "H2", "H4", "HM1", "H5"):
-            r = float((g[f"p_{h}"] <= alpha).mean())
-            s[h] = dict(size=r, mc_se=mc(alpha), reml_only=float((g[f"preml_{h}"] <= alpha).mean()),
-                        cr2_only=float((g[f"pcr2_{h}"] <= alpha).mean()),
-                        cwb_fired=float((g[f"cwb_{h}"] == "yes").mean()),
-                        cwb_unavailable=float((g[f"cwb_{h}"] == "unavailable").mean()),
-                        cwb_error=float((g[f"cwb_{h}"] == "error").mean()),
+        for h in EXPECTED:
+            no_p.append(g[f"p_{h}"].isna().mean())
+            s[h] = dict(size=rej(g[f"p_{h}"]), mc_se=mc, reml_only=float((g[f"preml_{h}"] <= alpha).mean()),
+                        cr2_only=float((g[f"pcr2_{h}"] <= alpha).mean()), no_p=float(no_p[-1]),
+                        **{f"cwb_{x}": float((g[f"cwb_{h}"] == y).mean()) for x, y in (("fired", "yes"), ("unavailable", "unavailable"), ("error", "error"))},
                         median_df_cr2=float(g[f"dfcr2_{h}"].median()),
-                        ci90_reml=float(g[f"ci_reml_{h}"].mean()), ci90_cr2=float(g[f"ci_cr2_{h}"].mean()))
+                        ci90_reml=float(g[f"ci_reml_{h}"].mean()), ci90_cr2=float(g[f"ci_cr2_{h}"].mean()),
+                        finds_planted=float((g[f"effect_{h}"].dropna() <= alpha).mean()))
+            if M >= 12:
+                planted &= s[h]["finds_planted"] >= PLANT_MIN
+            if f"wrong_{h}" in g:
+                s[h]["finds_opposite"] = float((g[f"wrong_{h}"].dropna() <= alpha).mean())
+                planted &= s[h]["finds_opposite"] <= WRONG_MAX
         s["H1_world_power"] = float((g.p_H1_world <= alpha).mean())
         s["H3"] = dict(pass_rate=float(((g.p_H3 <= alpha) & g.band_H3).mean()), mean_cov=float(g.cov_H3.mean()))
         s["gate_pass"] = float(g.gate.mean())
-        s["FWER"] = float(g.false_any.mean())
-        s["arm_X_share"] = float((g.arm == "X").mean())
-        s["lam1_median"] = float(g.lam1.median())
-        out["sizes"][int(M_C)] = s
-    # verdicts
+        s["FWER"], s["FWER_all_members"] = float(g.false_rule.mean()), float(g.false_all.mean())
+        s["arm_X_share"], s["lam1_median"] = float((g.arm == "X").mean()), float(g.lam1.median())
+        s["cities_without_a_value"] = int(g.left.sum())
+        out["sizes"][f"{branch}{M}"] = s
+        for h in ("H1", "H4", "H-M1", "H5", *(("H2",) if M >= sp.H2_MIN_CONF_NETWORKS else ())):
+            strict &= s[h]["size"] <= alpha
+            within &= s[h]["size"] <= alpha + 2 * mc
+        for f in ("FWER", "FWER_all_members"):
+            strict &= s[f] <= alpha
+            within &= s[f] <= alpha + 2 * mc
     c1 = cov.set_index("quantity").cover90
     cov_ok = all(0.85 <= c1[q] <= 0.95 for q in ("theta M(1)", "theta X(1) l0.80", "theta X(1) l0.50"))
-    size_strict, size_mc = True, True
-    for M_C, s in out["sizes"].items():
-        import p1v2_meta as pm
-        hs = ("H1", "H2", "H4", "H5") if M_C >= pm.COUNT_RULE_H2_CN_NETS else ("H1", "H4", "H5")
-        for h in hs:
-            size_strict &= s[h]["size"] <= alpha
-            size_mc &= s[h]["size"] <= alpha + 2 * s[h]["mc_se"]
-        size_strict &= s["FWER"] <= alpha
-        size_mc &= s["FWER"] <= alpha + 2 * mc(alpha)
-    out["verdict"] = dict(city_coverage_ok=bool(cov_ok), size_and_fwer_strict=bool(size_strict),
-                          size_and_fwer_within_mc=bool(size_mc))
+    out["verdict"] = dict(city_coverage_ok=bool(cov_ok), size_and_fwer_strict=bool(strict), size_and_fwer_within_mc=bool(within),
+                          planted_effects_found=bool(planted), missing_p_ok=bool(max(no_p) <= MAX_NO_P))
     return out
 
 
@@ -560,13 +668,14 @@ def main():
     ap.add_argument("--reps", type=int, default=1000)
     ap.add_argument("--sizes", default="8,12,19,28")
     ap.add_argument("--seed", type=int, default=20261220)
+    ap.add_argument("--engine", help="gate: folder with engine results computed on Kaggle (p1v2_gate_kaggle.py)")
     a = ap.parse_args()
     out = Path(a.out)
     if a.cmd == "bank":
         sc = Scenario(name=a.name, seed=a.seed, F_scale=a.F_scale, hm1_kappa=a.hm1_kappa, oracle_days=a.oracle_days)
         build_bank(out, sc, a.networks, a.procs)
     elif a.cmd == "gate":
-        s = run_gate(out, a.name, [int(x) for x in a.sizes.split(",")], a.reps, a.procs)
+        s = run_gate(out, a.name, [int(x) for x in a.sizes.split(",")], a.reps, a.procs, engine=Path(a.engine) if a.engine else None)
         print(json.dumps(s["verdict"], indent=1))
     else:
         import p1v2_plumb

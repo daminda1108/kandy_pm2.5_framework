@@ -65,19 +65,26 @@ def test_amendment4_choices_match_the_code(spec):
     assert f2.DS_AREA == e["area_nwse"] and f'grid=["{g}", "{g}"]' in inspect.getsource(f2.era5_pl)
 
 
-def test_h2_network_rule_agrees_in_spec_and_both_modules(spec):
+def test_free_estimate_settings_are_the_specs(spec):
+    """Code review M11: the seeds differed and no test looked."""
+    import p1v2_free as pf
+    f = spec["free_estimate"]["lightgbm"]
+    assert list(pf.SEEDS) == f["seeds"] == [1, 2, 3, 4, 5]
+    assert list(pf.MONOTONE_UP) == f["monotone_increasing"]
+
+
+def test_count_rules_stand_in_one_place(spec):
     """The 19-network rule stood only in p1v2_meta.py; the YAML lacked it and p1v2_spec.py always kept H2."""
     import p1v2_meta as pm
     cr = spec["count_rules"]
     assert pm.COUNT_RULE_H2_CN_NETS == ps.H2_MIN_CONF_NETWORKS == cr["H2_min_confirmation_networks"] == 19
-    assert pm.COUNT_RULE_H3_CN_NETS == cr["H3_min_never_seen_networks"]
-    assert pm.COUNT_RULE_H4_P3_NETS == cr["H4_min_confirmation_p3_networks"]
-    assert pm.HM1_POWER_MIN == cr["HM1_min_power"]
+    assert not hasattr(pm, "membership")                                  # the second copy of the rule is gone
     for n in range(5, 26):
         for p3 in (n, n - 3):
             for pw in (0.4, 0.6):
-                a = ps.confirmatory_family("B", n, p3, n, pw, 10)["family"]
-                assert [h.replace("-", "") for h in a] == pm.membership(p3, n, pw), (n, p3, pw)
+                want = [h for h, ok in (("H2", n >= 19), ("H3", n >= cr["H3_min_never_seen_networks"]), ("H4", p3 >= cr["H4_min_confirmation_p3_networks"]),
+                                        ("H-M1", pw >= cr["HM1_min_power"])) if ok]
+                assert ps.confirmatory_family("B", n, p3, n, pw, 10)["family"] == want, (n, p3, pw)
 
 
 def test_spec_carries_novelty_provenance_and_cycles(spec):

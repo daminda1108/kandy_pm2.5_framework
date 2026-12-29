@@ -925,7 +925,7 @@ def firms_viirs(dry):
 
 
 # static GEE reductions ────────────────────────────────────────────────────────────────────────
-def gee_static(name, build, dry, cols):
+def gee_static(name, build, dry, cols, sel=None):
     tag, rows = geometry()
     if dry:
         log(f"  {name}: geometry {tag} ({len(rows)} centres); 1 Drive export")
@@ -947,7 +947,7 @@ def gee_static(name, build, dry, cols):
         if polys is None:
             polys = ee_polys(rows)
         return build(polys, rows)
-    return GeeTable(name, ["static"], b, tag).run(dry)
+    return GeeTable(name, ["static"], b, tag, sel).run(dry)
 
 
 def ghs_built(dry):
@@ -1015,7 +1015,8 @@ def terrain_pop(dry):
               .merge(around(z, 500, "centre", ee.Reducer.mean(), 30))
               .merge(around(ee_pop(), ps.POP_KM * 1000, "pop25", ee.Reducer.sum(), 100)))
         return fc.map(lambda f: ee.Feature(None, f.toDictionary(["cand_id", "what", "bearing", "v"])))
-    return gee_static("terrain_pop", build, dry, cols=18 * 4)
+    # columns named here: reading them off the first row timed out for the 469 centres (59 failed submits, 28-29 Dec 2026)
+    return gee_static("terrain_pop", build, dry, cols=18 * 4, sel=["cand_id", "what", "bearing", "v"])
 
 
 def viirs(dry):

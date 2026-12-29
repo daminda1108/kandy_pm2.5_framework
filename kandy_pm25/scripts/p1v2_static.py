@@ -175,6 +175,13 @@ def dist_coast(lat, lon) -> np.ndarray:
 # ── tables ────────────────────────────────────────────────────────────────────────────────────
 def exported(name: str, required: bool = True) -> pd.DataFrame:
     """The static export of one item over the sets; `popfix` rows replace the others (Amendment 5, H3)."""
+    import p1v2_fetch2 as f2
+    if name in f2.POPFIX_ITEMS:                        # a missing correction would leave water counted as people, unseen
+        p, f = P1 / "candidate_centres_popfix.csv", DRV / "ucdb_popfix" / name / "raw" / "static.csv"
+        want = set(pd.read_csv(p, dtype={"cand_id": str}).cand_id) if p.exists() else None
+        got = set(pd.read_csv(f, dtype={"cand_id": str}).cand_id) if f.exists() else set()
+        if want is None or want - got:
+            raise FileNotFoundError(f"{name}: the coastal correction " + ("list is missing" if want is None else f"lacks {len(want - got)} cities"))
     parts = [pd.read_csv(f) for s in ("ucdb", "ucdb_add13", "ucdb_popfix") if (f := DRV / s / name / "raw" / "static.csv").exists()]
     if not parts:
         if required:

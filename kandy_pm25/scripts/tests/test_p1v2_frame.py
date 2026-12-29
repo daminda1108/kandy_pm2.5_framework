@@ -21,6 +21,7 @@ import p1v2_truth as tr                                                # noqa: E
 FAULT = pd.date_range("2024-02-17", "2024-02-23")
 CITIES = {"uc_1": ("N1", 45.0, 7.0, "D"), "uc_2": ("N2", 30.0, 60.0, "D"), "uc_3": ("N3", -20.0, 20.0, "D"),
           "uc_4": ("N4", 10.0, -70.0, "Cn"), "uc_5": ("N1", 45.9, 7.0, "D")}
+ISO = dict(uc_1="IT", uc_2="IR", uc_3="BW", uc_4="VE", uc_5="IT", uc_6="ID", uc_7="CA", uc_8="AU")
 N_SITES = 12
 
 
@@ -40,11 +41,16 @@ def write(root, city, d):
 
 @pytest.fixture(scope="module")
 def world(tmp_path_factory):
-    """Five cities in four networks; uc_4 is sealed. PM2.5 = city level x day signal + site noise, CAMS sees the signal."""
+    """Five cities in four networks; uc_4 is sealed."""
     mp = pytest.MonkeyPatch()
-    mp.setattr(tr, "load_grid", lambda la, lo: make_grid(la, lo))
+    yield build(tmp_path_factory.mktemp("p") / "panel", CITIES, mp)
+    mp.undo()
+
+
+def build(root, CITIES, mp):
+    """PM2.5 = city level x day signal + site noise, CAMS sees the signal."""
+    mp.setattr(tr, "load_grid", make_grid)
     mp.setattr(si, "classify", lambda s: s.assign(**{"class": np.where(s.site_id.str.endswith("00"), "traffic", "background")}))
-    root = tmp_path_factory.mktemp("p") / "panel"
     (root / "daily").mkdir(parents=True)
     (root / "sealed").mkdir()
     n, sites, daily, static = len(fm.DATES), [], [], []
@@ -69,7 +75,7 @@ def world(tmp_path_factory):
             if f in F:
                 F[f] = t[0][-1]
         daily.append(F.assign(city=c, date=fm.DATES))
-        static.append(dict(city=c, iso="XX", lat_popw=la, lon_popw=lo, **{k: float(i) for k in st.COLS}))
+        static.append(dict(city=c, iso=ISO[c], lat_popw=la, lon_popw=lo, **{k: float(i) for k in st.COLS}))
     S = pd.concat(sites)
     parts, M, _ = tr.make(si.classify(S), set(CITIES), lambda c: make_grid(*CITIES[c][1:3]))
     S.to_csv(root / "city_sites.csv", index=False)
@@ -78,13 +84,13 @@ def world(tmp_path_factory):
     (root / "partitions.json").write_text(json.dumps(dict(mode="background", sets=parts), default=lambda v: v.item()))
     A = dict(cities={c: v[3] for c, v in CITIES.items()}, contingencies=dict(k5="secondary", k8="exploratory"))
     (root / "assignment.json").write_text(json.dumps(A))
-    f = root / "daily" / "uc_4.parquet"
-    f.rename(root / "sealed" / f.name)
+    for c in [c for c, v in CITIES.items() if v[3] != "D"]:
+        f = root / "daily" / pio.file_name(c)
+        f.rename(root / "sealed" / f.name)
     W = dict(root=root, daily=pd.concat(daily, ignore_index=True), static=pd.DataFrame(static), grids={c: v[1:3] for c, v in CITIES.items()})
     W["P"] = fm.Panel(root, W["static"], W["grids"])
     W["F"] = fm.frame(W["P"], W["daily"])
-    yield W
-    mp.undo()
+    return W
 
 
 @pytest.fixture(scope="module")
@@ -209,6 +215,79 @@ def test_scored_day_without_a_free_estimate_stops(world, free):
         world["P"].city_input("uc_1", world["F"], bad)
 
 
+def test_confounders_leave_the_residual_strata():
+    """Warm still days: after temperature is taken out, the low stratum is no longer the hot one."""
+    r, n = np.random.default_rng(0), len(fm.DATES)
+    t = 15 + 12 * r.standard_normal(n)
+    hdd, cdd = np.where(t <= 15, 18 - t, 0), np.where(t >= 24, t - 21, 0)
+    v = 0.08 * hdd - 0.10 * cdd + 0.3 * r.standard_normal(n)
+    F = pd.DataFrame(dict(era5_t2m=t, holiday=0, fireworks=0, gfas_pm25_300km_d1=0.0, era5_blh_mean=500 * np.exp(v), era5_ws10=2.0), fm.DATES)
+    day = np.asarray(fm.PRIMARY)
+    (a, b), (c, d) = fm.ventilation(F, day), fm.ventilation(F, day, residual=True)
+    assert cdd[a].mean() - cdd[b].mean() > 3 and abs(cdd[c].mean() - cdd[d].mean()) < 0.5 and abs(c.sum() - day.sum() / 3) < 3
+
+
+def test_planted_utc_days_are_caught_at_the_join(world):
+    T = world["P"].T.assign(tz="Asia/Tehran")
+    D = world["daily"]
+    fm.features(T, D.assign(tz="Asia/Tehran"), world["static"])
+    with pytest.raises(ValueError, match="different clocks"):
+        fm.features(T, D.assign(tz=np.where(D.city == "uc_2", "UTC", "Asia/Tehran")), world["static"])
+    with pytest.raises(ValueError, match="which clock"):
+        fm.features(T, D, world["static"])
+
+
+def test_second_provider_in_the_same_centre_never_trains(world, free):
+    """Its stations lie in the target's urban centre under another network's name: distance 0, so inside the 300 km zone."""
+    m = fm.meta(world["P"]).table
+    twin = m[m.city == "uc_1"].assign(city="twin", network="OTHER")
+    M = fr.CityMeta(pd.concat([m, twin], ignore_index=True))
+    F = pd.concat([world["F"], world["F"][world["F"].city == "uc_1"].assign(city="twin", label=1e6)], ignore_index=True)
+    assert "twin" not in M.zone("N1") and "uc_1" not in M.zone("OTHER") and "twin" in M.zone("N2")
+    r = fr.free_estimates(F, M, ["uc_1"], kinds=("F1lin",))
+    np.testing.assert_allclose(r.F1lin, free[free.city == "uc_1"].F1lin)
+
+
+def test_an_excluded_city_is_in_neither_set(world, tmp_path):
+    import shutil
+    for n in ("assignment.json", "cities.csv", "city_sites.csv", "membership.csv", "partitions.json", "manifest.json"):
+        shutil.copy(world["root"] / n, tmp_path / n)
+    A = json.loads((tmp_path / "assignment.json").read_text())
+    A["cities"]["uc_4"] = "excluded"
+    (tmp_path / "assignment.json").write_text(json.dumps(A))
+    t = fm.meta(fm.Panel(tmp_path, world["static"], world["grids"])).table.set_index("city").loc["uc_4"]
+    assert not t.is_d and not t.is_cn
+
+
+def test_frozen_ventilation_cuts_are_used(world, free):
+    X = world["F"][world["F"].city == "uc_1"].set_index("date").reindex(fm.DATES)
+    c = fm.vent_cuts(X, fm.PRIMARY)
+    a, b = fm.ventilation(X, fm.PRIMARY), fm.ventilation(X, fm.PRIMARY, json.loads(json.dumps(c)))
+    assert all((x == y).all() for x, y in zip(a, b))
+    lo, _ = fm.ventilation(X.assign(era5_ws10=X.era5_ws10 / 50), fm.PRIMARY, c)               # a still year: nearly all days are low
+    assert lo.sum() > 0.9 * (fm.PRIMARY & X.era5_ws10.notna()).sum()
+
+
+def test_options_of_the_robustness_checks(world, free):
+    P, F = world["P"], world["F"]
+    ci = P.city_input("uc_1", F, free, equal_weights=True)
+    assert all((p["w"] == 1 / len(p["w"])).all() for p in ci.partitions)
+    d = P.city_input("uc_1", F, free, drop_filled=True)
+    assert np.isnan(d.Y[400]).all() and np.isfinite(ci.Y[400]).any() and ci.grid is not None and ci.fireworks is not None
+
+
+def test_every_country_of_the_plan_has_a_region():
+    iso = pd.concat([pd.read_csv(f, keep_default_na=False) for f in tr.P1.glob("candidate_centres*.csv")]).iso
+    assert set(iso) <= set(fm.SUBREGION) and fm.SUBREGION["KR"] == fm.SUBREGION["CN"] != fm.SUBREGION["TH"]
+
+
+def test_periods_follow_the_station_and_fill_gaps():
+    d = pd.DataFrame(dict(site_id=["a", "a", "b"], date=[fm.DATES[1], fm.DATES[5], fm.DATES[0]], period=[0, 1, 0]))
+    p = fm.period_matrix(d, ["b", "a"])
+    assert p[4, 1] == 0 and p[5, 1] == 1 and p[-1, 1] == 1 and (p[:, 0] == 0).all()
+    assert fm.period_matrix(d.assign(period=0), ["a", "b"]) is None and fm.period_matrix(d.drop(columns="period"), ["a"]) is None
+
+
 def test_no_assignment_no_panel(world, tmp_path):
     with pytest.raises(FileNotFoundError):
         fm.Panel(tmp_path, world["static"], world["grids"])
@@ -227,7 +306,7 @@ def test_ventilation_is_relative_to_the_calendar_month():
     r = np.random.default_rng(0)
     n = len(fm.DATES)
     season = np.where(np.isin(fm.DATES.month, (12, 1, 2)), 0.1, 1.0)
-    F = pd.DataFrame(dict(era5_blh_mean=1000 * season * np.exp(r.standard_normal(n)), era5_ws10=np.ones(n)), index=fm.DATES)
+    F = pd.DataFrame(dict(era5_blh_mean=1000 * season * np.exp(r.standard_normal(n)), era5_ws10=np.ones(n), era5_t2m=20.0, holiday=0, fireworks=0, gfas_pm25_300km_d1=0.0), index=fm.DATES)
     lo, hi = fm.ventilation(F, fm.PRIMARY)
     winter = np.isin(fm.DATES.month, (12, 1, 2)) & fm.PRIMARY
     assert abs(lo[winter].mean() - 1 / 3) < 0.05 and abs(hi[winter].mean() - 1 / 3) < 0.05

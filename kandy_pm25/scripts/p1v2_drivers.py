@@ -247,24 +247,29 @@ def fire_daily(parts: list) -> pd.DataFrame:
 
 
 # ── calendar ──────────────────────────────────────────────────────────────────────────────────
-def calendar(isos, fireworks: pd.DataFrame, a=W0, b=W1) -> pd.DataFrame:
-    """(iso, date) -> doy_sin, doy_cos, dow, weekend, holiday, fireworks."""
+def calendar(isos, fireworks: pd.DataFrame | None = None, a=W0, b=W1) -> pd.DataFrame:
+    """(iso, date) -> doy_sin, doy_cos, dow, weekend, holiday, fireworks. Fireworks: the frozen list of p1v2_calendar, whose
+    '*' rows count for every country; a country without rows of its own has only those."""
     import holidays
+
+    import p1v2_calendar as pc
     if holidays.__version__ != "0.107":
         raise RuntimeError(f"holidays {holidays.__version__}: the plan pins 0.107")
+    fireworks = pc.load_fireworks() if fireworks is None else fireworks
+    if not {"iso2", "date"} <= set(fireworks.columns) or not (fireworks.iso2 == "*").any():
+        raise ValueError("not the frozen fireworks list")
+    if a.date() < pc.RANGE[0] or b.date() > pc.RANGE[1]:
+        raise ValueError(f"the fireworks list covers {pc.RANGE[0]} to {pc.RANGE[1]}")
     d = pd.date_range(a, b)
     ang = 2 * np.pi * (d.dayofyear - 1) / np.where(d.is_leap_year, 366, 365)
     out = []
     for iso in sorted(isos):
         h = holidays.country_holidays(iso, years=range(a.year, b.year + 1))
-        fw = set(fireworks.date[fireworks.iso == iso])
-        if not fw:
-            raise ValueError(f"{iso} is not in fireworks_days.csv")
         work = getattr(h, "weekend_workdays", None) or set()
         out.append(pd.DataFrame(dict(
             iso=iso, date=d, doy_sin=np.sin(ang), doy_cos=np.cos(ang), dow=d.dayofweek,
             weekend=[int(x.weekday() in h.weekend and x.date() not in work) for x in d],
-            holiday=[int(x.date() in h) for x in d], fireworks=[int(str(x.date()) in fw) for x in d])))
+            holiday=[int(x.date() in h) for x in d], fireworks=pc.fireworks_flag(iso, d, fireworks).to_numpy())))
     return pd.concat(out, ignore_index=True)
 
 
@@ -352,18 +357,48 @@ def build(workers: int = 3) -> pd.DataFrame:
         era, cam, fire = list(fe), list(fc), list(fg)
     tz = C.tz.to_dict()
     D = dict(cams=cams_daily(combine(cam), tz), era5=era5_daily(combine(era), tz), gfas=fire_daily(fire))
-    fw = pd.read_csv(STATIC / "fireworks_days.csv", keep_default_na=False)
-    F = assemble(C, D, calendar(C.iso.unique(), fw))
+    F = assemble(C, D, calendar(C.iso.unique()))
     check_ranges(F)
-    return F
+    return F.assign(tz=F.city.map(C.set_index("city").tz))                 # the clock of "date"; the join compares it with the panel's
+
+
+def extras(C: pd.DataFrame | None = None, allow_missing: bool = False) -> pd.DataFrame:
+    """Inputs of the sensitivity arms only (Amendment 10, M4), never of F*: CAMS at the city's central point, MAIAC AOD, and
+    GEOS-CF PM2.5 (version 1, then version 2 where version 1 has ended). A coastal city takes its water-corrected export."""
+    C = cities() if C is None else C
+    src = dict(cams_pm25_centroid=[("cams_nrt_centroid", "particulate_matter_d_less_than_25_um_surface_mean", 1e9)], maiac_aod=[("maiac", "aod_mean", 1.0)],
+               geoscf_pm25=[("geoscf_v1", "PM25_RH35_GCC_mean", 1.0), ("geoscf_v2", "PM25_RH35_mean", 1.0)])
+    F = pd.MultiIndex.from_product([C.index, pd.date_range(W0, W1)], names=KEYS).to_frame(index=False).set_index(KEYS)
+    lost = []
+    for out, files in src.items():
+        F[out] = np.nan
+        for name, col, scale in files:
+            for tag, c in C.groupby("tag"):
+                p = DRV / tag / f"{name}_daily.parquet"
+                if not p.exists():
+                    lost.append(f"{tag}/{name}")
+                    continue
+                d = pd.read_parquet(p, columns=["cand_id", "local_date", col])
+                d = d[d.cand_id.isin(c.index)].assign(date=lambda x: pd.to_datetime(x.local_date)).set_index(KEYS)[col] * scale
+                F[out] = F[out].fillna(d[~d.index.duplicated()].reindex(F.index))
+    if lost and not allow_missing:
+        raise ValueError(f"exports of the sensitivity arms still missing: {lost}")
+    F = F.reset_index()
+    return F.assign(city=F.cand_id.map(C.city)).drop(columns="cand_id")
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["build"])
+    ap.add_argument("cmd", choices=["build", "extras"])
     ap.add_argument("--allow-missing", action="store_true", help="trial table while exports are still arriving")
     a = ap.parse_args()
     t0 = time.time()
+    if a.cmd == "extras":
+        X = extras(allow_missing=a.allow_missing)
+        out = OUT.with_name("f1_extra_trial.parquet" if a.allow_missing else "f1_extra.parquet")
+        save(out, lambda t: X.to_parquet(t, index=False))
+        print(X.notna().groupby(X.date.dt.year).mean().round(3).to_string(), f"\n-> {out}")
+        return 0
     F = build()
     cov = coverage(F)
     if not a.allow_missing:

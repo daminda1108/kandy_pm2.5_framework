@@ -185,9 +185,34 @@ def attributes(C: pd.DataFrame) -> pd.DataFrame:
     return C
 
 
+# ── is everything of the same date? ───────────────────────────────────────────────────────────
+def check_current(panel: Path, evidence: Path, manifest_time: float | None = None) -> None:
+    """The truth partitions must come from this panel, and the freshness ledger must have been scanned after it was built and
+    after every result file that lies on disk (code review M16)."""
+    P = json.loads((panel / "partitions.json").read_text(encoding="utf-8"))
+    for n, h in P.get("made_from", {"manifest.json": ""}).items():
+        if pio.sha256(panel / n) != h:
+            raise SystemExit(f"{n} changed after the truth partitions were drawn: run p1v2_truth.py build again")
+    M = pd.read_csv(panel / "membership.csv")
+    C = pd.read_csv(panel / "cities.csv", keep_default_na=False, na_values=[""])
+    if set(M.city) != set(C[C.fail.isin(["", "cap_excess"]) | C.fail.isna()].city):
+        raise SystemExit("membership.csv and cities.csv name different cities: run p1v2_truth.py build again")
+    if not evidence.exists():
+        raise SystemExit("no freshness ledger: run p1v2_ledger.py scan")
+    t = evidence.stat().st_mtime
+    if t < (panel / "manifest.json").stat().st_mtime:
+        raise SystemExit("the freshness ledger is older than the panel: run p1v2_ledger.py scan again")
+    late = pl.newer_than(t)
+    if late:
+        raise SystemExit(f"{len(late)} result files are newer than the freshness ledger, e.g. {late[:3]}: run p1v2_ledger.py scan again")
+
+
 # ── sealing ───────────────────────────────────────────────────────────────────────────────────
 def seal(panel: Path) -> int:
     """Move the daily file of every city that is not discovery to sealed/. Only names are used; repeatable."""
+    loose = sorted(str(d) for d in panel.parent.glob("panel_*/daily") if any(d.glob("*.parquet")))
+    if loose:
+        raise SystemExit(f"earlier trial panels still hold readable daily tables: {loose}. Move or delete them, then seal")
     roles = json.loads((panel / "assignment.json").read_text(encoding="utf-8"))["cities"]
     known = {pio.file_name(c) for c in roles}
     stray = sorted(f.name for f in (panel / "daily").glob("*.parquet") if f.name not in known)
@@ -218,6 +243,7 @@ def main() -> int:
         raise SystemExit("assignment.json exists: the assignment is made once")
     if not (a.panel / "membership.csv").exists():
         raise SystemExit(f"no membership.csv in {a.panel}: run p1v2_truth.py build first")
+    check_current(a.panel, pl.OUT / "evidence.csv")
     M = pd.read_csv(a.panel / "membership.csv")
     C = pd.read_csv(a.panel / "cities.csv", keep_default_na=False, na_values=[""])[["city", "iso", "lat", "lon"]]
     M = attributes(M.merge(C, on="city", how="left", validate="1:1"))

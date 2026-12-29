@@ -1,7 +1,9 @@
 # Paper 1 v2 confirmatory engine (frozen plan §10.1; Amendment 3 F3 pooled V, F9 df record).
 #
 # Usage:  Rscript p1v2_meta.R <in.csv> <out.csv>
-#   in.csv columns: job, yi, vi, network, city, alt ("less" | "greater" | "two.sided"), margin
+#   in.csv columns: job, yi, vi, network, city, alt ("less" | "greater" | "two.sided" | "fit"), margin
+#   "fit" = estimate and variances only (the H3 prediction interval): no p-value, so no bootstrap either.
+#   optional: m_<name> moderator columns and `test` (the tested one); without them the mean is tested.
 #   Each job is one test: yi - margin is tested against 0. The caller pools V (F3) before writing vi.
 #   out.csv: one row per job with the REML-t and CR2 results and p = max(p_reml, p_cr2) (both must reject).
 #
@@ -27,6 +29,7 @@ inp <- read.csv(args[1], stringsAsFactors = FALSE)
 inp$network <- as.character(inp$network); inp$city <- as.character(inp$city)
 
 one_p <- function(t, df, alt) {
+  if (alt == "fit") return(NA_real_)
   if (alt == "less") return(pt(t, df, lower.tail = TRUE))
   if (alt == "greater") return(pt(t, df, lower.tail = FALSE))
   2 * pt(-abs(t), df)
@@ -38,28 +41,43 @@ run_job <- function(d) {
   out <- list(job = d$job[1], n_city = nrow(d), n_net = length(unique(d$network)), est = NA, se_reml = NA,
               df_reml = NA, p_reml = NA, se_cr2 = NA, df_cr2 = NA, p_cr2 = NA, cwb = "no", p = NA,
               tau2_net = NA, tau2_city = NA, cwb_failed_refits = NA, err = "")
-  fit_on <- function(yy, ctrl) rma.mv(yy, d$vi, random = ~ 1 | network/city, data = d, method = "REML", test = "t",
-                                      dfs = "contain", sparse = TRUE, control = ctrl)
+  mods <- grep("^m_", names(d), value = TRUE)
+  mods <- mods[vapply(mods, function(m) !any(is.na(d[[m]])), logical(1))]
+  target <- if (length(mods)) d$test[1] else NA
+  if (length(mods) && !(target %in% mods)) { out$err <- "tested moderator missing"; return(as.data.frame(out)) }
+  fit_on <- function(yy, ctrl, use = mods) {
+    if (length(use)) rma.mv(yy, d$vi, mods = reformulate(use), random = ~ 1 | network/city, data = d, method = "REML",
+                            test = "t", dfs = "contain", sparse = TRUE, control = ctrl)
+    else rma.mv(yy, d$vi, random = ~ 1 | network/city, data = d, method = "REML", test = "t",
+                dfs = "contain", sparse = TRUE, control = ctrl)
+  }
+  second <- list(optimizer = "optim", optmethod = "Nelder-Mead")
   ctrl <- list()
   fit <- tryCatch(fit_on(y, ctrl), error = function(e) e)
   if (inherits(fit, "error")) {
     # nlminb is metafor's default and fails when the between-network variance is 0: the fallback must be another one
-    ctrl <- list(optimizer = "optim", optmethod = "Nelder-Mead")
+    ctrl <- second
     fit <- tryCatch(fit_on(y, ctrl), error = function(e) e)
   }
   if (inherits(fit, "error")) { out$err <- conditionMessage(fit); return(as.data.frame(out)) }
-  out$est <- as.numeric(coef(fit)); out$se_reml <- fit$se; out$df_reml <- fit$ddf
-  out$p_reml <- one_p(fit$zval, fit$ddf, alt)
+  j <- if (length(mods)) match(target, rownames(fit$beta)) else 1
+  if (is.na(j)) { out$err <- "tested moderator dropped from the fit"; return(as.data.frame(out)) }
+  out$est <- as.numeric(coef(fit))[j]; out$se_reml <- fit$se[j]; out$df_reml <- rep_len(fit$ddf, length(fit$se))[j]
+  out$p_reml <- one_p(fit$zval[j], out$df_reml, alt)
   out$tau2_net <- fit$sigma2[1]; out$tau2_city <- fit$sigma2[2]
   rob <- tryCatch(robust(fit, cluster = d$network, clubSandwich = TRUE), error = function(e) e)
   if (inherits(rob, "error")) { out$err <- paste("robust:", conditionMessage(rob)); return(as.data.frame(out)) }
-  out$se_cr2 <- rob$se; out$df_cr2 <- rob$ddf
-  out$p_cr2 <- one_p(rob$zval, rob$ddf, alt)
-  if (is.finite(rob$ddf) && rob$ddf < 4) {
+  rdf <- rep_len(rob$ddf, length(rob$se))[j]
+  out$se_cr2 <- rob$se[j]; out$df_cr2 <- rdf
+  out$p_cr2 <- one_p(rob$zval[j], rdf, alt)
+  if (alt != "fit" && is.finite(rdf) && rdf < 4) {
     # H0: mean of y (= yi - margin) is 0, so the null model is empty: fitted values 0, residuals y. Every refit
-    # uses the same arguments as the fit above (incl. the optimizer fallback if it was needed).
-    cwb <- tryCatch(cwb_wald(full_fit = fit, refit = function(yb) fit_on(yb, ctrl), y = y, pred = rep(0, length(y)),
-                             cluster = d$network, C_mat = clubSandwich::constrain_zero(1, coefs = coef(fit)),
+    # uses the same arguments as the fit above and, like it, the second optimiser where the first one fails.
+    # With moderators the null model is the fit without the tested one.
+    pred <- if (length(mods)) as.numeric(fitted(fit_on(y, ctrl, setdiff(mods, target)))) else rep(0, length(y))
+    cwb <- tryCatch(cwb_wald(full_fit = fit, y = y, pred = pred,
+                             refit = function(yb) tryCatch(fit_on(yb, ctrl), error = function(e) fit_on(yb, second)),
+                             cluster = d$network, C_mat = clubSandwich::constrain_zero(j, coefs = coef(fit)),
                              R = 4999, seed = 20261217, auxiliary_dist = "Webb six"),
                     error = function(e) e)
     if (inherits(cwb, "error") || !is.finite(cwb$p_val)) {

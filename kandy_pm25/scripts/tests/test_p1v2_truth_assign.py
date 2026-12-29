@@ -2,6 +2,8 @@
 import datetime as dt
 import hashlib
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -112,6 +114,44 @@ def test_city_too_small_or_too_tight_gets_no_partition():
     assert tr.city_partitions("c", city(12, spread=0.5), grid_ll(), "all_sites") is None
 
 
+def test_truth_sets_need_180_valid_days():
+    """Code review H2: a city passed with 1,000 scored days while its truth set had none."""
+    g, days = city(14, seed=4), pd.date_range("2024-01-01", periods=400)
+    full = pd.DataFrame(True, index=days, columns=g.site_id)
+    k0, a = tr.city_partitions("c", g, grid_ll(), "all_sites")
+    k1, b = tr.city_partitions("c", g, grid_ll(), "all_sites", complete=full)
+    assert k0 == k1 and all(p | {"valid_days": 400} == q for p, q in zip(a, b, strict=True))
+    bad = full.copy()
+    dead = [a[0]["truth"][int(np.argmax(a[0]["w"]))]]                                 # without it > 20 % of the weight is gone
+    bad[dead] = False
+    r = tr.city_partitions("c", g, grid_ll(), "all_sites", complete=bad)
+    for p in r[1]:
+        assert p["valid_days"] >= 180
+        w = dict(zip(p["truth"], p["w"]))
+        assert (bad[p["truth"]].to_numpy() @ np.array(p["w"]) >= 0.8 - 1e-5).sum() == p["valid_days"] and w.get(dead[0], 0) <= 0.2 + 1e-6
+    half = full.copy()
+    half.iloc[179:] = False
+    assert tr.city_partitions("c", g, grid_ll(), "all_sites", complete=half) is None
+    half.iloc[179] = True
+    assert tr.city_partitions("c", g, grid_ll(), "all_sites", complete=half) is not None
+
+
+def test_truth_step_reads_completeness_only(tmp_path):
+    (tmp_path / "daily").mkdir()
+    pd.DataFrame(dict(site_id=["a", "a", "b"], date=pd.to_datetime(["2023-10-05", "2023-10-06", "2023-10-05"]), complete=[True, False, True])).to_parquet(
+        tmp_path / "daily" / "uc_1.parquet")                                          # no pm25 column: reading it would fail
+    d = tr.complete_days(tmp_path, "uc_1")
+    assert d.sum().to_dict() == {"a": 1, "b": 1} and len(d) > 900
+
+
+def test_block_distance_set():
+    out = tr.make(city(25, seed=5, spread=14), {"c"}, lambda c: grid_ll())[0]["c|all_sites|b5"]
+    g = city(25, seed=5, spread=14).set_index("site_id")
+    x, y = (pd.Series(v, g.index) for v in tr.to_km(g.lat, g.lon, LAT0, LON0))
+    for p in out["partitions"]:
+        assert min(np.hypot(x[a] - x[b], y[a] - y[b]) for a in p["truth"] for b in p["pool"]) > 5
+
+
 def test_cap_weights():
     np.testing.assert_allclose(tr.cap_weights([90, 5, 5]), [0.5, 0.25, 0.25])
     np.testing.assert_allclose(tr.cap_weights([1, 0, 0]), [0.5, 0.25, 0.25])
@@ -215,14 +255,24 @@ def test_loader_is_closed_until_the_right_step(panel, tmp_path):
     for c in ("uc_2", "uc_3"):
         with pytest.raises(pio.SealedError, match="registration"):
             pio.load_pm(c, panel, reg)
-    reg.write_text(json.dumps(dict(osf_id="abcde", code_freeze_hash="x", discovery_hash="")))
-    with pytest.raises(pio.SealedError):
-        pio.load_pm("uc_2", panel, reg)                                 # an incomplete record does not open it
-    reg.write_text(json.dumps(dict(osf_id="abcde", code_freeze_hash="x", discovery_hash="y")))
+    choice = panel / "discovery" / "choice.json"
+    choice.parent.mkdir()
+    choice.write_text("{}")
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=Path(__file__).parent, capture_output=True, text=True).stdout.strip()
+    good = dict(osf_id="abcde", code_freeze_hash=head, discovery_hash=pio.sha256(choice))
+    for k, bad in (("osf_id", ""), ("osf_id", "https://osf.io/abcde"), ("code_freeze_hash", "x"), ("code_freeze_hash", "0" * 40),
+                   ("discovery_hash", "y"), ("discovery_hash", "0" * 64), ("discovery_hash", None)):
+        reg.write_text(json.dumps(good | {k: bad}))
+        with pytest.raises(pio.SealedError):
+            pio.load_pm("uc_2", panel, reg)                             # any text is not a hash; a hash must be of the real thing
+    reg.write_text(json.dumps(good))
     assert len(pio.load_pm("uc_2", panel, reg)) == 3
+    choice.write_text('{"arm": "X"}')
+    with pytest.raises(pio.SealedError):
+        pio.load_pm("uc_2", panel, reg)                                 # the choice was changed after registration
 
 
-def test_loader_refuses_changed_files_and_the_prospective_year(panel, tmp_path):
+def test_loader_refuses_changed_files_and_the_prospective_year(panel, tmp_path, monkeypatch):
     give_roles(panel)
     asg.seal(panel)
     f = panel / "daily" / "uc_1.parquet"
@@ -231,10 +281,56 @@ def test_loader_refuses_changed_files_and_the_prospective_year(panel, tmp_path):
         pio.load_pm("uc_1", panel, tmp_path / "no")
     (panel / "manifest.json").write_text(json.dumps(
         dict(sha256={"daily/uc_1.parquet": hashlib.sha256(f.read_bytes()).hexdigest()})))
+    with pytest.raises(pio.SealedError, match="no valid registration"):                      # the date alone does not open the year
+        pio.load_pm("uc_1", panel, tmp_path / "no", today=dt.date(2028, 7, 1))
+    monkeypatch.setattr(pio, "is_registered", lambda *a: True)
     for day in (dt.date(2027, 6, 1), dt.date(2028, 6, 30)):
         with pytest.raises(pio.SealedError, match="prospective"):
             pio.load_pm("uc_1", panel, tmp_path / "no", today=day)
     assert len(pio.load_pm("uc_1", panel, tmp_path / "no", today=dt.date(2028, 7, 1))) == 1
+
+
+def test_seal_refuses_while_a_trial_panel_is_readable(panel):
+    give_roles(panel)
+    d = panel.parent / "panel_proxy" / "daily"
+    d.mkdir(parents=True)
+    (d / "px.parquet").write_bytes(b"x")
+    with pytest.raises(SystemExit, match="trial panels"):
+        asg.seal(panel)
+    (d / "px.parquet").unlink()
+    assert asg.seal(panel) == 2
+
+
+def test_assignment_refuses_stale_partitions_and_ledger(panel, monkeypatch):
+    C = pd.DataFrame(dict(city=["uc_1", "uc_2", "uc_3"], fail=["", "", "lt_5_sites"]))
+    C.to_csv(panel / "cities.csv", index=False)
+    C[:2].to_csv(panel / "membership.csv", index=False)
+    (panel / "partitions.json").write_text(json.dumps(dict(made_from={"cities.csv": pio.sha256(panel / "cities.csv")})))
+    ev = panel.parent / "evidence.csv"
+    ev.write_text("x")
+    monkeypatch.setattr(asg.pl, "newer_than", lambda t: [])
+    asg.check_current(panel, ev)
+    os.utime(ev, (1e9, 1e9))
+    with pytest.raises(SystemExit, match="older than the panel"):
+        asg.check_current(panel, ev)
+    os.utime(ev, (4e9, 4e9))
+    monkeypatch.setattr(asg.pl, "newer_than", lambda t: ["new.csv"])
+    with pytest.raises(SystemExit, match="newer than the freshness"):
+        asg.check_current(panel, ev)
+    C[:1].to_csv(panel / "membership.csv", index=False)
+    with pytest.raises(SystemExit, match="different cities"):
+        asg.check_current(panel, ev)
+    C.assign(x=1).to_csv(panel / "cities.csv", index=False)
+    with pytest.raises(SystemExit, match="cities.csv changed"):
+        asg.check_current(panel, ev)
+
+
+def test_ledger_lists_newer_results(tmp_path):
+    import p1v2_ledger as pl
+    (tmp_path / "a.csv").write_text("x")
+    (tmp_path / "p1v2" / "raw").mkdir(parents=True)
+    (tmp_path / "p1v2" / "raw" / "b.csv").write_text("x")
+    assert pl.newer_than(0, [(tmp_path, "")]) == ["a.csv"] and pl.newer_than(4e9, [(tmp_path, "")]) == []
 
 
 def test_seal_refuses_a_file_nobody_assigned(panel):

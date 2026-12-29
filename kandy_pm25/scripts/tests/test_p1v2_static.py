@@ -87,12 +87,19 @@ def test_terrain_table():
 
 def test_water_corrected_rows_replace_the_first_ones(tmp_path, monkeypatch):
     monkeypatch.setattr(ps, "DRV", tmp_path)
+    monkeypatch.setattr(ps, "P1", tmp_path)
+    fix = tmp_path / "candidate_centres_popfix.csv"
+    fix.write_text("cand_id\na\n")
     for s, v in (("ucdb", 1), ("ucdb_popfix", 2)):
         (tmp_path / s / "viirs" / "raw").mkdir(parents=True)
         pd.DataFrame(dict(cand_id=["a", "b"][: 3 - v], w=v)).to_csv(tmp_path / s / "viirs" / "raw" / "static.csv", index=False)
     assert ps.exported("viirs").set_index("cand_id").w.to_dict() == {"a": 2, "b": 1}
     with pytest.raises(FileNotFoundError):
         ps.exported("terrain_pop")
+    for text in ("cand_id\na\nb\n", None):                               # one coastal city not corrected; no list at all
+        fix.write_text(text) if text else fix.unlink()
+        with pytest.raises(FileNotFoundError, match="coastal correction"):
+            ps.exported("viirs")
 
 
 def good():
