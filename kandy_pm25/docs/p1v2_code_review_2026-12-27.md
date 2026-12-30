@@ -174,7 +174,7 @@ join, a copied label under any name.
 | Engine against exact answers and against `wildmeta`, with the slow bootstrap tests | 10 of 10 |
 | Curve model on known curves | 4 of 4 |
 | Curve calibration, 200 fits | passes: no parameter departs from uniform ranks (chi-square, limit 0.01 shared over the parameters) |
-| Synthetic gate, both branches, 8, 12, 19 and 28 networks, 1,000 repeats each | 6 of 7 criteria pass; **city coverage does not** (below) |
+| Synthetic gate, both branches, 8, 12, 19 and 28 networks, 1,000 repeats each | 6 of 7 criteria pass; city coverage does not, accepted by the author on 2026-12-30 (below) |
 
 The engine step of the gate (56,000 jobs) ran on Kaggle with the same engine file (`p1v2_gate_kaggle.py`). R, `metafor` and
 `clubSandwich` had the versions of the author's machine; `Matrix` was 1.7-4 instead of 1.7-3. Fourteen reference jobs gave
@@ -196,7 +196,7 @@ needed the wild bootstrap.
   variance from about 1,000 days per city is a little too small. Blocks of 45 days gain about one point, longer ones no more.
 - **What it touches:** intervals printed for single cities, and H3. The confirmatory tests take their error from the spread between
   cities and networks, and their false-positive rates above hold with the short intervals in place.
-- **Decision needed from the author** before the code freeze: accept and disclose, or change the interval.
+- **Decision of the author, 2026-12-30:** accepted for this run and disclosed in the paper; no rule changes (Amendment 10, M6).
 
 ### Still open
 
