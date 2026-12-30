@@ -203,6 +203,8 @@ needed the wild bootstrap.
 | what | why | proposal |
 |---|---|---|
 | F1-ACAG | the ACAG files on disk cover Asia only; the global years 2019 to 2023 are not downloaded | code and tests written on 2026-12-30 (`p1v2_acag.py`); download set for the night of 30 December; until then the arm is skipped and listed as skipped |
-| Method checks: validated data only, without T640, cross-method truth | only the US feed names the method, and its hourly file holds no filter (FRM) stations, so cross-method truth cannot be built | drop the three by amendment |
+| Method check: validated data only | no code. *Corrected 2026-12-30:* it can be built. Europe marks validated data, and its validated files run to the end of 2025, 30 of the 36 months | write it |
+| Method check: without T640 | no code. *Corrected 2026-12-30:* it can be built for the US network, where about 550 of 946 hourly stations use a T640 | write it |
+| Method check: cross-method truth | the US hourly file holds no filter (FRM) stations; the US daily file, not downloaded, would have them. One network only. Europe names a method for about 6 in 10 monitors, without dates | drop by amendment |
 | Loaders for the 2027 year | the data do not exist yet | write them before the first 2027 file is read |
 | Labmate review | needs a person | author |
