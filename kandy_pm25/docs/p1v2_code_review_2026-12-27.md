@@ -202,7 +202,7 @@ needed the wild bootstrap.
 
 | what | why | proposal |
 |---|---|---|
-| F1-ACAG | the ACAG files on disk cover Asia only; the global years 2019 to 2023 are not downloaded | download at night; until then the arm is skipped and listed as skipped |
+| F1-ACAG | the ACAG files on disk cover Asia only; the global years 2019 to 2023 are not downloaded | code and tests written on 2026-12-30 (`p1v2_acag.py`); download set for the night of 30 December; until then the arm is skipped and listed as skipped |
 | Method checks: validated data only, without T640, cross-method truth | only the US feed names the method, and its hourly file holds no filter (FRM) stations, so cross-method truth cannot be built | drop the three by amendment |
 | Loaders for the 2027 year | the data do not exist yet | write them before the first 2027 file is read |
 | Labmate review | needs a person | author |

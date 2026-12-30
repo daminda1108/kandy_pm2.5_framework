@@ -364,7 +364,8 @@ def build(workers: int = 3) -> pd.DataFrame:
 
 def extras(C: pd.DataFrame | None = None, allow_missing: bool = False) -> pd.DataFrame:
     """Inputs of the sensitivity arms only (Amendment 10, M4), never of F*: CAMS at the city's central point, MAIAC AOD, and
-    GEOS-CF PM2.5 (version 1, then version 2 where version 1 has ended). A coastal city takes its water-corrected export."""
+    GEOS-CF PM2.5 (version 1, then version 2 where version 1 has ended). A coastal city takes its water-corrected export.
+    ACAG (p1v2_acag.py) is one value per city; without its table there is no column, and the run lists the arm as skipped."""
     C = cities() if C is None else C
     src = dict(cams_pm25_centroid=[("cams_nrt_centroid", "particulate_matter_d_less_than_25_um_surface_mean", 1e9)], maiac_aod=[("maiac", "aod_mean", 1.0)],
                geoscf_pm25=[("geoscf_v1", "PM25_RH35_GCC_mean", 1.0), ("geoscf_v2", "PM25_RH35_mean", 1.0)])
@@ -381,9 +382,15 @@ def extras(C: pd.DataFrame | None = None, allow_missing: bool = False) -> pd.Dat
                 d = pd.read_parquet(p, columns=["cand_id", "local_date", col])
                 d = d[d.cand_id.isin(c.index)].assign(date=lambda x: pd.to_datetime(x.local_date)).set_index(KEYS)[col] * scale
                 F[out] = F[out].fillna(d[~d.index.duplicated()].reindex(F.index))
+    a = DRV / "f1_acag.csv"
+    if not a.exists():
+        lost.append(a.name)
     if lost and not allow_missing:
         raise ValueError(f"exports of the sensitivity arms still missing: {lost}")
     F = F.reset_index()
+    if a.exists():
+        A = pd.read_csv(a, dtype={"cand_id": str}).set_index("cand_id")
+        F[list(A.columns)] = A.reindex(F.cand_id).to_numpy()
     return F.assign(city=F.cand_id.map(C.city)).drop(columns="cand_id")
 
 
