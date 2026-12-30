@@ -1,5 +1,6 @@
 """The whole run on a made-up panel: discovery -> curve -> power -> close -> registration -> confirmation (both branches), and
 planted leaks. The statistics engine is replaced by a plain t-test on network means: p1v2_meta.R has its own tests."""
+import datetime as dt
 import json
 import shutil
 import subprocess
@@ -144,7 +145,7 @@ def test_curve_step(run, monkeypatch, tmp_path):
 def test_confirmation_needs_the_registration_and_runs_once(run, tmp_path, monkeypatch):
     monkeypatch.setattr(pr, "check_code", lambda c: None)
     root, reg = finish(run, tmp_path)
-    kw = dict(year_daily=run["daily"], opener=opener(run), **FAST)
+    kw = dict(daily=run["daily"], opener=opener(run), **FAST)
     with pytest.raises(pio.SealedError):
         pr.confirm(root, registered=tmp_path / "none.json", **kw)
     f = root / "discovery" / "free.parquet"
@@ -161,35 +162,94 @@ def test_confirmation_needs_the_registration_and_runs_once(run, tmp_path, monkey
         pr.confirm(root, registered=reg, **kw)
 
 
-def test_the_2027_year_uses_saved_models_and_frozen_cuts(run, tmp_path, monkeypatch):
-    monkeypatch.setattr(pr, "check_code", lambda c: None)
-    root, reg = finish(run, tmp_path, "B", "dropped")
-    y = tmp_path / "year"
+DAYS = pr.year_days("2027-04-01", "2028-03-31")
+
+
+def year_folder(run, root, y, feeds="provisional", quiet=()):
+    """The data window's first 396 days, moved to 2027. quiet: cities whose stations stop after 100 days."""
     (y / "daily").mkdir(parents=True)
     (y / "sealed").mkdir()
     shutil.copy(root / "assignment.json", y / "assignment.json")
-    n, sha = len(pr.YEAR), {}
-    shift = pr.YEAR[0] - fm.DATES[0]
+    n, sha, shift = len(DAYS), {}, DAYS[0] - fm.DATES[0]
     for c, v in CITIES.items():
         g = pd.read_parquet(root / ("daily" if v[3] == "D" else "sealed") / pio.file_name(c))
         g = g[g.date < fm.DATES[n]].assign(date=lambda d: d.date + shift)
+        if c in quiet:
+            g = g[g.date < DAYS[100]]
         p = y / ("daily" if v[3] == "D" else "sealed") / pio.file_name(c)
         g.to_parquet(p)
         sha[f"daily/{p.name}"] = pio.sha256(p)
-    (y / "manifest.json").write_text(json.dumps(dict(sha256=sha)))
+    pd.DataFrame(dict(cycle=["50R1", "51R1"], start=["2026-05-12", "2027-10-01"])).to_csv(y / "cams_cycles.csv", index=False)
+    sha["cams_cycles.csv"] = pio.sha256(y / "cams_cycles.csv")
+    (y / "manifest.json").write_text(json.dumps(dict(sha256=sha, feeds=feeds)))
     D = run["daily"]
-    D = D[D.date < fm.DATES[n]].assign(date=lambda d: d.date + shift)
-    import datetime as dt
-    kw = dict(year_panel=y, year_daily=D, registered=reg, opener=opener(run), **FAST)
+    D = D[D.date < fm.DATES[n]].assign(date=lambda d: d.date + shift, cams_cycle=1).reset_index(drop=True)
+    return dict(year_panel=y, year_daily=D, year_harmonised=D.assign(cams_pm25=D.cams_pm25 * 0.5))
+
+
+def test_the_2027_year_uses_saved_models_and_frozen_cuts(run, tmp_path, monkeypatch):
+    monkeypatch.setattr(pr, "check_code", lambda c: None)
+    root, reg = finish(run, tmp_path, "B", "dropped")
+    Y = year_folder(run, root, tmp_path / "year", quiet=("uc_6",))
+    D = Y["year_daily"]
+    hole = DAYS[200]                                                                         # one day without its weather in one city
+    D.loc[(D.city == "uc_1") & (D.date == hole), "era5_t2m"] = np.nan
+    kw = dict(daily=run["daily"], registered=reg, opener=opener(run), days=DAYS, **FAST)
     with pytest.raises(pio.SealedError, match="closed until"):
-        pr.confirm(root, today=dt.date(2027, 5, 1), **kw)
+        pr.confirm(root, today=dt.date(2027, 5, 1), **Y, **kw)
+    kw["today"] = dt.date(2028, 8, 1)
+    with pytest.raises(ValueError, match="held at 49R1"):
+        pr.confirm(root, **(Y | dict(year_daily=D.assign(cams_cycle=2))), **kw)
+    with pytest.raises(SystemExit, match="provisional feeds first"):
+        pr.confirm(root, part="rescore", **Y, **kw)
     monkeypatch.setattr(fr, "fit", lambda *a, **k: pytest.fail("something was fitted on 2027"))
-    used = []
-    orig = fm.ventilation
+    used, orig = [], fm.ventilation
     monkeypatch.setattr(fm, "ventilation", lambda F, s, c=None, r=False: used.append(c) or orig(F, s, c, r))
-    r = pr.confirm(root, today=dt.date(2028, 8, 1), **kw)
-    assert set(pd.read_parquet(root / "confirmation" / "rows.parquet").city) == set(CITIES) and all(c is not None for c in used)
-    assert r["H3"]["cities"] == 3 and r["family2_p"] is None                                 # H3 only on networks discovery never saw
+    r = pr.confirm(root, **Y, **kw)
+    rows = pd.read_parquet(root / "confirmation" / "rows.parquet")
+    assert set(rows.city) == set(CITIES) - {"uc_6"} and r["cities_left_out"] == ["uc_6"] and all(c is not None for c in used)
+    assert r["H3"]["cities"] == 3 and r["family2_p"] is None and r["decision"] is not None       # H3 only on networks discovery never saw
+    assert r["days_without_an_input"] == {"uc_1": 1}
+    S = {s["info"]["city"]: s["info"]["partitions"][0]["valid_days"] for s in pd.read_pickle(root / "confirmation" / "scores.pkl")}
+    assert max(S.values()) <= 366
+    rob = pd.read_csv(root / "confirmation" / "robustness.csv").set_index("job")
+    assert {"cycle_50R1", "cycle_51R1", "cams_harmonised", "thetaV", "no_t640"} <= set(rob.index)
+    assert abs(rob.est["cams_harmonised"] - rob.est["main"]) > 1e-6
+    # the validated round: its own folder, the first scores stay
+    first = (root / "confirmation" / "result.json").read_bytes()
+    with pytest.raises(SystemExit, match="not scored on the provisional"):
+        pr.confirm(root, part="rescore", **Y, **kw)
+    V = year_folder(run, root, tmp_path / "valid", "validated")
+    v = pr.confirm(root, part="rescore", **V, **kw)
+    assert v["decision"] is None and (root / "confirmation" / "result.json").read_bytes() == first and (root / "rescored" / "result.json").exists()
+
+
+def test_the_held_out_cities_are_a_secondary_check_in_branch_b(run, tmp_path, monkeypatch):
+    monkeypatch.setattr(pr, "check_code", lambda c: None)
+    root, reg = finish(run, tmp_path, "B", "dropped")
+    r = pr.confirm(root, part="secondary", daily=run["daily"], registered=reg, opener=opener(run), **FAST)
+    assert set(pd.read_parquet(root / "secondary" / "rows.parquet").city) == {"uc_4", "uc_7", "uc_8"} and r["decision"] is None
+    j = json.loads((root / "secondary" / "result.json").read_text())
+    assert j["scored_on"] == "window" and j["part"] == "secondary" and not (root / "confirmation").exists()
+
+
+def test_the_2027_year_is_a_replication_in_branch_a(run, tmp_path, monkeypatch):
+    monkeypatch.setattr(pr, "check_code", lambda c: None)
+    root, reg = finish(run, tmp_path, "A")
+    Y = year_folder(run, root, tmp_path / "year")
+    monkeypatch.setattr(pio, "frozen_on", lambda: dt.date(2027, 3, 1))                           # the days come from the freeze date
+    r = pr.confirm(root, part="secondary", daily=run["daily"], registered=reg, opener=opener(run), today=dt.date(2028, 8, 1), **Y, **FAST)
+    assert set(pd.read_parquet(root / "secondary" / "rows.parquet").city) == {"uc_4", "uc_7", "uc_8"} and r["decision"] is None
+    assert json.loads((root / "secondary" / "result.json").read_text())["scored_on"] == "year"
+
+
+def test_the_list_of_cams_cycles_must_cover_the_year():
+    t = lambda *r: pd.DataFrame(r, columns=["cycle", "start"])                                 # noqa: E731
+    v = pr.cycle_views(t(("50R1", "2026-05-12"), ("51R1", "2027-10-01"), ("52R1", "2029-01-01")), DAYS)
+    assert set(v) == {"cycle_50R1", "cycle_51R1"} and (v["cycle_50R1"] ^ v["cycle_51R1"]).all() and v["cycle_51R1"].sum() == (DAYS >= "2027-10-01").sum()
+    for bad in (t(("51R1", "2027-10-01")), t(("51R1", "2027-10-01"), ("50R1", "2026-05-12"))):
+        with pytest.raises(ValueError):
+            pr.cycle_views(bad, DAYS)
 
 
 def test_code_check_and_close(run, tmp_path):

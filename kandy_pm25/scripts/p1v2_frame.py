@@ -180,10 +180,12 @@ class Panel:
     cuts: {city: vent_cuts()} frozen earlier; registered: the registration record load_pm asks for."""
 
     def __init__(self, root: Path = P1 / "panel", static: pd.DataFrame | None = None, grids: dict | None = None, dates=DATES, primary=PRIMARY,
-                 cuts: dict | None = None, registered: Path = pio.REGISTERED, today=None, pm_root: Path | None = None):
-        """pm_root: where the PM2.5 tables lie, if not beside the metadata (the 2027 year)."""
+                 cuts: dict | None = None, registered: Path = pio.REGISTERED, today=None, pm_root: Path | None = None, views: dict | None = None):
+        """pm_root: where the PM2.5 tables lie, if not beside the metadata (the 2027 year). views: {name: mask over dates} of extra day
+        subsets to score (the CAMS cycles of 2027)."""
         self.root, self.dates, self.primary, self.cuts = Path(root), dates, np.asarray(primary, bool), cuts
         self.registered, self.today, self.pm_root = registered, today, Path(root) if pm_root is None else Path(pm_root)
+        self.views = views or {}
 
         def js(n):
             return json.loads((self.root / n).read_text(encoding="utf-8"))
@@ -229,8 +231,8 @@ class Panel:
             raise ValueError(f"{city}: a scored day has no free estimate")
         Y = site_matrix(d, ids, drop, self.dates)
         period = period_matrix(d, ids, self.dates)
-        if drop in tr.WITHOUT and any((ps.composite(Y, p["w"], p["truth"], self.dates, np.ones(n, bool), period)[1] & day).sum() < tr.MIN_TRUTH_DAYS for p in P):
-            raise KeyError(f"{city}: too few days without {drop}")          # the 2027 year: the sets were drawn on the data window
+        if (drop in tr.WITHOUT or self.pm_root != self.root) and any((ps.composite(Y, p["w"], p["truth"], self.dates, np.ones(n, bool), period)[1] & day).sum() < tr.MIN_TRUTH_DAYS for p in P):
+            raise KeyError(f"{city}: too few days" + (f" without {drop}" if drop else ""))      # 2027: the sets were drawn on the data window
         k8 = self.A["contingencies"]["k8"] != "dropped"
         return ps.CityInput(
             city=city, network=self.T.set_index("city").network[city], dates=self.dates, window=np.ones(n, bool), scored=day,
@@ -238,7 +240,7 @@ class Panel:
             is_traffic=(g["class"] == "traffic").to_numpy(), F={c: F[c].to_numpy(float) for c in F}, partitions=P,
             ks=tuple(k for k in ps.K_GRID if k <= z["k_city"] and (k < 8 or k8)), centre=pk[0] if len(pk) > 1 else (0.0, 0.0),
             strata={n: ventilation(X, day, None if self.cuts is None else self.cuts[city], r) for n, r in (("via", False), ("via_res", True))}, grid=grid,
-            period=period, fireworks=X.fireworks.fillna(0).to_numpy() > 0, seed=int(hashlib.sha256(city.encode()).hexdigest()[:8], 16))
+            period=period, fireworks=X.fireworks.fillna(0).to_numpy() > 0, views=dict(self.views), seed=int(hashlib.sha256(city.encode()).hexdigest()[:8], 16))
 
 
 def frame(P: Panel, daily: pd.DataFrame, allow: dict | None = None, extra: pd.DataFrame | None = None, drop: str = "") -> pd.DataFrame:

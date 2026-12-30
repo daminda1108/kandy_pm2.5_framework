@@ -23,6 +23,7 @@ import p1v2_spec as sp
 P1 = Path(__file__).resolve().parents[1] / "data" / "processed" / "p1v2"
 PANEL = P1 / "panel"
 REGISTERED = P1 / "REGISTERED.json"
+FREEZE_TAG = "p1v2-prospective-freeze"
 REG_KEYS = ("osf_id", "code_freeze_hash", "discovery_hash")
 
 
@@ -56,6 +57,25 @@ def is_registered(path: Path, panel: Path = PANEL) -> bool:
                 and choice.exists() and r["discovery_hash"] == sha256(choice) and is_commit(r["code_freeze_hash"]))
 
 
+def frozen_on() -> dt.date:
+    """The day the prospective freeze was tagged. It decides between the two years the plan allows."""
+    r = subprocess.run(["git", "for-each-ref", "--format=%(creatordate:short)", f"refs/tags/{FREEZE_TAG}"], cwd=Path(__file__).parent,
+                       capture_output=True, text=True)
+    if r.returncode or not r.stdout.strip():
+        raise SealedError(f"no tag {FREEZE_TAG}: the prospective year is not fixed yet")
+    return dt.date.fromisoformat(r.stdout.strip())
+
+
+def assert_year_open(registered: Path = REGISTERED, panel: Path = PANEL, today: dt.date | None = None, what: str = "the 2027 year") -> None:
+    """PM2.5 of the prospective year may be read only after a valid registration and after the plan's scoring date."""
+    w = sp.load_spec()["window"]
+    if not is_registered(registered, panel):
+        raise SealedError(f"{what} holds prospective days and there is no valid registration")
+    if (today or dt.date.today()) <= pd.Timestamp(w["prospective_scoring_after"]).date():
+        start = min(pd.Timestamp(w["prospective"][0]), pd.Timestamp(w["prospective_slip"][0]))
+        raise SealedError(f"{what} holds prospective days (from {start.date()}): closed until after {w['prospective_scoring_after']}")
+
+
 def load_pm(city: str, panel: Path = PANEL, registered: Path = REGISTERED, today: dt.date | None = None,
             choice_root: Path | None = None) -> pd.DataFrame:
     """choice_root: the panel whose discovery was registered, if it is not this one (the 2027 year lies in its own folder)."""
@@ -79,10 +99,6 @@ def load_pm(city: str, panel: Path = PANEL, registered: Path = REGISTERED, today
     d = pd.read_parquet(p)
     w = sp.load_spec()["window"]
     start = min(pd.Timestamp(w["prospective"][0]), pd.Timestamp(w["prospective_slip"][0]))
-    ahead = (pd.to_datetime(d.date) >= start).any()
-    if ahead and not is_registered(registered, choice_root or panel):
-        raise SealedError(f"{city} holds prospective days and there is no valid registration")
-    if ahead and (today or dt.date.today()) <= pd.Timestamp(w["prospective_scoring_after"]).date():
-        raise SealedError(f"{city} holds prospective days (from {start.date()}): closed until after "
-                          f"{w['prospective_scoring_after']}")
+    if (pd.to_datetime(d.date) >= start).any():
+        assert_year_open(registered, choice_root or panel, today, city)
     return d

@@ -206,5 +206,5 @@ needed the wild bootstrap.
 | Method check: validated data only | no code. *Corrected 2026-12-30:* it can be built. Europe marks validated data, and its validated files run to the end of 2025, 30 of the 36 months | **written and tested 2026-12-30** (Amendment 10, M9 and reading 16) |
 | Method check: without T640 | no code. *Corrected 2026-12-30:* it can be built for the US network, where about 550 of 946 hourly stations use a T640 | **written and tested 2026-12-30** (same) |
 | Method check: cross-method truth | the US hourly file holds no filter (FRM) stations; the US daily file, not downloaded, would have them. One network only. Europe names a method for about 6 in 10 monitors, without dates | **dropped** (Amendment 10, M9) |
-| Loaders for the 2027 year | the data do not exist yet | write them before the first 2027 file is read |
+| Loaders for the 2027 year | the data do not exist yet | **written and tested on made-up data, 2026-12-30** (`p1v2_year.py`; readings 17 to 28 in Amendment 11, not yet accepted) |
 | Labmate review | needs a person | author |

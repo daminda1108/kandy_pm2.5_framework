@@ -220,6 +220,16 @@ def pooled_v(v) -> np.ndarray:
 
 
 # ── count rules (F1, F6, F7; plan §4, §9) ───────────────────────────────────────────────────────────────
+def prospective_year(frozen_on, spec: dict | None = None) -> tuple:
+    """(first, last) day of the prospective year. frozen_on: the day the registration objects were frozen; the plan's only slip
+    rule (section 6) moves the year by three months if that was after 2027-03-31."""
+    import pandas as pd
+    w = (load_spec() if spec is None else spec)["window"]
+    late = pd.Timestamp(frozen_on) > pd.Timestamp(w["prospective_slip_if_not_frozen_by"])
+    a, b = w["prospective_slip" if late else "prospective"]
+    return pd.Timestamp(a), pd.Timestamp(b)
+
+
 def branch_rule(cn_networks: int, cn_p1_cities: int, balance_ok: bool) -> str:
     ok = (cn_networks >= BRANCH_A_MIN_CN_NETWORKS and cn_p1_cities >= BRANCH_A_MIN_CN_P1_CITIES and balance_ok)
     return "A" if ok else "B"

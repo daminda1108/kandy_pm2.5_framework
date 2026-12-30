@@ -161,10 +161,13 @@ def day_length(P: pd.DataFrame, tz: dict) -> np.ndarray:
     return out.to_numpy()
 
 
-def cams_daily(P: pd.DataFrame, tz: dict) -> pd.DataFrame:
+def cams_daily(P: pd.DataFrame, tz: dict, scale=None) -> pd.DataFrame:
+    """scale: function of the (cand_id, date) index giving a factor for CAMS PM2.5 (the 2027 harmonisation check)."""
     # 3-hourly: a 23 or 25 hour day still holds 8 steps (7 to 9)
     D = means(P, CAMS, np.ceil(day_length(P, tz) / 3) * 3, 3.0)
     D["cams_pm25_max"] = P["cams_pm25__max"].where(D.cams_pm25.notna())
+    if scale is not None:
+        D[["cams_pm25", "cams_pm25_max"]] = D[["cams_pm25", "cams_pm25_max"]].mul(scale(D.index), axis=0)
     D = on_calendar(D)
     g = D.groupby(level="cand_id").cams_pm25
     D["cams_pm25_3d"] = g.transform(lambda s: s.rolling(3, min_periods=1).mean())
@@ -291,14 +294,14 @@ def cities() -> pd.DataFrame:
     return pd.DataFrame(rows).set_index("cand_id")
 
 
-def assemble(C: pd.DataFrame, D: dict, cal: pd.DataFrame) -> pd.DataFrame:
-    """Join the four groups on every city and day of the window."""
+def assemble(C: pd.DataFrame, D: dict, cal: pd.DataFrame, freeze_at: str | None = None) -> pd.DataFrame:
+    """Join the four groups on every city and day of the window. freeze_at: the CAMS cycle no day may exceed (2027 rule, A4)."""
     F = pd.MultiIndex.from_product([C.index, pd.date_range(W0, W1)], names=KEYS).to_frame(index=False)
     F["city"], F["iso"] = F.cand_id.map(C.city), F.cand_id.map(C.iso)
     for x in D.values():
         F = F.merge(x, left_on=KEYS, right_index=True, how="left", validate="1:1")
     F = F.merge(cal, on=["iso", "date"], how="left", validate="m:1")
-    F["cams_cycle"], F["gfas_version"] = fr.cams_cycle(F.date), fr.gfas_version(F.date)
+    F["cams_cycle"], F["gfas_version"] = fr.cams_cycle(F.date, freeze_at), fr.gfas_version(F.date)
     return F[["city", "cand_id", "iso", "date", *COLS, *fr.OPTIONAL]]
 
 
@@ -347,17 +350,26 @@ def check_ranges(F: pd.DataFrame) -> None:
         raise ValueError("out of range: " + "; ".join(bad))
 
 
-def build(workers: int = 3) -> pd.DataFrame:
+def use(**kw) -> None:
+    """Set the window and folders of this module, here and in worker processes (p1v2_year.py)."""
+    globals().update(kw)
+
+
+def _worker(kw: dict) -> None:
+    use(**kw)
+
+
+def build(workers: int = 3, freeze_at: str | None = None, scale=None) -> pd.DataFrame:
     C = cities()
     jobs = {s: [(s, str(f), C.tz[C.tag == tag].to_dict()) for tag in sorted(C.tag.unique())
                 for f in sorted((DRV / tag / s / "raw").glob("*.csv"))] for s in ("era5", "cams_nrt")}
     fires = [(str(f), C[["lat", "lon"]]) for f in sorted(FIRE.glob("*.nc"))]
-    with ProcessPoolExecutor(workers) as ex:
+    with ProcessPoolExecutor(workers, initializer=_worker, initargs=(dict(W0=W0, W1=W1, PAD0=PAD0, CACHE=CACHE),)) as ex:
         fe, fc, fg = ex.map(part, jobs["era5"]), ex.map(part, jobs["cams_nrt"]), ex.map(fire_file, fires)
         era, cam, fire = list(fe), list(fc), list(fg)
     tz = C.tz.to_dict()
-    D = dict(cams=cams_daily(combine(cam), tz), era5=era5_daily(combine(era), tz), gfas=fire_daily(fire))
-    F = assemble(C, D, calendar(C.iso.unique()))
+    D = dict(cams=cams_daily(combine(cam), tz, scale), era5=era5_daily(combine(era), tz), gfas=fire_daily(fire))
+    F = assemble(C, D, calendar(C.iso.unique(), a=W0, b=W1), freeze_at)
     check_ranges(F)
     return F.assign(tz=F.city.map(C.set_index("city").tz))                 # the clock of "date"; the join compares it with the panel's
 

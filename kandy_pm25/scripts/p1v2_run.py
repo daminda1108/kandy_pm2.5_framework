@@ -6,7 +6,10 @@
   close       after p1v2_power.py: puts the test family and the sha256 of every file into choice.json. Its hash goes into
               the registration; nothing below runs unless the registration names it
   confirm     scores the confirmation cities once. Branch A: the data window. Branch B: the 2027 year, with the saved models,
-              frozen ventilation cuts and the PM2.5 and weather of that year given by --year-panel and --year-daily
+              frozen ventilation cuts and the PM2.5 and weather of that year, made by p1v2_year.py (--year DIR)
+  secondary   the other half of plan 9.1, no decision. Branch A: the confirmation cities again in the 2027 year. Branch B: the
+              confirmation cities in the data window
+  rescore     the 2027 scores again on the validated European and US feeds (--year DIR of the validated year)
 
   python scripts/p1v2_run.py discovery --panel DIR [--procs 3]
 
@@ -38,15 +41,24 @@ import p1v2_spec as sp                                                 # noqa: E
 import p1v2_tests as pt                                                # noqa: E402
 
 KS = (1, 2, 3, 5, 8)
-YEAR = pd.date_range("2027-03-02", "2028-03-31")                       # 30 days for R_k, then the 366 scored days
+WARM_UP = 30                                                           # days for R_k before the first scored day
+PARTS = {("A", "confirm"): ("window", "confirmation"), ("B", "confirm"): ("year", "confirmation"),
+         ("A", "secondary"): ("year", "secondary"), ("B", "secondary"): ("window", "secondary"),
+         ("A", "rescore"): ("year", "rescored"), ("B", "rescore"): ("year", "rescored")}
 # robustness of H1: options of Panel.city_input and score_city
 VARIANTS = {"eqw": dict(equal_weights=True), "mt5": dict(m_t=5), "valid70": dict(valid_weight=0.70), "block5km": dict(wide_block=True),
             "no_second_copy": dict(drop="n_fill"), "no_preliminary": dict(drop="prelim"), "no_t640": dict(drop="t640")}
 DROPS = {v: o["drop"] for v, o in VARIANTS.items() if "drop" in o}      # these days leave the labels of the free estimate too
+FROZEN_CYCLE = "49R1"                                                  # CAMS cycle the 2027 inputs are coded as (A4)
 VIEWS = ("trim", "rh", "complete_truth", "complete_input")
 CHOICE_FILES = ("free.parquet", *(f"free_{v}.parquet" for v in DROPS), "fits.csv", "rows.parquet", "rows_robust.parquet", "rows_year.parquet", "rows_year.json", "vent_cuts.json",
                 "moderators.csv", "city_factors.parquet", "curve.json", "power.json")
 W: dict = {}                                                           # what a worker process holds
+
+
+def year_days(first, last) -> pd.DatetimeIndex:
+    """The days of the 2027 tables: the scored year and the warm-up before it."""
+    return pd.date_range(pd.Timestamp(first) - pd.Timedelta(days=WARM_UP), last)
 
 
 def save(path: Path, write) -> None:
@@ -127,9 +139,10 @@ def score(P, F, free, cities, fstar, refs, procs=1, scored=None, opt=None, ks=No
 
 
 def robust_rows(P, F, free, less: dict, cities, f: str, kw: dict) -> pd.DataFrame:
-    """less: {variant: free estimates learned without the days that variant leaves out}."""
+    """less: {variant: free estimates learned without the days that variant leaves out}. A name that is not in VARIANTS is a check
+    that changes only the free estimate."""
     out = []
-    for v, o in VARIANTS.items():
+    for v, o in (VARIANTS | {v: {} for v in less if v not in VARIANTS}).items():
         z = score(P, F, less.get(v, free), cities, f, [f], opt=o, extras=False, **kw)
         print(f"  check {v}: {len(z)} of {len(cities)} cities can be scored", flush=True)
         if z:
@@ -201,7 +214,7 @@ def robustness(R: pt.Rows, RR: pd.DataFrame, choice: dict, conf: pd.DataFrame, i
     add("main", h1)
     add("against log 0.5", h1, float(np.log(0.5)))
     add("EEA by region", regional(h1, iso))
-    for v in VIEWS:
+    for v in (*VIEWS, *sorted({q[6:] for q, *_ in R.idx if q.startswith("theta:cycle_")})):
         add(v, R.value("H1", choice, nets, f"theta:{v}"))
     for q in ("thetaV", "thstar", "theta_op", "theta_wc"):
         add(q, R.value("H1", choice, nets, q))
@@ -396,40 +409,98 @@ def test_all(R: pt.Rows, RR: pd.DataFrame, choice: dict, conf: pd.DataFrame, uns
     return dict(decision=pt.decide(P1, fam, h3["in_band"], f2), p=P1, family2_p=f2, H3=h3, cities=left | l2, engine=res.to_dict("records"))
 
 
+def cycle_views(table: pd.DataFrame, days: pd.DatetimeIndex) -> dict:
+    """{'cycle_<name>': mask over days} from the list of CAMS cycles of the year (columns cycle, start; sorted)."""
+    t = pd.to_datetime(table.start)
+    if not t.is_monotonic_increasing or t.duplicated().any() or t.iloc[0] > days[0]:
+        raise ValueError("cams_cycles.csv: the starts must rise, and the first cycle must hold on the first day")
+    end = [*t.iloc[1:], days[-1] + pd.Timedelta(days=1)]
+    v = {f"cycle_{c}": np.asarray((days >= x) & (days < y)) for c, x, y in zip(table.cycle, t, end)}
+    return {k: m for k, m in v.items() if m.any()}
+
+
+def covered(F: pd.DataFrame, ref: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
+    """(rows of F without the days on which an input is missing that never was in training, days lost per city). Rule A3: such a day has
+    no free estimate, so it is not scored, like a day without CAMS."""
+    full = [c for c in fr.FEATURES if ref[c].notna().all()]
+    bad = F[full].isna().any(axis=1)
+    return F[~bad].reset_index(drop=True), F.city[bad].value_counts()
+
+
+def year_frame(P, table: pd.DataFrame, days, ref: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
+    F = fm.features(P.T, table, P.S, dates=days)
+    if set(pd.to_datetime(F.date)) - set(days):
+        raise ValueError("the 2027 inputs hold days outside the year")
+    top = max(c for n, _, _, c in fr.CAMS_CYCLES if n == FROZEN_CYCLE)
+    if F.cams_cycle.max() > top:
+        raise ValueError(f"the 2027 inputs were not made with the CAMS cycle held at {FROZEN_CYCLE}")
+    return covered(F, ref)
+
+
 def confirm(panel: Path, procs: int = 3, year_panel: Path | None = None, year_daily: pd.DataFrame | None = None, registered: Path = pio.REGISTERED,
-            today=None, B: int = ps.B_BOOT, n_order: int = pa.N_ORDER, opener=fm.open_panel) -> dict:
+            today=None, B: int = ps.B_BOOT, n_order: int = pa.N_ORDER, opener=fm.open_panel, part: str = "confirm", daily: pd.DataFrame | None = None,
+            days: pd.DatetimeIndex | None = None, year_harmonised: pd.DataFrame | None = None) -> dict:
+    """part: see PARTS. daily: inputs of the data window. year_daily, year_harmonised: inputs of the year, as they are and with CAMS PM2.5
+    brought to the level of the frozen cycle. days: the year's days; from the freeze tag if not given."""
     panel = Path(panel)
-    choice, src, out = verify(panel), panel / "discovery", panel / "confirmation"
+    choice, src = verify(panel), panel / "discovery"
+    where, folder = PARTS[choice["branch"], part]
+    out = panel / folder
     if not pio.is_registered(registered, panel):
         raise pio.SealedError("no valid registration of this choice.json")
     if json.loads(Path(registered).read_text(encoding="utf-8"))["code_freeze_hash"] != choice["code"]:
         raise SystemExit("the registered code freeze is not the code that closed the choice")
     check_code(choice["code"])
     if (out / "result.json").exists():
-        raise SystemExit(f"{out}/result.json exists: the confirmation is scored once")
-    free, fits, f = pd.read_parquet(src / "free.parquet"), pd.read_csv(src / "fits.csv"), choice["fstar"]
-    less = {v: pd.read_parquet(src / f"free_{v}.parquet") for v in DROPS}
+        raise SystemExit(f"{out}/result.json exists: this part is scored once")
+    if part == "rescore" and not (panel / PARTS[choice["branch"], "confirm" if choice["branch"] == "B" else "secondary"][1] / "result.json").exists():
+        raise SystemExit("the 2027 year is scored on the provisional feeds first")
+    f, fits = choice["fstar"], pd.read_csv(src / "fits.csv")
     kw = dict(registered=registered, today=today)
-    if choice["branch"] == "A":
+    if daily is None:
+        daily = pd.read_parquet(dr.OUT)
+    note = {}
+    if where == "window":
         P = opener(panel, **kw)
         T = usable(P)
-        F, conf = fm.features(P.T, pd.read_parquet(dr.OUT) if year_daily is None else year_daily, P.S), T[T.is_cn]
+        F, conf = fm.features(P.T, daily, P.S), T[T.is_cn]
+        free = pd.read_parquet(src / "free.parquet")
+        less = {v: pd.read_parquet(src / f"free_{v}.parquet") for v in DROPS}
     else:
         if year_panel is None or year_daily is None:
-            raise SystemExit("Branch B is scored on the 2027 year: give --year-panel and --year-daily")
-        if pio.sha256(Path(year_panel) / "assignment.json") != choice["panel"]["assignment.json"]:
+            raise SystemExit("this part is scored on the 2027 year: make it with p1v2_year.py and give --year")
+        year_panel = Path(year_panel)
+        m = json.loads((year_panel / "manifest.json").read_text(encoding="utf-8"))
+        if pio.sha256(year_panel / "assignment.json") != choice["panel"]["assignment.json"]:
             raise SystemExit("the 2027 folder does not carry the registered assignment")
-        P = opener(panel, dates=YEAR, primary=(YEAR >= sp.load_spec()["window"]["prospective"][0]), pm_root=year_panel,
-                     cuts=json.loads((src / "vent_cuts.json").read_text(encoding="utf-8")), **kw)
+        if m["feeds"] != ("validated" if part == "rescore" else "provisional"):
+            raise SystemExit(f"{part} is not scored on the {m['feeds']} feeds")
+        if pio.sha256(year_panel / "cams_cycles.csv") != m["sha256"]["cams_cycles.csv"]:
+            raise SystemExit("cams_cycles.csv does not match the manifest of the year")
+        first = sp.prospective_year(pio.frozen_on())[0] if days is None else days[0] + pd.Timedelta(days=WARM_UP)
+        days = year_days(*sp.prospective_year(pio.frozen_on())) if days is None else days
+        P = opener(panel, dates=days, primary=days >= first, pm_root=year_panel, views=cycle_views(pd.read_csv(year_panel / "cams_cycles.csv"), days),
+                   cuts=json.loads((src / "vent_cuts.json").read_text(encoding="utf-8")), **kw)
         conf = usable(P)
-        F = fm.features(P.T, year_daily, P.S, dates=YEAR)
+        if choice["branch"] == "A":                                     # a replication of the confirmation: the same cities
+            conf = conf[conf.is_cn]
+        ref = fm.features(P.T, daily, P.S)
+        F, lost = year_frame(P, year_daily, days, ref)
+        note["days_without_an_input"] = lost.to_dict()
         need = fits[fits.arm.isin([f]) & (fits.quarter == "all")]
-        free = fr.apply_models(F, need, fr.load_models(src / "models", need.model_sha), fm.meta(P), sorted(conf.city)) if f != "F0" else \
-            F[["city", "date"]].assign(F0=F.cams_pm25)
-        less = {}                                                       # one frozen model for the year; these checks only change the scores
+        cities = sorted(conf.city)
+
+        def estimate(X):
+            if f == "F0":
+                return X[["city", "date"]].assign(F0=X.cams_pm25)
+            return fr.apply_models(X, need, fr.load_models(src / "models", need.model_sha), fm.meta(P), cities, train_reference=ref)
+        free, less = estimate(F), {}                                    # one frozen model for the year; the other checks only change the scores
+        if year_harmonised is not None:
+            less["cams_harmonised"] = estimate(year_frame(P, year_harmonised, days, ref)[0])
     out.mkdir(exist_ok=True)
-    refs = [f, *[c for c in free.columns if c not in ("city", "date", f)]]                    # Branch B: only F* has a frozen model, plus F0
+    refs = [f, *[c for c in free.columns if c not in ("city", "date", f)]]                    # 2027: only F* has a frozen model, plus F0
     S = score(P, F, free, conf.city, f, refs, procs, B=B, n_order=n_order)
+    note["cities_left_out"] = sorted(set(conf.city) - {s["info"]["city"] for s in S})
     rows = rows_of(S)
     RR = robust_rows(P, F, free, less, conf.city, f, dict(procs=procs, B=B, n_order=n_order))
     save(out / "rows.parquet", lambda t: rows.to_parquet(t, index=False))
@@ -437,19 +508,20 @@ def confirm(panel: Path, procs: int = 3, year_panel: Path | None = None, year_da
     pd.to_pickle(S, out / "scores.pkl")
     R, unseen = pt.Rows(rows), set(conf.network) - {n for c, n in zip(P.T.city, P.T.network) if c in set(choice["discovery_cities"])}
     r = test_all(R, RR, choice, conf, unseen, pd.read_parquet(src / "city_factors.parquet"), nuisance(P, S), procs)
+    if part != "confirm":
+        r["decision"] = None                                            # only the confirmatory part decides
     rob = robustness(R, RR, choice, conf, conf.set_index("city").iso, refs, procs)
     save(out / "robustness.csv", lambda t: rob.to_csv(t, index=False))
-    save_json(out / "result.json", r | dict(choice_sha=pio.sha256(src / "choice.json"), code=head()))
-    return r
+    save_json(out / "result.json", r | note | dict(part=part, scored_on=where, choice_sha=pio.sha256(src / "choice.json"), code=head()))
+    return r | note
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["discovery", "curve", "close", "confirm"])
+    ap.add_argument("cmd", choices=["discovery", "curve", "close", "confirm", "secondary", "rescore"])
     ap.add_argument("--panel", type=Path, default=pio.PANEL)
     ap.add_argument("--procs", type=int, default=3)
-    ap.add_argument("--year-panel", type=Path)
-    ap.add_argument("--year-daily", type=Path)
+    ap.add_argument("--year", type=Path, help="folder of the 2027 year made by p1v2_year.py")
     a = ap.parse_args()
     if a.cmd == "discovery":
         x = dr.OUT.with_name("f1_extra.parquet")
@@ -459,7 +531,11 @@ def main() -> int:
     elif a.cmd == "close":
         r = close(a.panel)
     else:
-        r = confirm(a.panel, a.procs, year_panel=a.year_panel, year_daily=None if a.year_daily is None else pd.read_parquet(a.year_daily))
+        y = {}
+        if a.year is not None:
+            import p1v2_year as py
+            y = py.tables(a.year)
+        r = confirm(a.panel, a.procs, part=a.cmd, **y)
     print(json.dumps({k: v for k, v in r.items() if k not in ("lambda", "discovery_cities", "features", "engine")}, indent=1, default=str)[:6000])
     return 0
 
