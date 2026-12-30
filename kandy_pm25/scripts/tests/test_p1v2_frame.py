@@ -65,6 +65,8 @@ def build(root, CITIES, mp):
         ok = r.random((n, N_SITES)) > 0.1
         L = pd.DataFrame(dict(city=c, site_id=np.tile(g.site_id, n), date=np.repeat(fm.DATES, N_SITES), pm25=Y.ravel(), n_hours=24,
                               complete=ok.ravel(), n_fill=np.where(np.repeat(np.arange(n), N_SITES) == 400, 3, 0)))
+        L["t640"] = ((i == 0) & L.site_id.str[-2:].isin(["01", "02"])).astype(int)          # two T640 stations in the first city
+        L["prelim"] = ((i == 1) & (L.date >= "2026-01-01")).astype(int)                     # the second city: 2026 not validated yet
         write(root, c, L.sample(frac=1, random_state=1))
         F = pd.DataFrame({f: r.standard_normal(n) for f in fr.FEATURES if f not in st.COLS})
         F["cams_pm25"] = z * np.exp(0.2 * r.standard_normal(n))
@@ -77,7 +79,7 @@ def build(root, CITIES, mp):
         daily.append(F.assign(city=c, date=fm.DATES))
         static.append(dict(city=c, iso=ISO[c], lat_popw=la, lon_popw=lo, **{k: float(i) for k in st.COLS}))
     S = pd.concat(sites)
-    parts, M, _ = tr.make(si.classify(S), set(CITIES), lambda c: make_grid(*CITIES[c][1:3]))
+    parts, M, _ = tr.make(si.classify(S), set(CITIES), lambda c: make_grid(*CITIES[c][1:3]), lambda c: tr.complete_days(root, c), lambda c: tr.marked_days(root, c))
     S.to_csv(root / "city_sites.csv", index=False)
     M.to_csv(root / "membership.csv", index=False)
     M[["city", "network"]].to_csv(root / "cities.csv", index=False)
@@ -144,7 +146,7 @@ def test_site_matrix_follows_ids_not_file_order(world):
     Y = fm.site_matrix(d, ids)
     q = d[(d.site_id == ids[2]) & (d.date == fm.DATES[50])].iloc[0]
     assert (np.isnan(Y[50, 2]) if not q.complete else Y[50, 2] == q.pm25)
-    assert np.isfinite(Y[400]).any() and np.isnan(fm.site_matrix(d, ids, drop_filled=True)[400]).all()
+    assert np.isfinite(Y[400]).any() and np.isnan(fm.site_matrix(d, ids, drop="n_fill")[400]).all()
     with pytest.raises(ValueError, match="not in city_sites"):
         fm.site_matrix(d, ids[1:])
     with pytest.raises(ValueError, match="two values"):
@@ -272,8 +274,26 @@ def test_options_of_the_robustness_checks(world, free):
     P, F = world["P"], world["F"]
     ci = P.city_input("uc_1", F, free, equal_weights=True)
     assert all((p["w"] == 1 / len(p["w"])).all() for p in ci.partitions)
-    d = P.city_input("uc_1", F, free, drop_filled=True)
+    d = P.city_input("uc_1", F, free, drop="n_fill")
     assert np.isnan(d.Y[400]).all() and np.isfinite(ci.Y[400]).any() and ci.grid is not None and ci.fireworks is not None
+
+
+def test_days_can_be_left_out_by_their_mark(world, free):
+    P, F = world["P"], world["F"]
+    a, b = P.city_input("uc_1", F, free, drop="t640"), P.city_input("uc_1", F, free)
+    ids = P.sites[P.sites.city == "uc_1"].site_id.tolist()
+    t = {ids.index("uc_1_01"), ids.index("uc_1_02")}
+    assert not any(t & (set(p["truth"]) | set(p["pool"])) for p in a.partitions) and any(t & (set(p["truth"]) | set(p["pool"])) for p in b.partitions)
+    late = fm.DATES >= "2026-01-01"
+    y = fm.site_matrix(P.pm("uc_2"), P.sites[P.sites.city == "uc_2"].site_id.tolist(), "prelim")
+    assert np.isnan(y[late]).all() and np.isfinite(y[~late]).any()
+    l0, l1 = P.labels("uc_2"), P.labels("uc_2", "prelim")
+    assert np.isnan(l1[late]).all() and np.isfinite(l0[late & fm.PRIMARY]).any()
+    with pytest.raises(ValueError, match="no column"):
+        fm.site_matrix(P.pm("uc_2").drop(columns="t640"), [], "t640")
+    few = fm.PRIMARY & (fm.DATES >= "2025-12-01")                                             # 31 validated days
+    with pytest.raises(KeyError, match="too few days"):
+        P.city_input("uc_1", F, free, drop="t640", scored=few & ~late)
 
 
 def test_every_country_of_the_plan_has_a_region():

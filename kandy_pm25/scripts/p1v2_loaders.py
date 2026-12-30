@@ -52,6 +52,9 @@ SITE_COLS = ["site_id", "src", "src_id", "provider", "iso", "lat", "lon", "sitin
 # MonitorAr agency -> provider name of p1v2_panel.ALLOW; other agencies keep "MonitorAr: <agency>" (not allow-listed)
 BR_AGENCY = {"CETESB": "Sao Paulo CETESB", "PCRJ/SMAC": "Rio City Hall"}
 # feeds that replace the OpenAQ copy: OpenAQ family dropped where the direct feed is loaded
+# marks of an hour, for the robustness checks (plan 9.3): not validated (EEA Verification other than 1); measured by a T640 or T640X
+PRELIM, T640 = 1, 2
+T640_CODES = ("236", "238", "636", "638", "736", "738")              # AQS method codes: as read, data alignment, corrected
 REPLACES = {"aqs": ("AirNow", {"US", "PR", "VI", "GU"}), "eea": ("EEA", None)}
 
 
@@ -61,9 +64,11 @@ def to_utc(naive: pd.Series, offset_h) -> pd.Series:
     return (pd.to_datetime(naive) - off).dt.tz_localize("UTC")
 
 
-def _hourly(site_id, t_utc, value) -> pd.DataFrame:
+def _hourly(site_id, t_utc, value, flag=None) -> pd.DataFrame:
     d = pd.DataFrame({"site_id": np.asarray(site_id), "t_utc": pd.Series(t_utc).reset_index(drop=True),
                       "value": pd.to_numeric(pd.Series(np.asarray(value)), errors="coerce")})
+    if flag is not None:
+        d["flag"] = np.asarray(flag).astype("int8")
     d = d.dropna(subset=["t_utc", "value"])
     lo, hi = W0.tz_localize("UTC") - pd.Timedelta(days=1), W1.tz_localize("UTC") + pd.Timedelta(days=2)
     return d[(d.t_utc >= lo) & (d.t_utc < hi)].reset_index(drop=True)          # a day each side for local days
@@ -87,7 +92,7 @@ def aqs_frame(d: pd.DataFrame, settings: dict | None = None):
     s = _sites(dict(site_id=sid[first], src="aqs", src_id=sid[first].str[4:], provider="AQS",
                     iso=d["State Code"][first].map(AQS_ISO).fillna("US"), lat=d["Latitude"][first],
                     lon=d["Longitude"][first], siting_class=aid[first].map(settings or {})))
-    h = _hourly(sid, t, d["Sample Measurement"])
+    h = _hourly(sid, t, d["Sample Measurement"], d["Method Code"].isin(T640_CODES) * T640 if "Method Code" in d else None)
     if "Method Code" in d:                               # first hour of every method and position a monitor reported
         h.attrs["segments"] = pd.DataFrame(dict(
             site_id=sid, method=d["Method Code"], lat=d["Latitude"].astype(float), lon=d["Longitude"].astype(float), first=t)).groupby(
@@ -157,11 +162,11 @@ def eea_code(country: str, stem: str, by_file: dict, info: dict) -> str | None:
 def eea_frame(d: pd.DataFrame, site_id: str) -> pd.DataFrame:
     """Hourly valid values (Validity > 0: 1 valid, 2 / 3 below detection) at 'End', fixed UTC+01."""
     d = d[(d.AggType == "hour") & (d.Validity > 0) & (d.Unit == "ug.m-3")]
-    return _hourly(np.repeat(site_id, len(d)), to_utc(d.End, UTC_OFFSET_H["eea"]), d.Value.astype(float))
+    return _hourly(np.repeat(site_id, len(d)), to_utc(d.End, UTC_OFFSET_H["eea"]), d.Value.astype(float), (d.Verification != 1) * PRELIM)
 
 
 def _eea_file(p: Path) -> pd.DataFrame:
-    t = pq.read_table(p, columns=["End", "Value", "Unit", "AggType", "Validity"], use_threads=False)
+    t = pq.read_table(p, columns=["End", "Value", "Unit", "AggType", "Validity", "Verification"], use_threads=False)
     i = t.schema.get_field_index("Value")                               # decimal128 -> double in Arrow (fast)
     return t.set_column(i, "Value", t.column(i).cast(pa.float64())).to_pandas()
 
@@ -332,7 +337,7 @@ def _signature(src: str) -> str:
 
 
 def build_cache(src: str) -> pd.DataFrame:
-    """One parquet per site (t_utc, value) under cache/direct/<src>/, plus sites.csv written last."""
+    """One parquet per site (t_utc, value, flag) under cache/direct/<src>/, plus sites.csv written last."""
     d = CACHE / src
     d.mkdir(parents=True, exist_ok=True)
     (d / "sites.csv").unlink(missing_ok=True)
@@ -342,8 +347,9 @@ def build_cache(src: str) -> pd.DataFrame:
         seg.append(h.attrs.get("segments"))
         if len(h):
             t = h.t_utc.astype("datetime64[ns, UTC]").astype("int64").to_numpy() // 10 ** 9
+            fl = h.flag.to_numpy("int8") if "flag" in h else np.zeros(len(h), "int8")
             for k, ix in h.groupby("site_id", sort=False).indices.items():
-                buf.setdefault(k, []).append((t[ix].astype("int32"), h.value.to_numpy("float32")[ix]))
+                buf.setdefault(k, []).append((t[ix].astype("int32"), h.value.to_numpy("float32")[ix], fl[ix]))
     S = pd.concat(S, ignore_index=True).drop_duplicates("site_id").reset_index(drop=True)
     n = []
     for i, k in enumerate(S.site_id):
@@ -351,7 +357,7 @@ def build_cache(src: str) -> pd.DataFrame:
         if v is None:
             n.append(0)
             continue
-        x = pd.DataFrame({"t": np.concatenate([a for a, _ in v]), "value": np.concatenate([b for _, b in v])})
+        x = pd.DataFrame({c: np.concatenate(a) for c, a in zip(("t", "value", "flag"), zip(*v))})
         x = x.drop_duplicates("t", keep="first").sort_values("t")
         x.to_parquet(d / f"{i}.parquet", index=False)
         n.append(len(x))
@@ -385,7 +391,7 @@ def cached_breaks(src: str) -> pd.DataFrame:
 
 def cached_hourly(src: str, file: int) -> pd.DataFrame:
     x = pd.read_parquet(CACHE / src / f"{int(file)}.parquet")
-    return pd.DataFrame({"t_utc": pd.to_datetime(x.t, unit="s", utc=True), "value": x.value.astype(float)})
+    return pd.DataFrame({"t_utc": pd.to_datetime(x.t, unit="s", utc=True), "value": x.value.astype(float), "flag": x.flag})
 
 
 def census(src: str) -> pd.DataFrame:

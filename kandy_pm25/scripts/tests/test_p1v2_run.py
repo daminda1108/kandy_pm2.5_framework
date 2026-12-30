@@ -86,9 +86,15 @@ def test_choice_covers_every_target_network(run):
 
 def test_robustness_and_factor_tables(run):
     r = pd.read_csv(run["out"] / "robustness.csv").set_index("job")
-    assert {"main", "against log 0.5", "trim", "rh", "complete_truth", "complete_input", "eqw", "valid70", "no_second_copy", "thetaV", "H-M1 without confounders",
+    assert {"main", "against log 0.5", "trim", "rh", "complete_truth", "complete_input", "eqw", "valid70", "no_second_copy", "no_preliminary", "no_t640", "thetaV", "H-M1 without confounders",
             "against F1r100", "against F1std"} | {"against F0"} - {"against " + run["choice"]["fstar"]} <= set(r.index)
     assert np.isclose(r.est["against log 0.5"], r.est["main"] - np.log(0.5))
+    a, b = (pd.read_parquet(run["out"] / n) for n in ("rows.parquet", "rows_robust.parquet"))
+    key = ["city", "quantity", "arm", "lam", "k", "ref"]
+    for v, hit in (("no_t640", "uc_1"), ("no_preliminary", "uc_2")):           # only the city with marked days has another truth, hence other scores
+        m = a[a.ref == run["choice"]["fstar"]].merge(b[b.variant == v], on=key).query("quantity == 'sigT_share'")
+        moved = set(m.city[~np.isclose(m.est_x, m.est_y)])
+        assert hit in set(m.city) and hit in moved
     X = pd.read_parquet(run["out"] / "city_factors.parquet")
     assert set(X.index) == set(CITIES) and set(X) == set(pr.pt.G2) | set(pr.pt.G2_H4) and X.notna().all().all() and (X.dissimilarity > 0).all()
 

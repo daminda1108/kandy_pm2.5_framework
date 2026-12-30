@@ -62,6 +62,7 @@ UNITS = REPO / "data" / "processed" / "modular" / "openaq_archive" / "units"
 GHSL = P1 / "ghsl_ucdb.geojson"
 CACHE = P1 / "cache"
 
+MARKS = ("prelim", "t640")                          # per site-day: not validated; from a T640 (p1v2_loaders; plan 9.3)
 RULES_VERSION = "p1v2-panel-2026-12-28-r23"      # r22 = code review 22 (frozen plan v2 §11.2 / v1 §2.2 QC)
 W0, W1 = pd.Timestamp("2023-07-01"), pd.Timestamp("2026-06-30")      # amendment 1 (2026-12-17)
 MIN_HOURS = 18                       # legacy name: 75 % of a 24-h day (DAY_SHARE drives the rule)
@@ -411,6 +412,14 @@ def hourly_to_daily(df: pd.DataFrame, tz: str, integer_network: bool, hour_endin
     else:
         stats = pd.DataFrame(columns=["n_qc_hours", "n_valid_hours", "long_run_share", "zero_share", "neg_share"])
     return daily_from_hourly(h, tz), stats
+
+
+def day_marks(raw: pd.DataFrame, tz: str, hour_ending: bool) -> pd.DataFrame:
+    """date, prelim, t640 (0 or 1): does any hour of the local day carry the mark (p1v2_loaders.PRELIM, T640)?"""
+    r = raw[raw.value.notna() & (raw["flag"] != 0)] if "flag" in raw else raw.iloc[:0].assign(flag=0)
+    t = r.t_utc - pd.Timedelta(seconds=1) if hour_ending else r.t_utc
+    d = pd.DataFrame(dict(date=t.dt.tz_convert(tz).dt.tz_localize(None).dt.normalize(), prelim=(r["flag"] & pl.PRELIM) > 0, t640=(r["flag"] & pl.T640) > 0))
+    return d.groupby("date", as_index=False).any()
 
 
 # ── merging ───────────────────────────────────────────────────────────────────────────────────
@@ -1157,9 +1166,10 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
             drop_high(raws, g.set_index("site_id").src.map({**pl.HOUR_ENDING, **HOUR_ENDING}))
         for r in g[g.site_id.isin(list(raws))].itertuples():
             raw = raws[r.site_id]
-            dd, stt = hourly_to_daily(raw.assign(site_id=r.site_id), tz, net_int.get(r.network, False),
-                                      hour_ending={**pl.HOUR_ENDING, **HOUR_ENDING}[r.src])
-            daily_parts.append(dd)
+            ending = {**pl.HOUR_ENDING, **HOUR_ENDING}[r.src]
+            dd, stt = hourly_to_daily(raw.assign(site_id=r.site_id), tz, net_int.get(r.network, False), hour_ending=ending)
+            dm = day_marks(raw, tz, ending).set_index("date")
+            daily_parts.append(dd.assign(**{c: dd.date.map(dm[c]).eq(True).astype(int) for c in MARKS}))
             stat_parts.append(stt)
     if len(CD):
         cn_ids = set(S[(S.status == "kept") & (S.src == "cnemc")].site_id)
@@ -1308,12 +1318,14 @@ def build(proxy: bool, out: Path, diam_proxy: float = PROXY_DIAM_KM, min_site_da
         p = out / "daily" / f"{re.sub(r'[^A-Za-z0-9_+.-]', '_', c)}.parquet"
         if RULES != "legacy":                               # hours from the second CNEMC copy; 0 for every other source
             d["n_fill"] = d["n_fill"].fillna(0).astype(int) if "n_fill" in d else 0
+            for m in MARKS:                                 # a merged station's day carries the marks of the record it came from
+                d[m] = d[m].fillna(0).astype(int) if m in d else 0
             d["period"] = 0                                 # periods between documented changes of a station (plan 3.3)
             for s_, b_ in BR[BR.site_id.isin(ids)].groupby("site_id"):
                 m_ = d.site_id == s_
                 d.loc[m_, "period"] = sc.period_of(d.date[m_], b_.t.dt.tz_convert(cen.at[c, "tz"]).dt.tz_localize(None))
         _atomic_parquet(d[["city", "site_id", "date", "pm25", "n_hours", "complete"]
-                          + (["n_fill", "period"] if RULES != "legacy" else [])], p)
+                          + (["n_fill", *MARKS, "period"] if RULES != "legacy" else [])], p)
         written.append(p)
     # a daily file left by an earlier build (a city that no longer qualifies) would sit beside the new panel,
     # outside the manifest, and be read by anything that globs daily/ (found in review 22: px_SG_+001.36_+0103.82)

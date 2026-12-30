@@ -118,11 +118,14 @@ def period_matrix(d: pd.DataFrame, ids: list, dates=DATES) -> np.ndarray | None:
     return d.pivot(index="date", columns="site_id", values="period").reindex(index=dates, columns=ids).ffill().bfill().fillna(0).to_numpy(int)
 
 
-def site_matrix(d: pd.DataFrame, ids: list, drop_filled: bool = False, dates=DATES) -> np.ndarray:
-    """(days, sites) of complete site-days. drop_filled: without the days that use the second Chinese copy (Amendment 6)."""
+def site_matrix(d: pd.DataFrame, ids: list, drop: str = "", dates=DATES) -> np.ndarray:
+    """(days, sites) of complete site-days. drop: a column of the daily file; days where it is not 0 are left out. n_fill: the second
+    Chinese copy (Amendment 6); prelim: not validated; t640: from a T640."""
     d = d[d.complete.astype(bool)]
-    if drop_filled:
-        d = d[d.n_fill == 0]
+    if drop:
+        if drop not in d:
+            raise ValueError(f"the daily file has no column {drop}")
+        d = d[d[drop] == 0]
     if not set(d.site_id) <= set(ids):
         raise ValueError("a site in the daily file is not in city_sites.csv")
     d = d.assign(date=pd.to_datetime(d.date))
@@ -201,20 +204,21 @@ class Panel:
     def pm(self, city: str) -> pd.DataFrame:
         return pio.load_pm(city, self.pm_root, self.registered, self.today, self.root)
 
-    def labels(self, city: str, drop_filled: bool = False) -> np.ndarray:
+    def labels(self, city: str, drop: str = "") -> np.ndarray:
         g, (sx, sy), grid, _ = self.geometry(city)
         ok, _ = tr.allowed(g["class"], self.mode)
         d, ids = self.pm(city), g.site_id.tolist()
-        return label(site_matrix(d, ids, drop_filled), sx, sy, ok, grid, period_matrix(d, ids))
+        return label(site_matrix(d, ids, drop), sx, sy, ok, grid, period_matrix(d, ids))
 
     def city_input(self, city: str, feat: pd.DataFrame, free: pd.DataFrame, m_t: int = tr.M_T, scored=None,
-                   drop_filled: bool = False, equal_weights: bool = False, wide_block: bool = False) -> ps.CityInput:
+                   drop: str = "", equal_weights: bool = False, wide_block: bool = False) -> ps.CityInput:
         """feat: rows of frame(); free: output of p1v2_free.free_estimates. scored: other days than the primary window.
-        equal_weights: every truth site counts the same. wide_block: the set with >= 5 km between stations."""
+        equal_weights: every truth site counts the same. wide_block: the set with >= 5 km between stations.
+        drop: see site_matrix; prelim and t640 have a set of their own, and a city where that set loses its truth is a KeyError."""
         g, (sx, sy), grid, pk = self.geometry(city)
         n = len(self.dates)
         ids = g.site_id.tolist()
-        z = self.parts["sets"][f"{city}|{self.mode}|" + ("b5" if wide_block else f"mT{m_t}")]
+        z = self.parts["sets"][f"{city}|{self.mode}|" + ("b5" if wide_block else f"no_{drop}" if drop in tr.WITHOUT else f"mT{m_t}")]
         P = [dict(truth=tuple(ids.index(i) for i in p["truth"]), pool=tuple(ids.index(i) for i in p["pool"]),
                   w=np.full(len(p["w"]), 1 / len(p["w"])) if equal_weights else np.array(p["w"]), seed=p["seed"]) for p in z["partitions"]]
         X = feat[feat.city == city].set_index("date").reindex(self.dates)
@@ -223,21 +227,25 @@ class Panel:
         day = (self.primary if scored is None else np.asarray(scored, bool)) & X.cams_pm25.notna().to_numpy()
         if not np.isfinite(F.to_numpy(float)[day]).all():
             raise ValueError(f"{city}: a scored day has no free estimate")
+        Y = site_matrix(d, ids, drop, self.dates)
+        period = period_matrix(d, ids, self.dates)
+        if drop in tr.WITHOUT and any((ps.composite(Y, p["w"], p["truth"], self.dates, np.ones(n, bool), period)[1] & day).sum() < tr.MIN_TRUTH_DAYS for p in P):
+            raise KeyError(f"{city}: too few days without {drop}")          # the 2027 year: the sets were drawn on the data window
         k8 = self.A["contingencies"]["k8"] != "dropped"
         return ps.CityInput(
             city=city, network=self.T.set_index("city").network[city], dates=self.dates, window=np.ones(n, bool), scored=day,
-            Y=site_matrix(d, ids, drop_filled, self.dates), sx=np.asarray(sx), sy=np.asarray(sy),
+            Y=Y, sx=np.asarray(sx), sy=np.asarray(sy),
             is_traffic=(g["class"] == "traffic").to_numpy(), F={c: F[c].to_numpy(float) for c in F}, partitions=P,
             ks=tuple(k for k in ps.K_GRID if k <= z["k_city"] and (k < 8 or k8)), centre=pk[0] if len(pk) > 1 else (0.0, 0.0),
             strata={n: ventilation(X, day, None if self.cuts is None else self.cuts[city], r) for n, r in (("via", False), ("via_res", True))}, grid=grid,
-            period=period_matrix(d, ids, self.dates), fireworks=X.fireworks.fillna(0).to_numpy() > 0, seed=int(hashlib.sha256(city.encode()).hexdigest()[:8], 16))
+            period=period, fireworks=X.fireworks.fillna(0).to_numpy() > 0, seed=int(hashlib.sha256(city.encode()).hexdigest()[:8], 16))
 
 
-def frame(P: Panel, daily: pd.DataFrame, allow: dict | None = None, extra: pd.DataFrame | None = None, drop_filled: bool = False) -> pd.DataFrame:
-    """Inputs of every city, label of the discovery cities. Goes straight into p1v2_free.free_estimates. drop_filled: neither
-    the label nor (city_input) the score uses the second Chinese copy (Amendment 6)."""
+def frame(P: Panel, daily: pd.DataFrame, allow: dict | None = None, extra: pd.DataFrame | None = None, drop: str = "") -> pd.DataFrame:
+    """Inputs of every city, label of the discovery cities. Goes straight into p1v2_free.free_estimates. drop: neither
+    the label nor (city_input) the score uses these days (site_matrix)."""
     F = features(P.T, daily, P.S, allow, extra=extra)
-    L = [pd.DataFrame(dict(city=c, date=DATES, label=P.labels(c, drop_filled))) for c in P.T.city[P.T.is_d]]
+    L = [pd.DataFrame(dict(city=c, date=DATES, label=P.labels(c, drop))) for c in P.T.city[P.T.is_d]]
     return F.merge(pd.concat(L), on=["city", "date"], how="left", validate="1:1")
 
 

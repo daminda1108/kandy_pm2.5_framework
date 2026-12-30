@@ -25,6 +25,22 @@ def test_aqs_gmt_hour_beginning_one_site_per_poc():
     assert h.t_utc.iloc[0] == T("2024-01-01 08:00") and pl.HOUR_ENDING["aqs"] is False
 
 
+def test_hours_from_a_t640_and_hours_not_validated_are_marked():
+    d = pd.DataFrame({"State Code": "06", "County Code": "037", "Site Num": "1103", "Parameter Code": "88101", "POC": "3", "Latitude": "34.07",
+                      "Longitude": "-118.23", "Date GMT": "2024-01-01", "Time GMT": ["08:00", "09:00", "10:00"], "Sample Measurement": ["1", "2", "3"],
+                      "Method Code": ["170", "238", "736"]})
+    assert list(pl.aqs_frame(d)[1].flag) == [0, pl.T640, pl.T640]
+    assert [pl.eea_frame(_eea(Verification=[v]), "x").flag.iloc[0] for v in (1, 2, 3)] == [0, pl.PRELIM, pl.PRELIM]
+
+
+@pytest.mark.skipif(not (pl.RAW / "aqs" / "aqs_monitors.zip").exists(), reason="no AQS monitor list")
+def test_the_t640_codes_are_all_codes_of_that_name():
+    m = pd.read_csv(pl.RAW / "aqs" / "aqs_monitors.zip", dtype=str, usecols=["Parameter Code", "Last Method Code", "Last Method"])
+    m = m[m["Parameter Code"] == "88101"]
+    t = m["Last Method"].fillna("").str.contains("T640")
+    assert set(m["Last Method Code"][t]) == set(pl.T640_CODES) and not m["Last Method Code"][~t].isin(pl.T640_CODES).any()
+
+
 def test_aqs_class():
     m = pd.DataFrame({"State Code": ["01"] * 4, "County Code": ["1"] * 4, "Site Number": ["a", "b", "b", "c"],
                       "Networks": ["NEAR ROAD", None, None, None], "Measurement Scale": [None, None, None, "NEIGHBORHOOD"],
@@ -33,7 +49,7 @@ def test_aqs_class():
 
 
 def _eea(**k):
-    d = dict(End=pd.to_datetime(["2024-07-01 01:00"]), Value=[7.0], Unit=["ug.m-3"], AggType=["hour"], Validity=[1])
+    d = dict(End=pd.to_datetime(["2024-07-01 01:00"]), Value=[7.0], Unit=["ug.m-3"], AggType=["hour"], Validity=[1], Verification=[1])
     return pd.DataFrame({**d, **k})
 
 
@@ -103,11 +119,12 @@ def test_cache_round_trip_and_stale_signature(tmp_path, monkeypatch):
     monkeypatch.setattr(pl, "CACHE", tmp_path / "cache")
     (tmp_path / "raw" / "nsw").mkdir(parents=True)
     fr = pl.nsw_frame([dict(Site_Id=39, Date="2024-01-15", Hour=h, Value=float(h)) for h in (2, 1, 1)], {39: (-33.9, 151.2)})
+    fr[1]["flag"] = np.int8([1, 0, 0])                                                     # hours 2, 1, 1
     monkeypatch.setitem(pl.READERS, "nsw", lambda: iter([fr]))
     pl.build_cache("nsw")
     s = pl.cached_sites("nsw")
     h = pl.cached_hourly("nsw", s.file.iloc[0])
-    assert list(h.t_utc) == [T("2024-01-14 15:00"), T("2024-01-14 16:00")] and list(h.value) == [1.0, 2.0]
+    assert list(h.t_utc) == [T("2024-01-14 15:00"), T("2024-01-14 16:00")] and list(h.value) == [1.0, 2.0] and list(h.flag) == [0, 1]
     (tmp_path / "raw" / "nsw" / "new.json.gz").write_bytes(b"x")
     with pytest.raises(SystemExit):
         pl.cached_sites("nsw")

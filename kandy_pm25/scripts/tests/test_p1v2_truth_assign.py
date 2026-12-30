@@ -144,6 +144,29 @@ def test_truth_step_reads_completeness_only(tmp_path):
     assert d.sum().to_dict() == {"a": 1, "b": 1} and len(d) > 900
 
 
+def test_sets_without_marked_days():
+    """A city without marked days keeps the main sets; a station with a T640 day is in no set; days not validated do not count."""
+    days = pd.date_range("2024-01-01", periods=400)
+    S = pd.concat([city(25, "a", seed=5), city(25, "b", seed=6)])
+    full = lambda c: pd.DataFrame(True, index=days, columns=S.site_id[S.city == c])                       # noqa: E731
+
+    def marks(c):
+        t, p = full(c) & False, full(c) & False
+        if c == "b":
+            t.iloc[7, :4] = True
+            p.iloc[300:] = True
+            p.iloc[100:, 5] = True                                                    # 100 validated days: too few to stay
+        return dict(t640=t, prelim=p)
+    z = tr.make(S, {"a", "b"}, lambda c: grid_ll(), full, marks)[0]
+    for m in ("background", "all_sites"):
+        assert z[f"a|{m}|no_t640"] == z[f"a|{m}|no_prelim"] == z[f"a|{m}|mT3"]
+        used = {i for p in z[f"b|{m}|no_t640"]["partitions"] for i in p["truth"] + p["pool"]}
+        assert used and not used & {f"b_{i:02d}" for i in range(4)}
+        P = z[f"b|{m}|no_prelim"]["partitions"]
+        assert all(p["valid_days"] == 300 and "b_05" not in p["truth"] + p["pool"] for p in P)
+        assert {f"b_{i:02d}" for i in range(4)} & {i for p in P for i in p["truth"] + p["pool"]}
+
+
 def test_block_distance_set():
     out = tr.make(city(25, seed=5, spread=14), {"c"}, lambda c: grid_ll())[0]["c|all_sites|b5"]
     g = city(25, seed=5, spread=14).set_index("site_id")

@@ -5,7 +5,7 @@ For each city: R = 5 seeded partitions of m_T = 3 held-out truth sites, one per 
 cells in turn (plain draw where a tercile has no candidate), >= 2 km apart; pool = non-industrial sites > 2 km from all of
 them. k_city = first of 8, 5, 3, 1 for which <= 200 attempts give 5 partitions with a pool of >= k_city + 1, so
 P1 >= P3 >= P5 >= P8 and the truth never depends on k. A second set with m_T = 5 is for the P5/P8 and H5 checks, a third with
-stations >= 5 km apart for the block-distance check.
+stations >= 5 km apart for the block-distance check, and two without days that are not validated and without T640 instruments.
 A truth set needs >= 180 valid days in the primary window (Amendment 10, M2); a set with fewer uses up one of the 200 attempts.
 
 Readings where the plan is silent (docs/p1v2_loaders_ledger_2026-12-23.md section 10):
@@ -41,6 +41,8 @@ K_TRY = (8, 5, 3, 1)
 MIN_TRUTH_DAYS, VALID_WEIGHT = 180, 0.80
 BLOCK_SENS_KM = 5.0
 SEED = 20261218
+# robustness checks that leave station-days out (plan 9.3): {mark: is one marked day enough to leave the whole station out?}
+WITHOUT = {"prelim": False, "t640": True}
 
 
 # ── geometry ──────────────────────────────────────────────────────────────────────────────────
@@ -127,13 +129,13 @@ def allowed(cls: pd.Series, mode: str):
 
 
 def city_partitions(city: str, g: pd.DataFrame, grid_ll, mode: str, m_t: int = M_T, complete: pd.DataFrame | None = None,
-                    block_km: float = BLOCK_KM):
+                    block_km: float = BLOCK_KM, out=()):
     """g: site_id, lat, lon, class, in a fixed order. grid_ll = (lat, lon, pop). complete: bool, day x site_id, over the primary
-    window. Truth and pool come back as site ids."""
+    window. out: stations that can be neither truth nor input. Truth and pool come back as site ids."""
     lat0, lon0 = float(np.average(grid_ll[0], weights=grid_ll[2])), float(np.average(grid_ll[1], weights=grid_ll[2]))
     sx, sy = to_km(g.lat, g.lon, lat0, lon0)
     gx, gy = to_km(grid_ll[0], grid_ll[1], lat0, lon0)
-    t_ok, p_ok = allowed(g["class"], mode)
+    t_ok, p_ok = (x & ~g.site_id.isin(out).to_numpy() for x in allowed(g["class"], mode))
     here = None if complete is None else complete.reindex(columns=g.site_id, fill_value=False).to_numpy(bool)
     r = draw(sx, sy, t_ok, p_ok, (gx, gy, grid_ll[2]), city_rng(city, m_t, mode if block_km == BLOCK_KM else f"{mode}|{block_km:g}km"),
              m_t, present=here, block_km=block_km)
@@ -199,16 +201,29 @@ def complete_days(panel: Path, city: str) -> pd.DataFrame:
     return pd.crosstab(d.date, d.site_id).reindex(pd.date_range(*sp.load_spec()["window"]["primary_scored"]), fill_value=0) > 0
 
 
-def make(sites: pd.DataFrame, primary: set, grid_of, days_of=lambda c: None) -> tuple[dict, pd.DataFrame, dict]:
-    """sites: city, site_id, network, lat, lon, class. grid_of(city) -> (lat, lon, pop). days_of(city) -> complete_days()."""
+def without(complete: pd.DataFrame, marked: pd.DataFrame, whole: bool) -> tuple[pd.DataFrame, list]:
+    """(station-days left, stations left out). whole: a station with one marked complete day is out; otherwise a station that loses days
+    and keeps fewer than a truth set needs."""
+    hit = complete & marked.reindex(index=complete.index, columns=complete.columns, fill_value=False)
+    left = complete & ~hit
+    gone = hit.any() if whole else hit.any() & (left.sum() < MIN_TRUTH_DAYS)
+    return left, list(gone.index[gone])
+
+
+def make(sites: pd.DataFrame, primary: set, grid_of, days_of=lambda c: None, marks_of=lambda c: {}) -> tuple[dict, pd.DataFrame, dict]:
+    """sites: city, site_id, network, lat, lon, class. grid_of(city) -> (lat, lon, pop). days_of(city) -> complete_days().
+    marks_of(city) -> marked_days(): one more set per mark, drawn with the seed of the main set, so a city without marked days keeps it."""
     sites = sites.sort_values(["city", "site_id"]).reset_index(drop=True)
-    part, wide = {}, {}
+    part, wide, less = {}, {}, {}
     for c, g in sites.groupby("city"):
         ll, dd = grid_of(c), days_of(c)
+        cut = {m: without(dd, x, WITHOUT[m]) for m, x in marks_of(c).items()}
         for mode in ("all_sites", "background"):
             for m_t in (M_T, M_T_SENS):
                 part[(c, mode, m_t)] = city_partitions(c, g, ll, mode, m_t, dd)
             wide[(c, mode)] = city_partitions(c, g, ll, mode, M_T, dd, BLOCK_SENS_KM)
+            for m, (left, gone) in cut.items():
+                less[(c, mode, m)] = city_partitions(c, g, ll, mode, M_T, left, out=gone)
     rule = truth_mode(sites, part, primary)
     mode = rule["primary"]
     rows = []
@@ -222,7 +237,16 @@ def make(sites: pd.DataFrame, primary: set, grid_of, days_of=lambda c: None) -> 
                          pop_within_5km=round(cov, 3), low_coverage=bool(cov < COVER_MIN) if r else False))
     out = {f"{c}|{m}|mT{t}": dict(k_city=v[0], partitions=v[1]) for (c, m, t), v in part.items() if v is not None}
     out |= {f"{c}|{m}|b5": dict(k_city=v[0], partitions=v[1]) for (c, m), v in wide.items() if v is not None}
+    out |= {f"{c}|{m}|no_{x}": dict(k_city=v[0], partitions=v[1]) for (c, m, x), v in less.items() if v is not None}
     return out, pd.DataFrame(rows), rule
+
+
+def marked_days(panel: Path, city: str) -> dict:
+    """{mark: bool, day x site} of the daily file; no PM2.5 value is read."""
+    import p1v2_io as pio
+    d = pd.read_parquet(Path(panel) / "daily" / pio.file_name(city), columns=["site_id", "date", *WITHOUT])
+    d = d.assign(date=pd.to_datetime(d.date))
+    return {m: d.pivot(index="date", columns="site_id", values=m) > 0 for m in WITHOUT}
 
 
 def _sha(p: Path) -> str:
@@ -251,7 +275,7 @@ def main() -> int:
     if lost:
         raise SystemExit(f"no population grid for {len(lost)} panel cities: {lost[:10]}")
     parts, M, rule = make(si.classify(S), set(C[C.primary].city), lambda c: load_grid(*G[c]),
-                          lambda c: complete_days(a.panel, c))
+                          lambda c: complete_days(a.panel, c), lambda c: marked_days(a.panel, c))
     made = {n: _sha(a.panel / n) for n in ("manifest.json", "cities.csv", "city_sites.csv")}
     _write(json.dumps(dict(seed=SEED, made_from=made, mode=rule["primary"], rule=rule, sets=parts), indent=1), a.panel / "partitions.json")
     _write(M.to_csv(index=False, lineterminator="\n"), a.panel / "membership.csv")

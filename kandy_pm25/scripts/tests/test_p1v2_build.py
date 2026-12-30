@@ -46,7 +46,11 @@ def records():
                 v[1000] = 800.0                                          # alone: removed; the day keeps its other 23 hours
             f = 100 * net + j
             S.append(dict(site_id=f"{iso}_{j:02d}", src=src, src_id=f"{iso}{j}", provider=prov, iso=iso, lat=la[j], lon=lo[j], siting_class=np.nan, file=f))
-            H[f] = pd.DataFrame(dict(t_utc=T, value=np.round(v, 2)))
+            H[f] = pd.DataFrame(dict(t_utc=T, value=np.round(v, 2), flag=0))
+            if iso == "US" and j == 5:
+                H[f]["flag"] = np.where(T >= CHANGE, pl.T640, 0)          # the new method is a T640
+            if iso == "US" and j == 4:
+                H[f]["flag"] = np.where(T == T[5000], pl.PRELIM, 0)       # one hour is enough to mark its local day
     cams = pd.Series(np.nan, pd.date_range("2023-07-01", W1))
     cams[:] = np.exp(2.5 + 0.5 * np.random.default_rng(99).standard_normal(len(cams)))
     return pd.DataFrame(S), H, cams
@@ -99,6 +103,15 @@ def test_a_lone_high_hour_goes_and_periods_follow_the_method(panel):
     assert a.n_hours[day] == 23 and a.pm25[day] < 1.3 * d[d.site_id == "US_04"].pm25[day]
     p = d[d.site_id == "US_05"].period
     assert (p[p.index < "2024-03-10"] == 0).all() and (p[p.index >= "2024-03-10"] == 1).all() and (d[d.site_id != "US_05"].period == 0).all()
+
+
+def test_marks_follow_the_local_day(panel):
+    out, _, _ = panel
+    d = pd.read_parquet(next((out / "daily").glob("*US*")))
+    a = d[d.site_id == "US_05"]
+    assert (a.t640 == (a.date >= "2024-03-10")).all() and (d[d.site_id != "US_05"].t640 == 0).all()
+    p = d[d.prelim > 0]
+    assert list(p.site_id) == ["US_04"] and p.date.iloc[0] == T[5000].tz_convert("America/New_York").tz_localize(None).normalize()
 
 
 def test_the_manifest_names_the_rules_and_holds_no_level(panel):

@@ -41,9 +41,10 @@ KS = (1, 2, 3, 5, 8)
 YEAR = pd.date_range("2027-03-02", "2028-03-31")                       # 30 days for R_k, then the 366 scored days
 # robustness of H1: options of Panel.city_input and score_city
 VARIANTS = {"eqw": dict(equal_weights=True), "mt5": dict(m_t=5), "valid70": dict(valid_weight=0.70), "block5km": dict(wide_block=True),
-            "no_second_copy": dict(drop_filled=True)}
+            "no_second_copy": dict(drop="n_fill"), "no_preliminary": dict(drop="prelim"), "no_t640": dict(drop="t640")}
+DROPS = {v: o["drop"] for v, o in VARIANTS.items() if "drop" in o}      # these days leave the labels of the free estimate too
 VIEWS = ("trim", "rh", "complete_truth", "complete_input")
-CHOICE_FILES = ("free.parquet", "free_no_second_copy.parquet", "fits.csv", "rows.parquet", "rows_robust.parquet", "rows_year.parquet", "rows_year.json", "vent_cuts.json",
+CHOICE_FILES = ("free.parquet", *(f"free_{v}.parquet" for v in DROPS), "fits.csv", "rows.parquet", "rows_robust.parquet", "rows_year.parquet", "rows_year.json", "vent_cuts.json",
                 "moderators.csv", "city_factors.parquet", "curve.json", "power.json")
 W: dict = {}                                                           # what a worker process holds
 
@@ -125,9 +126,14 @@ def score(P, F, free, cities, fstar, refs, procs=1, scored=None, opt=None, ks=No
     return [s for s in pool_map(_score_one, sorted(cities), procs, hold) if s is not None]
 
 
-def robust_rows(P, F, free, free2, cities, f: str, kw: dict) -> pd.DataFrame:
-    out = [rows_of(z).assign(variant=v) for v, o in VARIANTS.items()
-           if (z := score(P, F, free2 if v == "no_second_copy" else free, cities, f, [f], opt=o, extras=False, **kw))]
+def robust_rows(P, F, free, less: dict, cities, f: str, kw: dict) -> pd.DataFrame:
+    """less: {variant: free estimates learned without the days that variant leaves out}."""
+    out = []
+    for v, o in VARIANTS.items():
+        z = score(P, F, less.get(v, free), cities, f, [f], opt=o, extras=False, **kw)
+        print(f"  check {v}: {len(z)} of {len(cities)} cities can be scored", flush=True)
+        if z:
+            out.append(rows_of(z).assign(variant=v))
     return pd.concat(out, ignore_index=True)
 
 
@@ -200,7 +206,10 @@ def robustness(R: pt.Rows, RR: pd.DataFrame, choice: dict, conf: pd.DataFrame, i
     for q in ("thetaV", "thstar", "theta_op", "theta_wc"):
         add(q, R.value("H1", choice, nets, q))
     for v, g in RR.groupby("variant"):
-        add(v, pt.Rows(g).value("H1", choice, nets))
+        d = pt.Rows(g).value("H1", choice, nets)
+        add(v, d)
+        if v == "no_preliminary":                                       # and only the networks whose own feed says what is validated
+            add("validated_only", d[d.network.str.startswith("EEA|") | d.network.isin([f"AirNow|{i}" for i in ("US", "PR", "VI", "GU")])])
     d = R.value("H-M1", choice, nets, "hm1:via_res")
     d = d[d.city.isin(conf.city)]
     if d.network.nunique() > 1:
@@ -240,13 +249,12 @@ def discovery(panel: Path, daily: pd.DataFrame, extra: pd.DataFrame | None = Non
         return [c for c in meta.zone(n) if c in dc]
     choice = pt.discovery(R, f, dc, zone, targets=sorted(set(T.network)))
     pd.to_pickle([dict(rows=s["rows"], info=s["info"], vcov=s["vcov"], vcov_star=s["vcov_star"]) for s in S], out / "scores.pkl")
-    free2 = free
-    if f != "F0":                                                       # without the second Chinese copy in the labels either
-        F2 = fm.frame(P, daily, extra=extra, drop_filled=True)
-        if fr.table_sha(F2) != fr.table_sha(F):
-            free2 = free_all(F2, meta, sorted(T.city), (f,), out, procs, n_seeds)[0]
-    save(out / "free_no_second_copy.parquet", lambda t: free2.to_parquet(t, index=False))
-    RR = robust_rows(P, F, free, free2, dc, f, kw)
+    less = {v: free for v in DROPS}
+    for v, col in DROPS.items():
+        if f != "F0" and fr.table_sha(F2 := fm.frame(P, daily, extra=extra, drop=col)) != fr.table_sha(F):
+            less[v] = free_all(F2, meta, sorted(T.city), (f,), out, procs, n_seeds)[0]
+        save(out / f"free_{v}.parquet", lambda t, v=v: less[v].to_parquet(t, index=False))
+    RR = robust_rows(P, F, free, less, dc, f, kw)
     y0, y1 = pw.YEAR_IN_WINDOW
     year = (fm.DATES >= y0) & (fm.DATES <= y1)
     RY = rows_of(score(P, F, free, dc, f, [f], scored=year, extras=False, **kw))
@@ -400,7 +408,7 @@ def confirm(panel: Path, procs: int = 3, year_panel: Path | None = None, year_da
     if (out / "result.json").exists():
         raise SystemExit(f"{out}/result.json exists: the confirmation is scored once")
     free, fits, f = pd.read_parquet(src / "free.parquet"), pd.read_csv(src / "fits.csv"), choice["fstar"]
-    free2 = pd.read_parquet(src / "free_no_second_copy.parquet")
+    less = {v: pd.read_parquet(src / f"free_{v}.parquet") for v in DROPS}
     kw = dict(registered=registered, today=today)
     if choice["branch"] == "A":
         P = opener(panel, **kw)
@@ -418,12 +426,12 @@ def confirm(panel: Path, procs: int = 3, year_panel: Path | None = None, year_da
         need = fits[fits.arm.isin([f]) & (fits.quarter == "all")]
         free = fr.apply_models(F, need, fr.load_models(src / "models", need.model_sha), fm.meta(P), sorted(conf.city)) if f != "F0" else \
             F[["city", "date"]].assign(F0=F.cams_pm25)
-        free2 = free                                                    # one frozen model for the year; this check only changes the scores
+        less = {}                                                       # one frozen model for the year; these checks only change the scores
     out.mkdir(exist_ok=True)
     refs = [f, *[c for c in free.columns if c not in ("city", "date", f)]]                    # Branch B: only F* has a frozen model, plus F0
     S = score(P, F, free, conf.city, f, refs, procs, B=B, n_order=n_order)
     rows = rows_of(S)
-    RR = robust_rows(P, F, free, free2, conf.city, f, dict(procs=procs, B=B, n_order=n_order))
+    RR = robust_rows(P, F, free, less, conf.city, f, dict(procs=procs, B=B, n_order=n_order))
     save(out / "rows.parquet", lambda t: rows.to_parquet(t, index=False))
     save(out / "rows_robust.parquet", lambda t: RR.to_parquet(t, index=False))
     pd.to_pickle(S, out / "scores.pkl")
