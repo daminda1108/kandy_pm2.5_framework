@@ -7,6 +7,7 @@ of replicates with p <= the level the test faces first. The H-M1 rule reads vari
   effects      H1, H2, H4: the discovery estimate, which tends to be too large; H4 also the planned 19 % gain; H-M1 0.10
   one year     Branch B tests on the 2027 year, so its city variance comes from the discovery cities scored on one year
                (`year`, the days YEAR_IN_WINDOW), not from the whole window
+  closures     Branch B: once for all cities and once for those whose stations are still open at the end of the data
   second look  networks redrawn from discovery instead of a normal distribution (the H2 gain is skewed)
 
   python scripts/p1v2_power.py run --scores DIR [--panel DIR]      DIR: rows.parquet, rows_year.parquet, choice.json
@@ -97,29 +98,14 @@ def h3_power(sizes_d, sizes_c, c: dict, v_c: float, level: float, reps: int, n_p
     return dict(power=round(ok / reps, 4), coverage=round(float(np.mean(cov)), 3), reps=reps, level=level)
 
 
-def evaluate(rows: pd.DataFrame, choice: dict, conf: pd.DataFrame, branch: str, year: pd.DataFrame | None = None,
-             unseen: set | None = None, reps: int = 1000, n_proc: int = 3) -> dict:
-    """conf: city, network, k_city of the confirmation set. unseen: networks no discovery fit has seen (H3, family 2)."""
-    if branch == "B" and year is None:
-        raise ValueError("Branch B tests on one year: give the discovery scores of one year")
-    unseen = set(conf.network) if unseen is None else set(unseen)
-    rows, year = pt.Rows(rows), None if year is None else pt.Rows(year)
+def of_set(conf: pd.DataFrame, comp: dict, rows, year, choice: dict, first: float, unseen: set, reps: int, n_proc: int) -> dict:
+    """Power of every test on one confirmation set."""
     s1 = conf.groupby("network").size().to_numpy()
     s3 = conf[conf.k_city >= 3].groupby("network").size().to_numpy()
-    comp = {}
-    for t in ALT:
-        d = quantity(rows, t, choice)
-        comp[t] = components(d)
-        if year is not None:
-            comp[t]["v_window"], comp[t]["v"] = comp[t]["v"], float(quantity(year, t, choice).vboot.mean())
-    rule = {}
-    for m in (0.7, 1.0, 1.4):                          # the rule reads 1.0; the others show how firm it is
-        c = dict(comp["H-M1"], tau_net=m * comp["H-M1"]["tau_net"], tau_city=m * comp["H-M1"]["tau_city"])
-        rule[m] = power(replicates(s1, c, HM1_EFFECT, reps, 1, "H-M1"), sp.HM1_POWER_ALPHA, n_proc)
-    never = conf[conf.network.isin(unseen)]
-    fam = sp.confirmatory_family(branch, len(s1), len(s3), never.network.nunique(), rule[1.0]["power"], never.network.nunique())
-    first = fam["holm_levels"][0] if fam["family"] else sp.ALPHA
-    out = dict(H1={"discovery": power(replicates(s1, comp["H1"], comp["H1"]["est"], reps, 2, "H1"), sp.ALPHA, n_proc)})
+    never = conf[conf.network.isin(unseen)].groupby("network").size().to_numpy()
+    out = {}
+    if len(s1) >= 2:
+        out["H1"] = {"discovery": power(replicates(s1, comp["H1"], comp["H1"]["est"], reps, 2, "H1"), sp.ALPHA, n_proc)}
     for t, s, effects in (("H2", s1, {"discovery": comp["H2"]["est"]}), ("H4", s3, {"discovery": comp["H4"]["est"], "19 % gain": H4_PLAN})):
         if len(s) < 2:
             continue
@@ -128,13 +114,56 @@ def evaluate(rows: pd.DataFrame, choice: dict, conf: pd.DataFrame, branch: str, 
         # Branch B: the spread between redrawn cities must be that of one year, so it is taken from the one-year scores
         z = d if year is None else quantity(year, t, choice)
         out[t]["discovery, networks redrawn"] = power(replicates(s, comp[t], comp[t]["est"], reps, 5, t, z), first, n_proc)
-    if never.network.nunique() >= 2:
-        out["H3"] = {"calibrated": h3_power(quantity(rows, "H1", choice).groupby("network").size().to_numpy(),
-                                            never.groupby("network").size().to_numpy(), dict(comp["H1"], v=comp["H1"].get("v_window", comp["H1"]["v"])),
-                                            comp["H1"]["v"], first, reps, n_proc)}
-    return dict(branch=branch, networks=len(s1), p3_networks=len(s3), unseen_networks=int(never.network.nunique()), components=comp,
-                hm1_rule={str(k): v for k, v in rule.items()}, status=fam["status"], family=fam["family"], family2=fam["family2"],
-                holm_levels=fam["holm_levels"], power=out)
+    if len(never) >= 2:
+        out["H3"] = {"calibrated": h3_power(quantity(rows, "H1", choice).groupby("network").size().to_numpy(), never,
+                                            dict(comp["H1"], v=comp["H1"].get("v_window", comp["H1"]["v"])), comp["H1"]["v"], first, reps, n_proc)}
+    return out
+
+
+def hm1_power(conf: pd.DataFrame, c: dict, reps: int, n_proc: int) -> dict:
+    """{multiple of the discovery spread: power at |delta| = 0.10}. The rule reads 1.0; the others show how firm it is."""
+    s = conf.groupby("network").size().to_numpy()
+    if len(s) < 2:
+        return {m: dict(power=0.0, networks=len(s)) for m in (0.7, 1.0, 1.4)}
+    return {m: power(replicates(s, dict(c, tau_net=m * c["tau_net"], tau_city=m * c["tau_city"]), HM1_EFFECT, reps, 1, "H-M1"), sp.HM1_POWER_ALPHA, n_proc)
+            for m in (0.7, 1.0, 1.4)}
+
+
+def evaluate(rows: pd.DataFrame, choice: dict, conf: pd.DataFrame, branch: str, year: pd.DataFrame | None = None,
+             unseen: set | None = None, reps: int = 1000, n_proc: int = 3) -> dict:
+    """conf: city, network, k_city of the confirmation set; Branch B also k_open (p1v2_truth.k_open). unseen: networks no discovery fit
+    has seen (H3, family 2).
+    Branch B tests on 2027, when some stations have closed (Amendment 11, reading 29): power is given for all cities and for those
+    still open at the end of the data, and the H-M1 rule reads the smaller of the two. The other family rules keep the counts at
+    the panel freeze, as the plan says."""
+    if branch == "B" and year is None:
+        raise ValueError("Branch B tests on one year: give the discovery scores of one year")
+    if branch == "B" and "k_open" not in conf:
+        raise ValueError("Branch B needs k_open, the cities still open at the end of the data")
+    unseen = set(conf.network) if unseen is None else set(unseen)
+    rows, year = pt.Rows(rows), None if year is None else pt.Rows(year)
+    comp = {}
+    for t in ALT:
+        comp[t] = components(quantity(rows, t, choice))
+        if year is not None:
+            comp[t]["v_window"], comp[t]["v"] = comp[t]["v"], float(quantity(year, t, choice).vboot.mean())
+    sets = {"": conf}
+    if branch == "B":
+        sets["_after_closures"] = conf[conf.k_open >= 1].assign(k_city=lambda d: d.k_open)
+    rule = {n: hm1_power(c, comp["H-M1"], reps, n_proc) for n, c in sets.items()}
+
+    def count(c):
+        return dict(cities=len(c), networks=int(c.network.nunique()), p3_networks=int(c[c.k_city >= 3].network.nunique()),
+                    unseen_networks=int(c[c.network.isin(unseen)].network.nunique()))
+    n = {k: count(c) for k, c in sets.items()}
+    fam = sp.confirmatory_family(branch, n[""]["networks"], n[""]["p3_networks"], n[""]["unseen_networks"],
+                                 min(r[1.0]["power"] for r in rule.values()), n[""]["unseen_networks"])
+    first = fam["holm_levels"][0] if fam["family"] else sp.ALPHA
+    out = dict(branch=branch, components=comp, status=fam["status"], family=fam["family"], family2=fam["family2"], holm_levels=fam["holm_levels"])
+    for k, c in sets.items():
+        out |= {f"counts{k}": n[k], f"hm1_rule{k}": {str(m): v for m, v in rule[k].items()},
+                f"power{k}": of_set(c, comp, rows, year, choice, first, unseen, reps, n_proc)}
+    return out
 
 
 def main() -> int:
@@ -147,6 +176,8 @@ def main() -> int:
     A = json.loads((a.panel / "assignment.json").read_text(encoding="utf-8"))
     M = pd.read_csv(a.panel / "membership.csv")
     M = M[M.primary & (M.k_city >= 1)]
+    if A["branch"] == "B" and "k_open" not in M:
+        raise SystemExit("membership.csv has no k_open: draw the truth sets again (p1v2_truth.py build)")
     rows = pd.read_parquet(a.scores / "rows.parquet")
     role = M.city.map(A["cities"])
     if not set(rows.city) <= {c for c, r in A["cities"].items() if r == "D"}:

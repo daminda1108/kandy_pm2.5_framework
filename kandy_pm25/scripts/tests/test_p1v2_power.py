@@ -50,7 +50,7 @@ def scores(nets=14, per=4, seed=0, hm1_sd=0.05, v=0.004, tau=0.3):
 
 
 def conf(rows, k=3):
-    return rows[["city", "network"]].drop_duplicates().assign(k_city=k)
+    return rows[["city", "network"]].drop_duplicates().assign(k_city=k, k_open=k)
 
 
 def test_exact_formula_reproduces_the_plans_table():
@@ -116,6 +116,41 @@ def test_hm1_rule_reads_the_spread_not_the_effect(sd, v, status):
     assert r["status"]["H3"] == "secondary" and "H3" not in r["power"] and r["status"]["H2"] == "family"
     assert r["holm_levels"] == sp.holm_levels(len(r["family"]))
     assert r["power"]["H1"]["discovery"]["power"] == 1.0
+
+
+@needs_r
+def test_closed_cities_lower_the_power_and_the_smaller_number_decides(monkeypatch):
+    def quick(J, level, n_proc=3):                                       # the decision, not the engine: the closed formula on the job's own set
+        one = J[J.job == J.job.iloc[0]]
+        m, n = one.network.nunique(), one.city.nunique() / one.network.nunique()
+        d = J.groupby(["job", "network"]).yi
+        c = dict(tau_net=0.0, tau_city=np.sqrt(d.mean().var() * n), v=0.0)
+        return dict(power=float(exact(c, m, n, J.yi.mean(), level)), reps=J.job.nunique())
+    monkeypatch.setattr(pw, "power", quick)
+    a, y = scores(20, 3, hm1_sd=0.08, v=0.004), scores(20, 3, hm1_sd=0.08, v=0.004)
+    C = conf(a)
+    same = pw.evaluate(a, CHOICE, C, "B", y, unseen=set(), reps=400, n_proc=2)
+    assert same["power"] == same["power_after_closures"] and same["hm1_rule"] == same["hm1_rule_after_closures"]
+    net = C.network.str[1:].astype(int)
+    C.loc[net >= 5, "k_open"] = 0                                        # 15 networks closed
+    C.loc[net == 4, "k_open"] = 1                                        # this one can no longer have three inputs
+    r = pw.evaluate(a, CHOICE, C, "B", y, unseen=set(), reps=400, n_proc=2)
+    assert r["counts"] == dict(cities=60, networks=20, p3_networks=20, unseen_networks=0)
+    assert r["counts_after_closures"] == dict(cities=15, networks=5, p3_networks=4, unseen_networks=0)
+    big, small = r["hm1_rule"]["1.0"]["power"], r["hm1_rule_after_closures"]["1.0"]["power"]
+    assert small < sp.HM1_MIN_POWER <= big
+    assert same["status"]["H-M1"] == "family" and r["status"]["H-M1"] == "secondary"
+    assert {k: v for k, v in r["status"].items() if k != "H-M1"} == {k: v for k, v in same["status"].items() if k != "H-M1"}   # only this rule reads it
+    assert r["hm1_rule"] == same["hm1_rule"]
+    C["k_open"] = 0
+    none = pw.evaluate(a, CHOICE, C, "B", y, unseen=set(), reps=400, n_proc=2)
+    assert none["power_after_closures"] == {} and none["status"]["H-M1"] == "secondary"
+
+
+def test_branch_b_needs_the_open_cities():
+    r = scores()
+    with pytest.raises(ValueError, match="k_open"):
+        pw.evaluate(r, CHOICE, conf(r).drop(columns="k_open"), "B", r)
 
 
 @needs_r

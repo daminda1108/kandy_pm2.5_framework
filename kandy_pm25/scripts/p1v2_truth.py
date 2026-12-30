@@ -39,6 +39,7 @@ BLOCK_KM, WEIGHT_CAP = 2.0, 0.50
 COVER_KM, COVER_MIN = 5.0, 0.5
 K_TRY = (8, 5, 3, 1)
 MIN_TRUTH_DAYS, VALID_WEIGHT = 180, 0.80
+OPEN_DAYS = 60                                                         # Amendment 11, reading 29
 BLOCK_SENS_KM = 5.0
 SEED = 20261218
 # robustness checks that leave station-days out (plan 9.3): {mark: is one marked day enough to leave the whole station out?}
@@ -201,6 +202,28 @@ def complete_days(panel: Path, city: str) -> pd.DataFrame:
     return pd.crosstab(d.date, d.site_id).reindex(pd.date_range(*sp.load_spec()["window"]["primary_scored"]), fill_value=0) > 0
 
 
+def k_open(r, complete: pd.DataFrame | None, days: int = OPEN_DAYS) -> int:
+    """k_city if the stations closed by the end of the primary window stay closed (reading 29); used for the power of 2027 only. A
+    station is open with one complete day in the last `days` days. 0: in some partition the open truth stations hold less than the
+    weight a valid day needs, or the pool has no spare input. r: result of city_partitions()."""
+    if r is None:
+        return 0
+    if complete is None:
+        return r[0]
+    up = complete.iloc[-days:].any()
+    up = set(up.index[up])
+    if any(sum(w for i, w in zip(p["truth"], p["w"]) if i in up) < VALID_WEIGHT - 1e-6 for p in r[1]):
+        return 0
+    spare = min(len(up & set(p["pool"])) for p in r[1])
+    return max((k for k in K_TRY if k <= r[0] and spare >= k + 1), default=0)
+
+
+def silent_networks(M: pd.DataFrame) -> pd.DataFrame:
+    """Networks that lose more than half of their primary cities to closures: more likely a feed that ended early than closed stations."""
+    g = M[M.primary & (M.k_city >= 1)].groupby("network").k_open.agg(cities="size", still_open=lambda x: int((x >= 1).sum()))
+    return g[g.still_open < 0.5 * g.cities]
+
+
 def without(complete: pd.DataFrame, marked: pd.DataFrame, whole: bool) -> tuple[pd.DataFrame, list]:
     """(station-days left, stations left out). whole: a station with one marked complete day is out; otherwise a station that loses days
     and keeps fewer than a truth set needs."""
@@ -214,9 +237,10 @@ def make(sites: pd.DataFrame, primary: set, grid_of, days_of=lambda c: None, mar
     """sites: city, site_id, network, lat, lon, class. grid_of(city) -> (lat, lon, pop). days_of(city) -> complete_days().
     marks_of(city) -> marked_days(): one more set per mark, drawn with the seed of the main set, so a city without marked days keeps it."""
     sites = sites.sort_values(["city", "site_id"]).reset_index(drop=True)
-    part, wide, less = {}, {}, {}
+    part, wide, less, seen = {}, {}, {}, {}
     for c, g in sites.groupby("city"):
         ll, dd = grid_of(c), days_of(c)
+        seen[c] = dd
         cut = {m: without(dd, x, WITHOUT[m]) for m, x in marks_of(c).items()}
         for mode in ("all_sites", "background"):
             for m_t in (M_T, M_T_SENS):
@@ -231,6 +255,7 @@ def make(sites: pd.DataFrame, primary: set, grid_of, days_of=lambda c: None, mar
         r, r5 = part[(c, mode, M_T)], part[(c, mode, M_T_SENS)]
         cov = float(np.mean([p["pop_within_5km"] for p in r[1]])) if r else np.nan
         rows.append(dict(city=c, network=g.network.iloc[0], primary=c in primary, k_city=r[0] if r else 0,
+                         k_open=k_open(r, seen[c]),
                          k_city_mT5=r5[0] if r5 else 0, n_sites=len(g),
                          min_valid_days=min((p["valid_days"] for p in r[1]), default=0) if r and r[1][0]["valid_days"] is not None else np.nan,
                          distinct_truths=len({tuple(sorted(p["truth"])) for p in r[1]}) if r else 0,
@@ -283,6 +308,10 @@ def main() -> int:
     P = M[M.primary]
     for k in (1, 3, 5, 8):
         print(f"P{k}: {int((P.k_city >= k).sum())} cities, {P[P.k_city >= k].network.nunique()} networks")
+    print(f"open at the end of the data: {int((P.k_open >= 1).sum())} cities, {P[P.k_open >= 1].network.nunique()} networks")
+    q = silent_networks(M)
+    if len(q):
+        print("CHECK THE FEED before the power step; more than half of the cities of these networks went silent:\n" + q.to_string())
     return 0
 
 

@@ -136,6 +136,45 @@ def test_truth_sets_need_180_valid_days():
     assert tr.city_partitions("c", g, grid_ll(), "all_sites", complete=half) is not None
 
 
+def test_cities_that_stay_open():
+    """Reading 29: stations silent in the last 60 days of the window count as closed for the power of 2027."""
+    days = pd.date_range("2025-06-30", "2026-05-11")
+    ids = list("abcdefgh")
+    up = pd.DataFrame(True, index=days, columns=ids)
+    r = (3, [dict(truth=["a", "b", "c"], w=[0.5, 0.3, 0.2], pool=["d", "e", "f", "g"]), dict(truth=["d", "b", "c"], w=[0.4, 0.4, 0.2], pool=["a", "e", "f", "g"])])
+
+    def shut(*s, last="2026-03-12"):
+        x = up.copy()
+        x.loc[x.index > last, list(s)] = False
+        return tr.k_open(r, x)
+    assert tr.k_open(None, up) == 0 and tr.k_open(r, None) == 3 and tr.k_open(r, up) == 3
+    assert shut("c") == 3                                                # 80 % of the weight is left, as on a valid day
+    assert shut("b") == 0 and shut("c", "a") == 0
+    assert shut("g") == 1 and shut("e", "f") == 1 and shut("e", "f", "g") == 0   # as in the draw, one more input than k
+    assert shut("h") == 3                                                # a station no set uses
+    assert shut("b", last="2026-03-13") == 3                             # one complete day inside the last 60 is enough
+    assert tr.k_open(r, up.drop(columns="b")) == 0                       # a station without any complete day
+
+
+def test_a_network_that_goes_silent_is_named():
+    M = pd.DataFrame(dict(network=list("aaabbc"), primary=[True] * 5 + [False], k_city=[3, 1, 1, 1, 1, 1], k_open=[3, 0, 0, 1, 0, 0]))
+    q = tr.silent_networks(M)
+    assert list(q.index) == ["a"] and q.cities["a"] == 3 and q.still_open["a"] == 1
+
+
+def test_the_city_list_carries_the_open_count():
+    S = pd.concat([city(25, "a", 1), city(25, "b", 2)])
+    days = pd.date_range("2025-06-30", "2026-05-11")
+
+    def full(c):
+        x = pd.DataFrame(True, index=days, columns=sorted(S[S.city == c].site_id))
+        if c == "b":
+            x.iloc[-60:] = False
+        return x
+    M = tr.make(S, {"a", "b"}, lambda c: grid_ll(), full)[1].set_index("city")
+    assert M.k_open["a"] == M.k_city["a"] >= 1 and M.k_city["b"] >= 1 and M.k_open["b"] == 0
+
+
 def test_truth_step_reads_completeness_only(tmp_path):
     (tmp_path / "daily").mkdir()
     pd.DataFrame(dict(site_id=["a", "a", "b"], date=pd.to_datetime(["2023-10-05", "2023-10-06", "2023-10-05"]), complete=[True, False, True])).to_parquet(
